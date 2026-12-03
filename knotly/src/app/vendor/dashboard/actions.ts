@@ -16,7 +16,7 @@ import { pageLeadTranscript, setPageLeadStatus, type SetPageLeadStatusInput } fr
 import { randomUUID } from "node:crypto";
 import { markCallBooked, submitBusinessIdentity, verificationDocPath } from "@/lib/actions/verification";
 import { uploadProblem, uploadTicket, verifyUpload } from "@/lib/storage";
-import type { BusinessIdentityInput } from "@/lib/verification";
+import type { BusinessIdentityForm } from "@/lib/verification";
 import { cancelReviewRequest, sendReviewRequest } from "@/lib/actions/review-requests";
 import type { CancelReviewRequestInput, SendReviewRequestInput } from "@/lib/review-requests";
 import {
@@ -210,7 +210,7 @@ export async function requestVerificationUploadAction(i: { contentType: string; 
   return { ok: true as const, data: { path, ticket } };
 }
 
-export async function submitBusinessIdentityAction(i: BusinessIdentityInput) {
+export async function submitBusinessIdentityAction(i: BusinessIdentityForm) {
   const me = await vendorOrError();
   if (me.error !== undefined) return { ok: false as const, error: me.error };
   if (typeof i?.docPath === "string" && i.docPath.startsWith(`${me.userId}/`)) {

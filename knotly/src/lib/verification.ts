@@ -37,6 +37,8 @@ export const BusinessIdentityInput = z.object({
   docPath: z.string().min(1, "Upload your IRS EIN letter or state registration."),
 });
 export type BusinessIdentityInput = z.input<typeof BusinessIdentityInput>;
+/** What the form sends: the state is plain text until the server validates it. */
+export type BusinessIdentityForm = Omit<BusinessIdentityInput, "state"> & { state: string };
 
 export type VerificationStatus = {
   call_status: "not_started" | "booked" | "done";
