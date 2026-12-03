@@ -41,16 +41,16 @@ describe("shapeOverview", () => {
 
 describe("applyReferralCode", () => {
   it("validates before calling the database", async () => {
-    const sb = mockSb({});
+    const { sb } = mockSb({});
     const r = await applyReferralCode(sb, "no");
     expect(r.ok).toBe(false);
   });
   it("passes the database's message through", async () => {
-    const sb = mockSb({}, { data: "You already have a referral." });
+    const { sb } = mockSb({}, { data: "You already have a referral." });
     expect(await applyReferralCode(sb, "golden7")).toEqual({ ok: false, error: "You already have a referral." });
   });
   it("succeeds on ok", async () => {
-    const sb = mockSb({}, { data: "ok" });
+    const { sb } = mockSb({}, { data: "ok" });
     expect((await applyReferralCode(sb, "GOLDEN7")).ok).toBe(true);
   });
 });
