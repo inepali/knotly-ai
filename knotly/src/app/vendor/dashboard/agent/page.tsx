@@ -30,7 +30,7 @@ export default async function AgentPage() {
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Agent Settings</h1>
       <p className="mt-1 text-sm text-gray-600">
-        Your agent answers couples for you within the limits you set here. Anything outside them comes to Needs You.
+        Your agent answers couples for you within the limits you set here. Anything outside them comes to Leads.
       </p>
       <AgentSettings
         level={r.settings?.autonomy_level ?? 0}

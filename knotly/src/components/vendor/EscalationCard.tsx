@@ -36,7 +36,7 @@ export default function EscalationCard({
       return;
     }
     setDone(label);
-    router.refresh(); // update the Needs You count
+    router.refresh(); // update the Leads count
   }
   if (done)
     return (

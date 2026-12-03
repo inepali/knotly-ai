@@ -56,7 +56,7 @@ describe("prompts", () => {
     "/client/dashboard/vendors",
     "/client/dashboard/budget",
     "/client/dashboard/reviews",
-    "/vendor/dashboard/needs-you",
+    "/vendor/dashboard/leads",
     "/vendor/dashboard/business",
     "/vendor/dashboard/packages",
     "/vendor/dashboard/knowledge",

@@ -5,5 +5,5 @@ import { requireVendor } from "@/lib/vendor-session";
 
 export default async function VendorPage() {
   await requireVendor();
-  redirect("/vendor/dashboard/needs-you");
+  redirect("/vendor/dashboard/leads");
 }

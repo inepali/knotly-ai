@@ -61,7 +61,7 @@ export async function POST(req: Request, { params }: Ctx) {
       weddingDate: lead.weddingDate ?? null,
       need: lead.need,
       locked: row.lead_status === "locked",
-      link: `${siteUrl()}/vendor/dashboard/needs-you#page-leads`,
+      link: `${siteUrl()}/vendor/dashboard/leads#page-leads`,
     });
     const sent = await sendOneEmail({ to: vendor.email, ...e });
     if (sent.error) console.error("[public-chat] lead email", sent.error);

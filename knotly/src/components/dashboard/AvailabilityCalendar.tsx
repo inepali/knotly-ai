@@ -293,7 +293,7 @@ function DayDialog({
             {couple && (
               <p className="text-gray-700">
                 Booked through a Knotly conversation{couple.label ? ` with ${couple.label}` : ""}. Open the conversation in
-                Needs You or Messages for the details.
+                Leads or Messages for the details.
               </p>
             )}
             {hold && (

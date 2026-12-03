@@ -1,5 +1,5 @@
 // src/components/dashboard/VendorShell.tsx — the vendor's dashboard frame (sidebar with the
-// "Needs You" count, and the account block with photo and Sign out). Used by the dashboard
+// "Leads" count, and the account block with photo and Sign out). Used by the dashboard
 // pages and by /inbox, so Messages opens inside it.
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import AccountBlock from "@/components/dashboard/AccountBlock";
@@ -22,7 +22,7 @@ export default async function VendorShell({ children }: { children: React.ReactN
   const photo = await avatarUrl(sb, profile?.avatar_path);
 
   const links = [
-    { href: "/vendor/dashboard/needs-you", label: "Needs You", badge: count ?? 0 },
+    { href: "/vendor/dashboard/leads", label: "Leads", badge: count ?? 0 },
     { href: "/inbox", label: "Messages" },
     { href: "/vendor/dashboard/business", label: "Business" },
     { href: "/vendor/dashboard/portfolio", label: "Portfolio" },
