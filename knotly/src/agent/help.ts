@@ -34,7 +34,7 @@ const COUPLE_DOC = `FOR COUPLES (pages in the sidebar):
 - You can't pick or search for vendors yourself; vendors who fit come to you after you post.`;
 
 const VENDOR_DOC = `FOR VENDORS (pages in the sidebar):
-- Needs You [/vendor/dashboard/needs-you]: decisions your agent wants you to make (approve, edit, guide the agent, take over, or reject), and leads you're answering by hand.
+- Leads [/vendor/dashboard/leads]: decisions your agent wants you to make (approve, edit, guide the agent, take over, or reject), and leads you're answering by hand.
   It also lists "Leads from your page": couples who chatted with your assistant on your public page and sent their details. Each costs the lead fee; if your balance is short the lead is locked until you reload. Marking one as spam within 14 days gives the fee back (up to 3 a month).
 - Messages [/inbox]: conversations with couples.
 - Business [/vendor/dashboard/business]: name, category, city, bio, website, reviews, and the publish switch. To publish you need a bio, a city and at least one package. Under Reviews, "Ask a past client for a review" sends a request to a couple you talked to on Knotly (their review shows as Verified Knotly client) or to any email (shows as Invited review). Vendors can no longer add reviews themselves; older ones they added show as Added by vendor.

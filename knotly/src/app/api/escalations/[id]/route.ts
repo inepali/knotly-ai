@@ -67,7 +67,7 @@ export async function POST(
     case "edit": {
       const message = body.action === "edit" ? body.message : undefined;
       if ((await act(decision, ctx, priceQuote(decision, ctx), message)) === "insufficient_balance") {
-        // Nothing was sent: put it back in Needs You so they can approve after reloading.
+        // Nothing was sent: put it back in Leads so they can approve after reloading.
         await db
           .from("escalations")
           .update({ status: "open", resolution: null, resolved_at: null })
