@@ -1,7 +1,7 @@
 // src/lib/storage/areas.ts — the kinds of files Knotly stores, their limits, and how they map to
 // storage. Safe to import in the browser (no secrets, no env). See r2-storage-migration-spec.md.
 
-export type Area = "avatars" | "portfolio" | "knowledge" | "sites" | "guest-photos";
+export type Area = "avatars" | "portfolio" | "knowledge" | "sites" | "guest-photos" | "verification";
 export type PublicArea = "portfolio" | "sites";
 
 export const AREAS: Record<Area, { supabaseBucket: string; maxBytes: number; types: string[]; public: boolean }> = {
@@ -10,6 +10,8 @@ export const AREAS: Record<Area, { supabaseBucket: string; maxBytes: number; typ
   knowledge: { supabaseBucket: "vendor-knowledge", maxBytes: 10_485_760, types: ["application/pdf"], public: false },
   sites: { supabaseBucket: "wedding-sites", maxBytes: 3_145_728, types: ["image/webp", "image/jpeg"], public: true },
   "guest-photos": { supabaseBucket: "guest-photos", maxBytes: 5_242_880, types: ["image/webp", "image/jpeg"], public: false },
+  // EIN letters / state registrations for vendor verification: private, admins only.
+  verification: { supabaseBucket: "vendor-verification", maxBytes: 10_485_760, types: ["application/pdf", "image/jpeg", "image/png"], public: false },
 };
 export const AREA_NAMES = Object.keys(AREAS) as Area[];
 export const isArea = (s: string): s is Area => s in AREAS;

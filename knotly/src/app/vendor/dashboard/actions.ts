@@ -13,6 +13,10 @@ import { createWalletReloadSession } from "@/lib/stripe";
 import { startWalletReload, type StartWalletReloadInput } from "@/lib/actions/wallet";
 import { reportSpamLead, type ReportSpamInput } from "@/lib/actions/spam";
 import { pageLeadTranscript, setPageLeadStatus, type SetPageLeadStatusInput } from "@/lib/page-leads";
+import { randomUUID } from "node:crypto";
+import { markCallBooked, submitBusinessIdentity, verificationDocPath } from "@/lib/actions/verification";
+import { uploadProblem, uploadTicket, verifyUpload } from "@/lib/storage";
+import type { BusinessIdentityForm } from "@/lib/verification";
 import { cancelReviewRequest, sendReviewRequest } from "@/lib/actions/review-requests";
 import type { CancelReviewRequestInput, SendReviewRequestInput } from "@/lib/review-requests";
 import {
@@ -180,4 +184,40 @@ export async function pageLeadTranscriptAction(leadId: string) {
   if (me.error !== undefined) return { ok: false as const, error: me.error };
   const r = await pageLeadTranscript(me.sb, leadId);
   return r.ok ? { ok: true as const, messages: r.data } : { ok: false as const, error: r.error };
+}
+
+// ---- Verification (vendor-referrals-verification-spec.md) ----------------------------------------
+
+export async function markCallBookedAction() {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await markCallBooked(me.sb);
+  revalidatePath("/vendor/dashboard", "layout");
+  return r;
+}
+
+const DOC_EXT: Record<string, "pdf" | "jpg" | "png"> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
+
+// The browser uploads the EIN letter straight to private storage with this one-time ticket.
+export async function requestVerificationUploadAction(i: { contentType: string; bytes: number }) {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const ext = DOC_EXT[String(i?.contentType)];
+  const problem = ext ? uploadProblem("verification", i.contentType, Number(i.bytes)) : "Upload a PDF, JPG or PNG.";
+  if (problem || !ext) return { ok: false as const, error: problem ?? "Upload a PDF, JPG or PNG." };
+  const path = verificationDocPath(me.userId, ext, randomUUID());
+  const ticket = await uploadTicket("verification", path, { contentType: i.contentType, bytes: Math.floor(i.bytes) });
+  return { ok: true as const, data: { path, ticket } };
+}
+
+export async function submitBusinessIdentityAction(i: BusinessIdentityForm) {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  if (typeof i?.docPath === "string" && i.docPath.startsWith(`${me.userId}/`)) {
+    const bad = await verifyUpload("verification", i.docPath);
+    if (bad) return { ok: false as const, error: bad };
+  }
+  const r = await submitBusinessIdentity(supabaseAdmin, me.userId, i);
+  if (r.ok) revalidatePath("/vendor/dashboard", "layout");
+  return r;
 }
