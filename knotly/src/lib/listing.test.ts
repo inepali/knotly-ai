@@ -13,6 +13,7 @@ import {
   lowerNoun,
   nearbyCities,
   priceStats,
+  ratingSummary,
   seededShuffle,
   weddingPrefillPath,
 } from "./listing";
@@ -154,5 +155,23 @@ describe("weddingPrefillPath", () => {
   it("drops anything that isn't a plain slug", () => {
     expect(weddingPrefillPath("https://evil.example", "dj")).toBe("/client/dashboard/my-wedding?need=dj");
     expect(weddingPrefillPath(undefined, "../x")).toBeNull();
+  });
+});
+
+describe("ratingSummary", () => {
+  it("formats an average and count from the database", () => {
+    expect(ratingSummary("4.75", 12)).toEqual({
+      value: 4.8,
+      count: 12,
+      text: "4.8 (12 reviews)",
+      label: "Rated 4.8 out of 5 from 12 client reviews",
+    });
+    expect(ratingSummary(5, 1)?.text).toBe("5.0 (1 review)");
+  });
+  it("hides vendors nobody has rated, and bad data", () => {
+    expect(ratingSummary(null, 0)).toBeNull();
+    expect(ratingSummary(undefined, undefined)).toBeNull();
+    expect(ratingSummary(4.5, 0)).toBeNull();
+    expect(ratingSummary(7, 3)).toBeNull();
   });
 });

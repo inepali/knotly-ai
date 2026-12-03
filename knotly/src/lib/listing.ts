@@ -206,3 +206,17 @@ export function listingJsonLd(o: { crumbs: Crumb[]; name: string; url: string; i
     ],
   };
 }
+
+/** A vendor's client rating for listing cards, or null when no client has rated them yet. */
+export function ratingSummary(avg: number | string | null | undefined, count: number | null | undefined) {
+  const n = Number(count ?? 0);
+  const a = Number(avg);
+  if (!n || !Number.isFinite(a) || a < 1 || a > 5) return null;
+  const value = Math.round(a * 10) / 10;
+  return {
+    value,
+    count: n,
+    text: `${value.toFixed(1)} (${n} review${n === 1 ? "" : "s"})`,
+    label: `Rated ${value.toFixed(1)} out of 5 from ${n} client review${n === 1 ? "" : "s"}`,
+  };
+}

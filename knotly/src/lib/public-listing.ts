@@ -27,6 +27,9 @@ export type ListedVendor = {
   min_price: number | null;
   updated_at: string | null;
   cover_thumb_path?: string | null; // from the portfolio migration
+  /** Average stars (1 decimal) and count from client-written reviews; null/0 when none. */
+  rating_avg?: number | string | null;
+  rating_count?: number | null;
 };
 
 /** Public vendors who serve a city (based there or within their service radius). Null = every city. */
