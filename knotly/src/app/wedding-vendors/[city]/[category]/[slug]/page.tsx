@@ -12,7 +12,7 @@ import { reviewBadge } from "@/lib/review-requests";
 import { jsonLdString, metaDescription, vendorJsonLd, vendorPath } from "@/lib/vendor-seo";
 import { cityPath, listingNoun, listingPath, lowerNoun } from "@/lib/listing";
 import { isPublicVendor } from "@/lib/public-listing";
-import { Breadcrumbs } from "@/components/listing/ListingParts";
+import { Breadcrumbs, RatingBadge } from "@/components/listing/ListingParts";
 import { getPortfolio } from "@/lib/actions/vendor-portfolio";
 import { toGallery } from "@/lib/portfolio";
 import { PortfolioGallery } from "@/components/vendor/PortfolioGallery";
@@ -155,6 +155,11 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
             Wedding {c.kind.toLowerCase()} · {c.place}
           </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{v.business_name}</h1>
+          {clientRating(v.testimonials).count > 0 && (
+            <a href="#reviews" className="mt-2 inline-block hover:opacity-80">
+              <RatingBadge {...clientRating(v.testimonials)} />
+            </a>
+          )}
           {v.bio && <p className="mt-4 text-lg whitespace-pre-line text-gray-700">{v.bio}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link href="/signup" className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
@@ -248,4 +253,13 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />
     </div>
   );
+}
+
+/** Same rule as the listing cards: only reviews written by clients count toward the stars. */
+function clientRating(ts: { rating: number | null; verified: boolean; source: string | null }[]) {
+  const rated = ts.filter(
+    (t) => t.rating && t.rating >= 1 && t.rating <= 5 && (t.verified || t.source === "knotly_client" || t.source === "email_request")
+  );
+  if (!rated.length) return { avg: null, count: 0 };
+  return { avg: rated.reduce((s, t) => s + (t.rating ?? 0), 0) / rated.length, count: rated.length };
 }

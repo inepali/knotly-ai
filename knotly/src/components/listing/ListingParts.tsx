@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { categoryLabel } from "@/lib/categories";
 import { metaDescription, vendorPath } from "@/lib/vendor-seo";
-import { usd } from "@/lib/listing";
+import { ratingSummary, usd } from "@/lib/listing";
 import { portfolioUrl } from "@/lib/portfolio";
 import type { ListedVendor } from "@/lib/public-listing";
 
@@ -42,6 +42,50 @@ export function EstimatesButton({ metro, category, label = "Get free estimates" 
   );
 }
 
+/** "★ 4.8 (12 reviews)" from client-written reviews. Nothing when no client has rated them yet. */
+export function RatingBadge({ avg, count, className }: { avg?: number | string | null; count?: number | null; className?: string }) {
+  const r = ratingSummary(avg, count);
+  if (!r) return null;
+  return (
+    <p className={`flex items-center gap-1 text-sm ${className ?? ""}`}>
+      <span className="sr-only">{r.label}</span>
+      <span aria-hidden="true" className="flex items-center gap-1">
+        <Stars value={r.value} />
+        <span className="font-semibold text-gray-900">{r.value.toFixed(1)}</span>
+        <span className="text-gray-500">({r.count})</span>
+      </span>
+    </p>
+  );
+}
+
+/** Five stars filled to the rating (to the nearest half). */
+function Stars({ value }: { value: number }) {
+  const half = Math.round(value * 2) / 2;
+  return (
+    <span className="flex">
+      {[1, 2, 3, 4, 5].map((n) => {
+        const fill = half >= n ? 100 : half >= n - 0.5 ? 50 : 0;
+        return (
+          <span key={n} className="relative inline-block size-4">
+            <StarIcon className="absolute inset-0 size-4 text-gray-200" />
+            <span className="absolute inset-0 overflow-hidden" style={{ width: `${fill}%` }}>
+              <StarIcon className="size-4 text-amber-400" />
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function StarIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" className={className}>
+      <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
+    </svg>
+  );
+}
+
 export function VendorCard({ v, cityName, homeCityName }: { v: ListedVendor; cityName: string; homeCityName?: string }) {
   const href = vendorPath({ slug: v.slug, metro_slug: v.home_metro, category: v.category });
   if (!href) return null;
@@ -70,6 +114,7 @@ export function VendorCard({ v, cityName, homeCityName }: { v: ListedVendor; cit
         )}
         <div className="min-w-0">
           <h3 className="font-semibold text-gray-900">{v.business_name}</h3>
+          <RatingBadge avg={v.rating_avg} count={v.rating_count} className="mt-0.5" />
           <p className="text-sm text-gray-600">
             {v.min_price ? `From ${usd(v.min_price)}` : categoryLabel(v.category)}
             {" · "}
