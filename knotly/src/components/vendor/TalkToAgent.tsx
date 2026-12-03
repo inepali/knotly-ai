@@ -133,7 +133,11 @@ function ChatBody(p: Props & { loaded: Loaded }) {
   const cardOnly = !!error && /cardOnly/.test(error.message);
   const showCard = !sent && (cardOpen || cardOnly || modelOffered || visitorTexts.length >= CARD_AFTER_MESSAGES);
 
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [messages.length, showCard, status]);
+  // Block body on purpose: newer browsers return a Promise from scrollIntoView, and an effect must
+  // return nothing or a cleanup function (React calls whatever comes back on the next run).
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [messages.length, showCard, status]);
 
   function send(text: string) {
     const t = text.trim();
