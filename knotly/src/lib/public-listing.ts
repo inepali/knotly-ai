@@ -30,6 +30,8 @@ export type ListedVendor = {
   /** Average stars (1 decimal) and count from client-written reviews; null/0 when none. */
   rating_avg?: number | string | null;
   rating_count?: number | null;
+  /** "business" or "sole_prop" when the vendor is Verified; null otherwise. */
+  verification_kind?: "business" | "sole_prop" | null;
 };
 
 /** Public vendors who serve a city (based there or within their service radius). Null = every city. */
