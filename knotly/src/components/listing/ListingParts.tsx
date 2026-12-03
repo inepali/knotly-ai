@@ -58,6 +58,34 @@ export function RatingBadge({ avg, count, className }: { avg?: number | string |
   );
 }
 
+/** ✔ Verified business / Verified owner. `compact` is the small check next to a name on cards. */
+export function VerifiedBadge({ kind, compact }: { kind?: "business" | "sole_prop" | null; compact?: boolean }) {
+  if (!kind) return null;
+  const label = kind === "sole_prop" ? "Verified owner" : "Verified business";
+  const why = "Knotly spoke with the owner, checked their business identity, and confirmed a review from a past client.";
+  if (compact)
+    return (
+      <span title={`${label}: ${why}`} className="ml-1 inline-flex align-middle text-emerald-600">
+        <CheckIcon className="size-4" />
+        <span className="sr-only">{label}</span>
+      </span>
+    );
+  return (
+    <span title={why} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
+      <CheckIcon className="size-4" />
+      {label}
+    </span>
+  );
+}
+
+function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className={className}>
+      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 00-1.4 1.4l2 2a1 1 0 001.4 0l4-4z" clipRule="evenodd" />
+    </svg>
+  );
+}
+
 /** Five stars filled to the rating (to the nearest half). */
 function Stars({ value }: { value: number }) {
   const half = Math.round(value * 2) / 2;
@@ -113,7 +141,10 @@ export function VendorCard({ v, cityName, homeCityName }: { v: ListedVendor; cit
           </div>
         )}
         <div className="min-w-0">
-          <h3 className="font-semibold text-gray-900">{v.business_name}</h3>
+          <h3 className="font-semibold text-gray-900">
+            {v.business_name}
+            <VerifiedBadge kind={v.verification_kind} compact />
+          </h3>
           <RatingBadge avg={v.rating_avg} count={v.rating_count} className="mt-0.5" />
           <p className="text-sm text-gray-600">
             {v.min_price ? `From ${usd(v.min_price)}` : categoryLabel(v.category)}

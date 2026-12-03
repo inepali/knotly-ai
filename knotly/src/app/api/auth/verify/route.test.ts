@@ -21,6 +21,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("@/lib/signup-credit", () => ({ grantSignupCredit: h.grant }));
 vi.mock("@/lib/public-chat-session", () => ({ claimChatsFromCookies: h.claim }));
+vi.mock("@/lib/referral-cookie", () => ({ captureReferralFromCookie: async () => {} }));
 import { POST } from "./route";
 
 const post = (body: Record<string, unknown>) =>

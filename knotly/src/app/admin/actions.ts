@@ -2,6 +2,7 @@
 // Server actions for Knotly admins. Each re-checks profiles.role = 'admin', then uses the
 // service-role client; the database functions check the admin again (assert_admin).
 import { revalidatePath } from "next/cache";
+import { sendReferralRewardEmails } from "@/lib/referral-emails";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { adminOrError } from "@/lib/admin-session";
 import { notify } from "@/lib/email";
@@ -62,6 +63,9 @@ async function verificationAction(fn: (adminId: string) => Promise<{ ok: true } 
   const r = await fn(me.userId);
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePath("/admin/verifications");
+  // A vendor who just became Verified may have paid out a referral: send those emails now
+  // (the nightly cron catches anything missed).
+  await sendReferralRewardEmails().catch((e) => console.error("[referrals] emails", e));
   return { ok: true };
 }
 export const markCallDoneAction = async (i: { vendorId: string; spokeWith: string; notes?: string }) =>

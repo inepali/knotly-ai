@@ -12,7 +12,7 @@ import { reviewBadge } from "@/lib/review-requests";
 import { jsonLdString, metaDescription, vendorJsonLd, vendorPath } from "@/lib/vendor-seo";
 import { cityPath, listingNoun, listingPath, lowerNoun } from "@/lib/listing";
 import { isPublicVendor } from "@/lib/public-listing";
-import { Breadcrumbs, RatingBadge } from "@/components/listing/ListingParts";
+import { Breadcrumbs, RatingBadge, VerifiedBadge } from "@/components/listing/ListingParts";
 import { getPortfolio } from "@/lib/actions/vendor-portfolio";
 import { toGallery } from "@/lib/portfolio";
 import { PortfolioGallery } from "@/components/vendor/PortfolioGallery";
@@ -37,6 +37,8 @@ type Row = {
   vendor_packages: Package[];
   vendor_addons: AddOn[];
   testimonials: { id: string; author_name: string; rating: number | null; body: string; verified: boolean; source: string | null }[];
+  verified_at: string | null;
+  verification_kind: "business" | "sole_prop" | null;
   vendor_agent_settings: AgentRow | AgentRow[] | null;
   vendor_knowledge: { id: string }[];
 };
@@ -48,7 +50,7 @@ const getVendor = cache(async (slug: string) => {
   const { data } = await supabaseAdmin
     .from("vendors")
     .select(
-      "id, business_name, category, bio, metro_slug, website, slug, service_radius_miles, published, metros(name, state), vendor_packages(id, name, description, price, inclusions), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
+      "id, business_name, category, bio, verified_at, verification_kind, metro_slug, website, slug, service_radius_miles, published, metros(name, state), vendor_packages(id, name, description, price, inclusions), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
     )
     .eq("slug", slug)
     .eq("published", true)
@@ -155,6 +157,11 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
             Wedding {c.kind.toLowerCase()} · {c.place}
           </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{v.business_name}</h1>
+          {v.verified_at && (
+            <div className="mt-2">
+              <VerifiedBadge kind={v.verification_kind ?? "business"} />
+            </div>
+          )}
           {clientRating(v.testimonials).count > 0 && (
             <a href="#reviews" className="mt-2 inline-block hover:opacity-80">
               <RatingBadge {...clientRating(v.testimonials)} />

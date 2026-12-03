@@ -15,6 +15,7 @@ import { reportSpamLead, type ReportSpamInput } from "@/lib/actions/spam";
 import { pageLeadTranscript, setPageLeadStatus, type SetPageLeadStatusInput } from "@/lib/page-leads";
 import { randomUUID } from "node:crypto";
 import { markCallBooked, submitBusinessIdentity, verificationDocPath } from "@/lib/actions/verification";
+import { applyReferralCode } from "@/lib/referrals";
 import { uploadProblem, uploadTicket, verifyUpload } from "@/lib/storage";
 import type { BusinessIdentityForm } from "@/lib/verification";
 import { cancelReviewRequest, sendReviewRequest } from "@/lib/actions/review-requests";
@@ -187,6 +188,11 @@ export async function pageLeadTranscriptAction(leadId: string) {
 }
 
 // ---- Verification (vendor-referrals-verification-spec.md) ----------------------------------------
+
+/** "Have a referral code?" — link this vendor to the vendor who referred them. */
+export async function applyReferralCodeAction(code: string) {
+  return run((sb) => applyReferralCode(sb, code));
+}
 
 export async function markCallBookedAction() {
   const me = await vendorOrError();

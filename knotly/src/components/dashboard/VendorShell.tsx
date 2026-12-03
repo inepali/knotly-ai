@@ -35,6 +35,7 @@ export default async function VendorShell({ children }: { children: React.ReactN
     { href: "/vendor/dashboard/knowledge", label: "Knowledge" },
     { href: "/vendor/dashboard/agent", label: "Agent Settings" },
     { href: "/vendor/dashboard/availability", label: "Availability" },
+    { href: "/vendor/dashboard/referrals", label: "Refer a vendor" },
     { href: "/vendor/dashboard/account", label: "Account", dot: needsReload(((wallet ?? []) as WalletSummary[])[0]) },
     ...(verifyLabel ? [{ href: "/vendor/dashboard/verification", label: verifyLabel }] : []),
   ];
