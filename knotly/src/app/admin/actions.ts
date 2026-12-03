@@ -7,6 +7,7 @@ import { adminOrError } from "@/lib/admin-session";
 import { notify } from "@/lib/email";
 import { banSpamCouple, resolveSpamReport } from "@/lib/actions/spam";
 import { removeMetroPricing, savePricing, type PricingInput } from "@/lib/actions/pricing";
+import { adminMarkCallDone, adminReviewIdentity, adminRevokeVerification, adminSetBookingUrl } from "@/lib/actions/verification";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -53,3 +54,20 @@ export async function removeMetroPricingAction(metroSlug: string): Promise<Resul
   revalidatePath("/admin/pricing");
   return { ok: true };
 }
+
+// Vendor verification (vendor-referrals-verification-spec.md).
+async function verificationAction(fn: (adminId: string) => Promise<{ ok: true } | { ok: false; error: string }>): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await fn(me.userId);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath("/admin/verifications");
+  return { ok: true };
+}
+export const markCallDoneAction = async (i: { vendorId: string; spokeWith: string; notes?: string }) =>
+  verificationAction((a) => adminMarkCallDone(supabaseAdmin, a, i));
+export const reviewIdentityAction = async (i: { vendorId: string; approve: boolean; note?: string }) =>
+  verificationAction((a) => adminReviewIdentity(supabaseAdmin, a, i));
+export const revokeVerificationAction = async (i: { vendorId: string; reason: string }) =>
+  verificationAction((a) => adminRevokeVerification(supabaseAdmin, a, i));
+export const setBookingUrlAction = async (url: string) => verificationAction((a) => adminSetBookingUrl(supabaseAdmin, a, url));

@@ -178,7 +178,7 @@ export default function BusinessForm({
 function Reviews({ reviews, clients, requests }: { reviews: Review[]; clients: Client[]; requests: SentRequest[] }) {
   const remove = useAction();
   return (
-    <section className={`${panelClasses} p-6`}>
+    <section id="reviews" className={`${panelClasses} scroll-mt-6 p-6`}>
       <h2 className="text-base font-semibold">Reviews ({reviews.length})</h2>
       <p className="mt-1 text-sm text-gray-600">
         Reviews come from your clients: ask them below and they write it themselves.

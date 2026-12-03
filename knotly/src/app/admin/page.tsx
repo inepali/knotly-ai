@@ -15,6 +15,10 @@ export default async function AdminHome() {
           <span className="text-gray-500"> · review leads vendors reported, ban spam couples</span>
         </li>
         <li>
+          <Link href="/admin/verifications" className="text-cyan-700 underline">Vendor verification</Link>
+          <span className="text-gray-500"> · owner calls, business checks, verified badges</span>
+        </li>
+        <li>
           <Link href="/admin/pricing" className="text-cyan-700 underline">Vendor pricing</Link>
           <span className="text-gray-500"> · lead fee, signup credit, reloads, texts, per metro</span>
         </li>
