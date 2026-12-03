@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
+import HeroShowcase from "@/components/home/HeroShowcase";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatUsd, type CatalogItem } from "@/lib/addons";
 import { SITE_NAME, siteUrl } from "@/lib/site";
@@ -46,32 +47,52 @@ export default async function Home() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main className="flex-1">
-        {/* Hero */}
-        <section className="py-20 sm:py-28">
+        {/* Hero: pitch on the left, feature slider on the right (stacked on phones) */}
+        <section className="relative overflow-hidden py-16 sm:py-24">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem] bg-gradient-to-b from-cyan-50/70 to-transparent"
+          />
           <Container>
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-sm font-semibold tracking-wide text-cyan-700">Free for couples · Charlotte & the Carolinas</p>
-              <h1 className="mt-4 text-4xl font-medium tracking-tight text-gray-900 sm:text-5xl">
-                Post your wedding once. Let the right vendors come to you.
-              </h1>
-              <p className="mt-6 text-lg text-gray-600">
-                Vendors who are free on your day and fit your budget send you estimates. Then plan the rest (guests,
-                website, RSVPs) in the same place.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-4">
-                <Button href="/signup" color="cyan">
-                  Post your wedding, free
-                </Button>
-                <Button href="/wedding-vendors" variant="outline">
-                  Browse vendors
-                </Button>
+            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+              <div className="text-center lg:text-left">
+                <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-semibold text-cyan-700 shadow-sm ring-1 ring-cyan-100">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-cyan-500" />
+                  Free for couples · Charlotte &amp; the Carolinas
+                </p>
+                <h1 className="mt-5 text-4xl font-medium tracking-tight text-gray-900 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
+                  Post your wedding once. <span className="text-cyan-600">Let the right vendors come to you.</span>
+                </h1>
+                <p className="mt-6 text-lg text-gray-600">
+                  Vendors who are free on your day and fit your budget send you estimates. Then plan the rest (guests,
+                  website, RSVPs) in the same place.
+                </p>
+                <div className="mt-8 flex flex-wrap justify-center gap-4 lg:justify-start">
+                  <Button href="/signup" color="cyan">
+                    Post your wedding, free
+                  </Button>
+                  <Button href="/wedding-vendors" variant="outline">
+                    Browse vendors
+                  </Button>
+                </div>
+                <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-600 lg:justify-start">
+                  {["No calls or cold emails", "Only vendors free on your date", "Budget, guests & RSVPs built in"].map((t) => (
+                    <li key={t} className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className="text-cyan-600">✓</span>
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-6 text-sm text-gray-500">
+                  Already have an account?{" "}
+                  <Link href="/signin" className="text-cyan-700 underline">
+                    Sign in
+                  </Link>
+                </p>
               </div>
-              <p className="mt-6 text-sm text-gray-500">
-                Already have an account?{" "}
-                <Link href="/signin" className="text-cyan-700 underline">
-                  Sign in
-                </Link>
-              </p>
+              <div className="mx-auto w-full max-w-md lg:max-w-none">
+                <HeroShowcase />
+              </div>
             </div>
           </Container>
         </section>
