@@ -14,7 +14,7 @@
 
 alter table couple_projects
   add column venue_place_id text check (char_length(venue_place_id) <= 300),
-  add column venue_address text check (char_length(venue_address) <= 300),
+  add column if not exists venue_address text,  -- exists since 20261005130000 (unused until now)
   add column venue_point geography(point, 4326),
   add column area_place_id text check (char_length(area_place_id) <= 300),
   add column area_label text check (char_length(area_label) <= 200),
