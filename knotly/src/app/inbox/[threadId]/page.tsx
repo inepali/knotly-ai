@@ -11,6 +11,7 @@ import { loadThreadEstimates, loadThreadUnlock, lockedReplyNotice, type VendorCo
 import { agentLabel } from "@/lib/public-chat";
 import VendorTimelineCard from "@/components/timeline/VendorTimelineCard";
 import type { SharedTimeline } from "@/lib/timeline";
+import { signedUrls } from "@/lib/storage";
 
 const AGENT = new Set(["couple_agent", "vendor_agent"]);
 
@@ -42,18 +43,43 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
     viewer.side === "vendor" ? ((await sb.rpc("vendor_timeline", { p_thread: threadId })).data as SharedTimeline | null) : null;
   // Which partner wrote each couple message (both partners share the couple side). Names via the
   // service role, limited to the authors of this thread's couple messages.
-  const { data: authorRows } = await sb.from("messages").select("id, author_id").eq("thread_id", threadId).eq("sender", "couple");
-  const authorOf = new Map(((authorRows ?? []) as { id: string; author_id: string | null }[]).filter((r) => r.author_id).map((r) => [r.id, r.author_id!]));
-  const authorIds = [...new Set(authorOf.values())];
-  const { data: authorProfiles } = authorIds.length
-    ? await supabaseAdmin.from("profiles").select("id, full_name, email").in("id", authorIds)
+  const { data: authorRows } = await sb
+    .from("messages")
+    .select("id, author_id, sender")
+    .eq("thread_id", threadId)
+    .in("sender", ["couple", "couple_agent"]);
+  const rows = (authorRows ?? []) as { id: string; author_id: string | null; sender: string }[];
+  const authorOf = new Map(rows.filter((r) => r.sender === "couple" && r.author_id).map((r) => [r.id, r.author_id!]));
+  // Avatars: the couple-side author of each message (falling back to the project owner), and the
+  // vendor (vendors.id is their profile id). The thread is already proven visible to the viewer above.
+  const avatarAuthorOf = new Map(rows.filter((r) => r.author_id).map((r) => [r.id, r.author_id!]));
+  const { data: threadRow } = await supabaseAdmin
+    .from("threads")
+    .select("vendor_id, couple_projects(couple_id)")
+    .eq("id", threadId)
+    .maybeSingle();
+  const vendorId = (threadRow?.vendor_id as string | undefined) ?? null;
+  const cp = threadRow?.couple_projects as { couple_id: string } | { couple_id: string }[] | null | undefined;
+  const coupleOwnerId = (Array.isArray(cp) ? cp[0]?.couple_id : cp?.couple_id) ?? null;
+  const profileIds = [
+    ...new Set([...avatarAuthorOf.values(), vendorId, coupleOwnerId, viewer.id].filter((x): x is string => !!x)),
+  ];
+  const { data: authorProfiles } = profileIds.length
+    ? await supabaseAdmin.from("profiles").select("id, full_name, email, avatar_path").in("id", profileIds)
     : { data: [] };
+  const profiles = (authorProfiles ?? []) as { id: string; full_name: string | null; email: string | null; avatar_path: string | null }[];
   const firstName = new Map(
-    ((authorProfiles ?? []) as { id: string; full_name: string | null; email: string | null }[]).map((p) => [
-      p.id,
-      (p.full_name?.trim().split(/\s+/)[0] || p.email?.split("@")[0] || "").slice(0, 40),
-    ])
+    profiles.map((p) => [p.id, (p.full_name?.trim().split(/\s+/)[0] || p.email?.split("@")[0] || "").slice(0, 40)])
   );
+  const photoPaths = profiles.map((p) => p.avatar_path).filter((x): x is string => !!x);
+  const photoByPath = await signedUrls("avatars", photoPaths, 3600).catch(() => new Map<string, string>());
+  const photoOf = new Map(profiles.map((p) => [p.id, p.avatar_path ? photoByPath.get(p.avatar_path) ?? null : null]));
+  const avatarFor = (m: { id: string; sender: string }, label: string) => {
+    if (m.sender === "system") return { url: null, initial: "K" };
+    const pid = m.sender === "vendor" || m.sender === "vendor_agent" ? vendorId : avatarAuthorOf.get(m.id) ?? coupleOwnerId;
+    const fallback = label === "You" ? firstName.get(viewer.id) || label : label;
+    return { url: (pid && photoOf.get(pid)) || null, initial: fallback.trim().charAt(0).toUpperCase() || "?" };
+  };
   const coupleAuthor = (messageId: string) => {
     const a = authorOf.get(messageId);
     return a ? { me: a === viewer.id, name: firstName.get(a) || null } : null;
@@ -84,6 +110,16 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
                 />
               </li>
             );
+          const who = m.sender === "couple" ? coupleAuthor(m.id) : null;
+          const label = mine
+            ? who && !who.me && who.name
+              ? who.name // your partner wrote it
+              : "You"
+            : who?.name
+              ? `${who.name} · ${counterpart}`
+              : m.sender === "vendor_agent" && agentName
+                ? agentLabel(agentName, counterpart)
+                : counterpart;
           return (
             <li
               key={m.id}
@@ -95,19 +131,17 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
                     : "border-gray-200"
               }`}
             >
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                <span className="font-medium">
-                  {(() => {
-                    const who = m.sender === "couple" ? coupleAuthor(m.id) : null;
-                    if (mine) return who && !who.me && who.name ? who.name : "You"; // your partner wrote it
-                    if (who?.name) return `${who.name} · ${counterpart}`;
-                    return m.sender === "vendor_agent" && agentName ? agentLabel(agentName, counterpart) : counterpart;
-                  })()}
-                  {AGENT.has(m.sender) && !(m.sender === "vendor_agent" && agentName && !mine) && (
-                    <span className="font-normal text-gray-500"> · written with Knotly assistant</span>
-                  )}
-                  {draft && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft — not sent</span>}
-                  {m.isNew && <span className="ml-2 rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-2 py-0.5 text-xs text-white">New</span>}
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="flex min-w-0 items-center gap-2 font-medium">
+                  <Avatar {...avatarFor(m, label)} />
+                  <span>
+                    {label}
+                    {AGENT.has(m.sender) && !(m.sender === "vendor_agent" && agentName && !mine) && (
+                      <span className="font-normal text-gray-500"> · written with Knotly assistant</span>
+                    )}
+                    {draft && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft — not sent</span>}
+                    {m.isNew && <span className="ml-2 rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-2 py-0.5 text-xs text-white">New</span>}
+                  </span>
                 </span>
                 <time dateTime={m.createdAt} className="text-xs text-gray-500">
                   {new Date(m.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
@@ -137,6 +171,20 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
           </p>
         ))}
     </MailShell>
+  );
+}
+
+// Sender photo beside each message, or their first initial when there's no photo.
+function Avatar({ url, initial }: { url: string | null; initial: string }) {
+  return (
+    <span className="flex size-8 flex-none items-center justify-center overflow-hidden rounded-full bg-cyan-100 text-xs font-semibold text-cyan-800 ring-1 ring-gray-900/10">
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, already small
+        <img src={url} alt="" className="size-full object-cover" />
+      ) : (
+        <span aria-hidden="true">{initial}</span>
+      )}
+    </span>
   );
 }
 
