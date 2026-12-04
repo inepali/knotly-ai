@@ -100,6 +100,8 @@ export default function AgentSettings({
         )}
       </section>
 
+      {/* Rules and free-text notes side by side on wide screens; stacked on phones. */}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
       <section className={`${panelClasses} p-6`}>
         <h2 className="text-base font-semibold">Rules</h2>
         {rules.length === 0 ? (
@@ -130,6 +132,7 @@ export default function AgentSettings({
       </section>
 
       <CustomInstructions saved={notes ?? ""} updatedAt={notesUpdatedAt} />
+      </div>
     </div>
   );
 }
@@ -239,7 +242,7 @@ function CustomInstructions({ saved, updatedAt }: { saved: string; updatedAt: st
     <section className={`${panelClasses} p-6`}>
       <h2 className="text-base font-semibold">Anything else your agent should know?</h2>
       <p className="mt-1 text-sm text-gray-600">
-        Add rules that aren&apos;t covered above, in plain English. Your structured rules always win if they conflict.
+        Add rules that aren&apos;t covered by your Rules, in plain English. Your Rules always win if they conflict.
       </p>
       <form
         className="mt-3"
@@ -360,7 +363,7 @@ function AddRule() {
     >
       <label className="block text-xs text-gray-600">
         Add a rule
-        <select className={`${fieldClasses} mt-1 w-64`} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+        <select className={`${fieldClasses} mt-1 w-full max-w-64`} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
           {KINDS.map(([k, label]) => (
             <option key={k} value={k}>
               {label}
