@@ -68,9 +68,9 @@ import {
   resetTimelineLink,
   saveTimelineContact,
   saveTimelineItem,
-  type SaveContactInput,
-  type SaveItemInput,
-  type TemplateInput,
+  type SaveTimelineContactInput,
+  type SaveTimelineItemInput,
+  type TimelineTemplateInput,
   type TimelineIdInput,
 } from "@/lib/actions/timeline";
 import { deleteGift, importFromRegistry, markThanked, saveGift, type GiftIdInput, type SaveGiftInput, type ThankedInput } from "@/lib/actions/thank-you";
@@ -295,9 +295,9 @@ async function asCoupleData<I, T>(fn: (sb: NonNullable<Awaited<ReturnType<typeof
   refresh();
   return { ok: true as const, data: r.data };
 }
-export const saveTimelineItemAction = async (i: SaveItemInput) => asCoupleData(saveTimelineItem, i);
+export const saveTimelineItemAction = async (i: SaveTimelineItemInput) => asCoupleData(saveTimelineItem, i);
 export const deleteTimelineItemAction = async (i: TimelineIdInput) => asCouple(deleteTimelineItem, i);
-export const applyTimelineTemplateAction = async (i: TemplateInput) => asCouple(applyTimelineTemplate, i);
-export const saveTimelineContactAction = async (i: SaveContactInput) => asCouple(saveTimelineContact, i);
+export const applyTimelineTemplateAction = async (i: TimelineTemplateInput) => asCouple(applyTimelineTemplate, i);
+export const saveTimelineContactAction = async (i: SaveTimelineContactInput) => asCouple(saveTimelineContact, i);
 export const deleteTimelineContactAction = async (i: TimelineIdInput) => asCouple(deleteTimelineContact, i);
 export const resetTimelineLinkAction = async () => asCouple((sb, u) => resetTimelineLink(sb, u), undefined);

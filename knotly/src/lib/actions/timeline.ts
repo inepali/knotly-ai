@@ -26,7 +26,7 @@ const text = (max: number) =>
     .nullish()
     .transform((v) => v || null);
 
-export const SaveItemInput = z.object({
+export const SaveTimelineItemInput = z.object({
   id: z.uuid().optional(),
   starts_at: time,
   duration_min: z.number().int().min(1).max(720).nullish().transform((v) => v ?? null),
@@ -38,9 +38,9 @@ export const SaveItemInput = z.object({
   /** When the start time changes, move every later item by the same amount. */
   shift_following: z.boolean().default(false),
 });
-export type SaveItemInput = z.input<typeof SaveItemInput>;
+export type SaveTimelineItemInput = z.input<typeof SaveTimelineItemInput>;
 
-export const SaveContactInput = z.object({
+export const SaveTimelineContactInput = z.object({
   id: z.uuid().optional(),
   vendor_id: z.uuid().nullish().transform((v) => v ?? null),
   name: z.string().trim().min(1, "Add a name.").max(100),
@@ -57,13 +57,14 @@ export const SaveContactInput = z.object({
   arrival_time: optTime,
   notes: text(500),
 });
-export type SaveContactInput = z.input<typeof SaveContactInput>;
+export type SaveTimelineContactInput = z.input<typeof SaveTimelineContactInput>;
 
-export const TemplateInput = z.object({ ceremony: time });
-export type TemplateInput = z.input<typeof TemplateInput>;
+export const TimelineTemplateInput = z.object({ ceremony: time });
+export type TimelineTemplateInput = z.input<typeof TimelineTemplateInput>;
 export const TimelineIdInput = z.object({ id: z.uuid() });
 export type TimelineIdInput = z.input<typeof TimelineIdInput>;
 
+type VendorBits = { business_name: string; category: string | null; phone: string | null };
 export type KnotlyCandidate = { vendor_id: string; name: string; category: string | null; phone: string | null };
 
 async function ctx(sb: Sb, userId: string) {
@@ -121,7 +122,7 @@ export async function loadTimeline(sb: Sb, userId: string) {
     const id = t.vendor_id as string | null;
     if (!id || added.has(id) || seen.has(id)) continue;
     seen.add(id);
-    const v = one(t.vendors as { business_name: string; category: string | null; phone: string | null } | null);
+    const v = one(t.vendors as unknown as VendorBits | VendorBits[] | null);
     candidates.push({ vendor_id: id, name: v?.business_name ?? "Vendor", category: v?.category ?? null, phone: v?.phone ?? null });
   }
   return ok({
@@ -145,7 +146,7 @@ async function setLinks(sb: Sb, eventId: string, contactIds: string[]) {
 }
 
 export async function saveTimelineItem(sb: Sb, userId: string, input: unknown) {
-  const p = parseInput(SaveItemInput, input);
+  const p = parseInput(SaveTimelineItemInput, input);
   if (!p.ok) return p;
   const c = await writable(sb, userId);
   if ("error" in c) return fail(c.error!);
@@ -194,7 +195,7 @@ export async function deleteTimelineItem(sb: Sb, userId: string, input: unknown)
 
 /** Fill an empty timeline with the starter day, built around the ceremony time. */
 export async function applyTimelineTemplate(sb: Sb, userId: string, input: unknown) {
-  const p = parseInput(TemplateInput, input);
+  const p = parseInput(TimelineTemplateInput, input);
   if (!p.ok) return p;
   const c = await writable(sb, userId);
   if ("error" in c) return fail(c.error!);
@@ -206,7 +207,7 @@ export async function applyTimelineTemplate(sb: Sb, userId: string, input: unkno
 }
 
 export async function saveTimelineContact(sb: Sb, userId: string, input: unknown) {
-  const p = parseInput(SaveContactInput, input);
+  const p = parseInput(SaveTimelineContactInput, input);
   if (!p.ok) return p;
   const c = await writable(sb, userId);
   if ("error" in c) return fail(c.error!);
