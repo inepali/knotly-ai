@@ -30,12 +30,11 @@ export default async function VendorShell({ children }: { children: React.ReactN
     { href: "/vendor/dashboard/knowledge", label: "Knowledge", icon: "book" as const },
     { href: "/vendor/dashboard/agent", label: "Agent Settings", icon: "bot" as const },
     { href: "/vendor/dashboard/availability", label: "Availability", icon: "calendar" as const },
-    // Account also covers its Refer a Friend and Get Verified tabs.
+    // Account holds the wallet, Get Verified and Refer a Friend sections.
     {
       href: "/vendor/dashboard/account",
       label: "Account",
       icon: "card" as const,
-      also: ["/vendor/dashboard/referrals", "/vendor/dashboard/verification"],
       dot: needsReload(((wallet ?? []) as WalletSummary[])[0]),
     },
   ];
