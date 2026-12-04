@@ -17,7 +17,7 @@ export function DashboardShell({
 }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[14rem_1fr]">
-      <aside className="flex flex-col border-b border-gray-200 bg-white px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-6">
+      <aside className="flex flex-col print:hidden border-b border-gray-200 bg-white px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-6">
         <Link href="/" aria-label="Knotly home" className="mb-4 block lg:mb-8">
           <Logo />
         </Link>
@@ -25,7 +25,7 @@ export function DashboardShell({
         {footer && <div className="mt-4 lg:mt-auto">{footer}</div>}
       </aside>
       {/* Left-aligned, 20px from the sidebar. */}
-      <main className="w-full max-w-4xl py-8 pr-4 pl-5 sm:pr-6">{children}</main>
+      <main className="w-full max-w-4xl py-8 pr-4 pl-5 sm:pr-6 print:p-0">{children}</main>
       <HelpWidget role={help} />
     </div>
   );

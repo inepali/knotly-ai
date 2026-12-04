@@ -61,6 +61,18 @@ import {
 } from "@/lib/actions/registry";
 import { addTables, deleteTable, saveTable, setSeats, type AddTablesInput, type SaveTableInput, type SetSeatsInput, type TableIdInput } from "@/lib/actions/seating";
 import { deletePhotos, moderatePhotos, setPhotoSettings, type DeletePhotosInput, type ModerateInput, type PhotoSettingsInput } from "@/lib/actions/photo-share";
+import {
+  applyTimelineTemplate,
+  deleteTimelineContact,
+  deleteTimelineItem,
+  resetTimelineLink,
+  saveTimelineContact,
+  saveTimelineItem,
+  type SaveContactInput,
+  type SaveItemInput,
+  type TemplateInput,
+  type TimelineIdInput,
+} from "@/lib/actions/timeline";
 import { deleteGift, importFromRegistry, markThanked, saveGift, type GiftIdInput, type SaveGiftInput, type ThankedInput } from "@/lib/actions/thank-you";
 import { createCheckoutSession } from "@/lib/stripe";
 import { requestSiteUrl } from "@/lib/site";
@@ -273,3 +285,19 @@ export async function submitClientReviewAction(i: WriteReviewInput & { requestId
   revalidatePath("/client/dashboard", "layout");
   return { ok: true as const };
 }
+
+// Wedding-Day Timeline (add-on).
+async function asCoupleData<I, T>(fn: (sb: NonNullable<Awaited<ReturnType<typeof coupleOrError>>["sb"]>, userId: string, input: I) => Promise<{ ok: true; data: T } | { ok: false; error: string }>, input: I) {
+  const me = await coupleOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await fn(me.sb, me.userId, input);
+  if (!r.ok) return { ok: false as const, error: r.error };
+  refresh();
+  return { ok: true as const, data: r.data };
+}
+export const saveTimelineItemAction = async (i: SaveItemInput) => asCoupleData(saveTimelineItem, i);
+export const deleteTimelineItemAction = async (i: TimelineIdInput) => asCouple(deleteTimelineItem, i);
+export const applyTimelineTemplateAction = async (i: TemplateInput) => asCouple(applyTimelineTemplate, i);
+export const saveTimelineContactAction = async (i: SaveContactInput) => asCouple(saveTimelineContact, i);
+export const deleteTimelineContactAction = async (i: TimelineIdInput) => asCouple(deleteTimelineContact, i);
+export const resetTimelineLinkAction = async () => asCouple((sb, u) => resetTimelineLink(sb, u), undefined);
