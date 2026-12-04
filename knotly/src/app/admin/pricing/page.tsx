@@ -23,7 +23,7 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
   const updated = (r: PricingRow) => new Date(r.updated_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
+    <div>
       <h1 className="text-2xl font-semibold tracking-tight">Vendor pricing</h1>
       <p className="mt-1 text-sm text-gray-600">
         Applies to new estimates, texts and reloads. Estimates already sent keep the fee they were sent with.
@@ -72,6 +72,6 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
           </button>
         </form>
       )}
-    </main>
+    </div>
   );
 }

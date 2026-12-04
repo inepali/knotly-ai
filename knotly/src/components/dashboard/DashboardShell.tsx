@@ -1,4 +1,4 @@
-// src/components/dashboard/DashboardShell.tsx — sidebar + page, shared by the couple and vendor dashboards.
+// src/components/dashboard/DashboardShell.tsx — sidebar + page, shared by the couple, vendor and admin dashboards.
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 import HelpWidget from "@/components/help/HelpWidget";
@@ -11,7 +11,7 @@ export function DashboardShell({
   children,
 }: {
   links: NavLink[];
-  help: "couple" | "vendor";
+  help?: "couple" | "vendor"; // the Help assistant; admins have none
   footer?: React.ReactNode; // pinned to the bottom of the sidebar
   children: React.ReactNode;
 }) {
@@ -26,7 +26,7 @@ export function DashboardShell({
       </aside>
       {/* Left-aligned, 20px from the sidebar. */}
       <main className="w-full max-w-4xl py-8 pr-4 pl-5 sm:pr-6 print:p-0">{children}</main>
-      <HelpWidget role={help} />
+      {help && <HelpWidget role={help} />}
     </div>
   );
 }
