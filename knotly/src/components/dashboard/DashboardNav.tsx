@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { NavIcon, type NavIconName } from "./NavIcons";
 
-export type NavLink = { href: string; label: string; icon?: NavIconName; badge?: number; dot?: boolean; locked?: boolean; children?: NavLink[] };
+export type NavLink = { href: string; label: string; icon?: NavIconName; also?: string[]; badge?: number; dot?: boolean; locked?: boolean; children?: NavLink[] };
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 const itemClass = (active: boolean, muted = false) =>
@@ -50,7 +50,7 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 function Item({ l, path, nested = false }: { l: NavLink; path: string; nested?: boolean }) {
-  const active = isActive(path, l.href);
+  const active = [l.href, ...(l.also ?? [])].some((h) => isActive(path, h));
   return (
     <Link href={l.href} aria-current={active ? "page" : undefined} className={clsx(itemClass(active, l.locked), nested && "lg:pl-6")}>
       <Label l={l} active={active} />

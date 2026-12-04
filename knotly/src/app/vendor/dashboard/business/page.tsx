@@ -38,7 +38,7 @@ export default async function BusinessPage() {
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Business</h1>
       <p className="mt-1 text-sm text-gray-600">
-        This is what couples see once you&apos;re live. Add packages on the Packages &amp; Add-ons page, then publish.
+        This is what couples see once you&apos;re live. Add packages on the Packages page, then publish.
       </p>
       <BusinessForm
         metros={metros ?? []}

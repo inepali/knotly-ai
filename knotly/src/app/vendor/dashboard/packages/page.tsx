@@ -1,4 +1,4 @@
-// Packages & Add-ons: what couples can book, and what they can add on top.
+// Packages: what couples can book, and what they can add on top.
 import { requireVendor } from "@/lib/vendor-session";
 import OfferEditor from "@/components/dashboard/OfferEditor";
 
@@ -14,7 +14,7 @@ export default async function PackagesPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Packages &amp; Add-ons</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Packages</h1>
       <p className="mt-1 text-sm text-gray-600">
         Your agent prices estimates from these, so keep them current. Prices are whole US dollars.
       </p>

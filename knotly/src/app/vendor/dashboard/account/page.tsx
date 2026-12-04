@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { requireVendor } from "@/lib/vendor-session";
 import { panelClasses } from "@/components/ui/fields";
+import AccountTabs from "@/components/vendor/AccountTabs";
 import ReloadForm from "@/components/dashboard/ReloadForm";
 import ReportSpamButton from "@/components/dashboard/ReportSpamButton";
 import { usd } from "@/lib/actions/wallet";
@@ -41,6 +42,7 @@ export default async function AccountPage(props: PageProps<"/vendor/dashboard/ac
     console.error("[account] wallet load failed", (summaryError ?? activityError)?.message);
     return (
       <div>
+        <AccountTabs current="account" />
         <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
         <p role="alert" className="mt-2 text-sm text-red-700">
           We couldn&apos;t load your balance right now. Please refresh in a moment.
@@ -57,6 +59,7 @@ export default async function AccountPage(props: PageProps<"/vendor/dashboard/ac
   if (!s || !business) {
     return (
       <div>
+        <AccountTabs current="account" />
         <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
         <p className="mt-2 text-sm text-gray-600">
           Save your <Link href="/vendor/dashboard/business" className="text-cyan-700 underline">business details</Link> first.
@@ -68,6 +71,7 @@ export default async function AccountPage(props: PageProps<"/vendor/dashboard/ac
 
   return (
     <div>
+      <AccountTabs current="account" />
       <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
       <p className="mt-1 text-sm text-gray-600">
         Couples see your estimates for free. You pay {usd(s.lead_fee_cents)} only when a couple opens one.
