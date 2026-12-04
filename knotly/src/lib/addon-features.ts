@@ -38,6 +38,12 @@ export const ADDON_FEATURES: Record<AddonKey, string[]> = {
     "Approve photos first, or show them right away",
     "Up to 1,000 photos; download everything as a zip",
   ],
+  timeline: [
+    "Your day hour by hour, from a starter template you can edit",
+    "Assign vendors to each moment, with arrival times and day-of phones",
+    "Knotly vendors see it in your conversation, their parts highlighted",
+    "A read-only link and printable PDF for everyone else",
+  ],
   thank_you: [
     "A gift log for each household",
     "Mark thank-you notes as sent and filter who's left",

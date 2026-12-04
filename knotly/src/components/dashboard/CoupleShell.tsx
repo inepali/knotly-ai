@@ -23,6 +23,7 @@ const ADDON_LINKS: { href: string; label: string; key: string }[] = [
   { href: "/client/dashboard/registry", label: "Registry", key: "registry" },
   { href: "/client/dashboard/invitations", label: "Invitations", key: "invitations" },
   { href: "/client/dashboard/seating", label: "Seating", key: "seating" },
+  { href: "/client/dashboard/timeline", label: "Timeline", key: "timeline" },
   { href: "/client/dashboard/photos", label: "Photos", key: "photo_share" },
   { href: "/client/dashboard/thank-you", label: "Thank-Yous", key: "thank_you" },
 ];

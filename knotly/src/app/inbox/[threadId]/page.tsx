@@ -8,6 +8,8 @@ import { DraftReview, MarkRead, ReplyBox } from "@/components/inbox/ThreadAction
 import EstimateCard from "@/components/inbox/EstimateCard";
 import { loadThreadEstimates, loadThreadUnlock, lockedReplyNotice, type VendorContact } from "@/lib/estimates";
 import { agentLabel } from "@/lib/public-chat";
+import VendorTimelineCard from "@/components/timeline/VendorTimelineCard";
+import type { SharedTimeline } from "@/lib/timeline";
 
 const AGENT = new Set(["couple_agent", "vendor_agent"]);
 
@@ -34,6 +36,9 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
   // The vendor's assistant speaks under the name the vendor gave it ("Maya · AI assistant for …").
   const agentName = viewer.side === "couple" ? await vendorAgentName(sb, threadId) : null;
   const subject = messages.find((m) => m.status === "sent")?.subject ?? messages[0].subject;
+  // The couple's wedding-day timeline, once they've added this vendor to it (null otherwise).
+  const timeline =
+    viewer.side === "vendor" ? ((await sb.rpc("vendor_timeline", { p_thread: threadId })).data as SharedTimeline | null) : null;
 
   return (
     <MailShell counts={mailCounts(all)}>
@@ -41,6 +46,7 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
       <h1 className="text-xl font-semibold">{subject ?? "Conversation"}</h1>
       <p className="mb-4 text-sm text-gray-500">With {counterpart}</p>
       {viewer.side === "couple" && unlock.contact && <VendorContactCard contact={unlock.contact} />}
+      {timeline && <VendorTimelineCard t={timeline} threadId={threadId} />}
 
       <ol className="space-y-3">
         {messages.map((m) => {

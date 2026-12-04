@@ -8,7 +8,8 @@ export type AddonKey =
   | "invitations"
   | "seating"
   | "photo_share"
-  | "thank_you";
+  | "thank_you"
+  | "timeline";
 export type BundleKey = "bundle_essentials" | "bundle_all";
 
 export type CatalogItem = {
@@ -32,6 +33,7 @@ export const ADDON_ROUTES: Partial<Record<AddonKey, string>> = {
   seating: "/client/dashboard/seating",
   photo_share: "/client/dashboard/photos",
   thank_you: "/client/dashboard/thank-you",
+  timeline: "/client/dashboard/timeline",
 };
 
 export type Cart = {
