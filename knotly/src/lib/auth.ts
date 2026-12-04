@@ -19,9 +19,10 @@ export const Password = z.string().min(8, "Use at least 8 characters");
 export const SignupRole = z.enum(["couple", "vendor"]);
 export type SignupRole = z.infer<typeof SignupRole>;
 
-// Where each role lands after signing up or in. Admins have no dashboard yet, so they land on the home page.
+// Where each role lands after signing up or in.
 export function homeFor(role: string | null | undefined) {
   if (role === "vendor") return "/vendor/dashboard/business";
+  if (role === "admin") return "/admin";
   return role === "couple" ? "/client/dashboard/my-wedding" : "/";
 }
 
