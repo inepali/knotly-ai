@@ -245,3 +245,25 @@ extends the Phase 0 billing tables instead of adding a second ledger:
   $10 credit to start (replaces "or choose a monthly plan").
 - There were no Basic/Pro subscription screens to retire. `PLANS`, `plan_pricing` and
   `PRO_WEIGHT` stay for when subscriptions come back (waves already use equal weights).
+
+## 2026-12-04: Vendor service area & out-of-area leads
+Spec: `vendor-service-area-spec.md` (Knotly project docs). Migration `20261204170000_vendor_service_area.sql`.
+- Couples: `couple_projects.venue_place_id / venue_address / venue_point`, `area_place_id /
+  area_label / area_point`. `project_point()` = venue → area → metro center.
+- Vendors: `extra_reach_miles` (default 40), `home_place_id`, `home_city_label`, fixed
+  `travel_fee_cents`, `accommodation_fee_cents`, `accommodation_after_miles`. `vendors.location`
+  stays the home point (home city center once picked; metro center before).
+- `match_project_vendors()` now returns `distance_miles` and `in_area`, reaching
+  primary + extra. Waves ask in-area vendors first, then extra reach nearest first
+  (`orderMatches`). Distances go to `thread_distances` (vendor-readable only).
+- Agent: out-of-area threads always escalate (`service_area`). Leads card shows the alert, fee
+  inputs, a confirm before sending, and **Pass (free)** (`escalations.resolution = 'passed'`,
+  thread declined, next wave). Travel/accommodation go on the estimate as lines, so couples see
+  them only after opening (same as every price).
+- Public-page leads: `submit_page_lead` 14-argument overload with the looked-up location. Past
+  primary coverage → `out_of_area`, not charged; `decide_out_of_area_lead()` unlocks ($1, or
+  locked until reload) or passes (free).
+- `refresh_project_distances()` after a venue/area change on a posted wedding.
+- Deviations from the spec: Google is called only from the server (one key, no browser key);
+  fees are estimate lines instead of new `quotes` columns (reuses the existing price hiding).
+- CONTRACT_VERSION 6. Waiting on DB-006 (Google Places key).

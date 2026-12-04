@@ -12,7 +12,14 @@ import { requestSiteUrl } from "@/lib/site";
 import { createWalletReloadSession } from "@/lib/stripe";
 import { startWalletReload, type StartWalletReloadInput } from "@/lib/actions/wallet";
 import { reportSpamLead, type ReportSpamInput } from "@/lib/actions/spam";
-import { pageLeadTranscript, setPageLeadStatus, type SetPageLeadStatusInput } from "@/lib/page-leads";
+import {
+  decideOutOfAreaLead,
+  pageLeadTranscript,
+  setPageLeadStatus,
+  type DecideOutOfAreaLeadInput,
+  type SetPageLeadStatusInput,
+} from "@/lib/page-leads";
+import { placeDetails } from "@/lib/places";
 import { randomUUID } from "node:crypto";
 import { markCallBooked, submitBusinessIdentity, verificationDocPath } from "@/lib/actions/verification";
 import { applyReferralCode } from "@/lib/referrals";
@@ -28,6 +35,8 @@ import {
   saveAddOns,
   saveBusinessProfile,
   savePackages,
+  saveServiceArea,
+  type SaveServiceAreaInput,
   updateAddOn,
   updatePackage,
   type DeleteItemInput,
@@ -107,6 +116,8 @@ export async function saveBusinessAction(i: SaveBusinessProfileInput) {
   revalidatePath("/vendor/dashboard", "layout");
   return { ok: true as const, signupCreditCents: r.data.signupCreditCents };
 }
+export const saveServiceAreaAction = async (i: SaveServiceAreaInput) =>
+  run((sb, u) => saveServiceArea(sb, u, i, { lookupPlace: placeDetails }));
 export const publishAction = async (i: PublishProfileInput) => run((sb, u) => publishProfile(sb, u, i));
 export const deleteReviewAction = async (i: DeleteItemInput) => run((sb, u) => deleteTestimonial(sb, u, i));
 
@@ -179,6 +190,15 @@ export async function setPageLeadStatusAction(i: SetPageLeadStatusInput) {
   if (!r.ok) return { ok: false as const, error: r.error };
   revalidatePath("/vendor/dashboard", "layout");
   return { ok: true as const, creditedCents: r.data.creditedCents };
+}
+/** Out-of-area page lead: unlock ($1, or locked until a reload) or pass (free). */
+export async function decideOutOfAreaLeadAction(i: DecideOutOfAreaLeadInput) {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await decideOutOfAreaLead(me.sb, me.userId, i);
+  if (!r.ok) return { ok: false as const, error: r.error };
+  revalidatePath("/vendor/dashboard", "layout");
+  return { ok: true as const, status: r.data.status };
 }
 export async function pageLeadTranscriptAction(leadId: string) {
   const me = await vendorOrError();

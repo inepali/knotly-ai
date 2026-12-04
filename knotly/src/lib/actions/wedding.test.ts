@@ -133,3 +133,50 @@ describe("saveWeddingDetails also syncs needs", () => {
     expect(called("project_needs", "upsert")).toHaveLength(1);
   });
 });
+
+describe("saveWeddingForm: where the wedding is", () => {
+  const place = { placeId: "ChIJgrove12345", name: "Grove Park Inn", address: "290 Macon Ave, Asheville, NC", label: "Grove Park Inn, Asheville", lat: 35.62, lng: -82.54 };
+  const lookupPlace = async () => place;
+
+  it("saves a picked venue as the server looked it up", async () => {
+    const { sb, called } = mockSb({ couple_projects: [{ data: { id: "p1" } }, { data: { id: "p1" } }] });
+    const r = await saveWeddingForm(sb, "u1", { venue: "grove park", venuePlaceId: "ChIJgrove12345" }, { lookupPlace });
+    expect(r.ok && r.data.locationChanged).toBe(true);
+    expect(called("couple_projects", "update")[0].args[0]).toEqual({
+      venue: "Grove Park Inn",
+      venue_place_id: "ChIJgrove12345",
+      venue_address: "290 Macon Ave, Asheville, NC",
+      venue_point: "SRID=4326;POINT(-82.54 35.62)",
+    });
+  });
+
+  it("clears the saved point when the venue is typed over (no pick)", async () => {
+    const { sb, called } = mockSb({ couple_projects: [{ data: { id: "p1", venue_place_id: "ChIJold1234567" } }, { data: { id: "p1" } }] });
+    await saveWeddingForm(sb, "u1", { venue: "Somewhere else", venuePlaceId: null }, { lookupPlace });
+    expect(called("couple_projects", "update")[0].args[0]).toMatchObject({ venue: "Somewhere else", venue_place_id: null, venue_point: null });
+  });
+
+  it("not booked yet: clears the venue and saves the wedding area", async () => {
+    const { sb, called } = mockSb({ couple_projects: [{ data: { id: "p1" } }, { data: { id: "p1" } }] });
+    await saveWeddingForm(sb, "u1", { venueNotBooked: true, area: "Asheville", areaPlaceId: "ChIJgrove12345" }, { lookupPlace });
+    expect(called("couple_projects", "update")[0].args[0]).toMatchObject({
+      venue: null,
+      venue_point: null,
+      area_label: "Grove Park Inn, Asheville",
+      area_point: "SRID=4326;POINT(-82.54 35.62)",
+    });
+  });
+
+  it("refuses a place the server can't find", async () => {
+    const { sb } = mockSb({ couple_projects: { data: { id: "p1" } } });
+    const r = await saveWeddingForm(sb, "u1", { venuePlaceId: "ChIJgone123456" }, { lookupPlace: async () => null });
+    expect(!r.ok && r.error).toContain("couldn't find that venue");
+  });
+
+  it("leaves location alone for saves that don't mention it (the agent's tool)", async () => {
+    const { sb, called } = mockSb({ couple_projects: [{ data: { id: "p1" } }, { data: { id: "p1" } }] });
+    const r = await saveWeddingDetails(sb, "u1", { venue: "Crystal Ballroom" });
+    expect(called("couple_projects", "update")[0].args[0]).toEqual({ venue: "Crystal Ballroom" });
+    expect(r.ok && r.data.locationChanged).toBe(false);
+  });
+});

@@ -9,6 +9,7 @@ import { loadChatVendor } from "@/lib/public-chat-vendor";
 import { chatViewerId, findChatSession, hashIp } from "@/lib/public-chat-session";
 import { LEAD_IP_VENDOR_LIMIT, LEAD_SUBMIT_LIMIT, LeadInput, consentText } from "@/lib/public-chat";
 import { leadEmail } from "@/lib/page-leads";
+import { placeDetails } from "@/lib/places";
 
 type Ctx = { params: Promise<{ vendorId: string }> };
 const fail = (error: string, status = 400) => Response.json({ ok: false, error }, { status });
@@ -36,6 +37,10 @@ export async function POST(req: Request, { params }: Ctx) {
   // Many vendors from one address in a day looks automated: still delivered, but free and marked unverified.
   const flagged = !(await takeHelpQuota(`lead-ip:${ip}`, LEAD_IP_VENDOR_LIMIT));
 
+  // Where the wedding is: looked up again here (never the browser's coordinates). Past the vendor's
+  // primary coverage the lead isn't charged until they unlock it (vendor-service-area-spec.md).
+  const place = lead.locationPlaceId ? await placeDetails(lead.locationPlaceId, "venue", lead.placesSession) : null;
+
   const { data, error } = await supabaseAdmin.rpc("submit_page_lead", {
     p_session: session.id,
     p_name: lead.name,
@@ -47,6 +52,10 @@ export async function POST(req: Request, { params }: Ctx) {
     p_consent: consentText(vendor.businessName),
     p_flagged: flagged,
     p_couple: userId,
+    p_location_place_id: place?.placeId ?? null,
+    p_location_label: place?.label ?? lead.location ?? null,
+    p_lng: place?.lng ?? null,
+    p_lat: place?.lat ?? null,
   });
   const row = (Array.isArray(data) ? data[0] : data) as { lead_id: string; lead_status: string; duplicate: boolean } | null;
   if (error || !row) {
@@ -62,6 +71,7 @@ export async function POST(req: Request, { params }: Ctx) {
       need: lead.need,
       locked: row.lead_status === "locked",
       link: `${siteUrl()}/vendor/dashboard/leads#page-leads`,
+      outOfArea: row.lead_status === "out_of_area" ? await leadDistance(row.lead_id) : null,
     });
     const sent = await sendOneEmail({ to: vendor.email, ...e });
     if (sent.error) console.error("[public-chat] lead email", sent.error);
@@ -75,4 +85,10 @@ export async function POST(req: Request, { params }: Ctx) {
     threadId = (t as string | null) ?? null;
   }
   return Response.json({ ok: true, duplicate: row.duplicate, threadId });
+}
+
+/** Miles and place of a just-saved lead, for the vendor's email. */
+async function leadDistance(leadId: string) {
+  const { data } = await supabaseAdmin.from("vendor_leads").select("distance_miles, location_label").eq("id", leadId).maybeSingle();
+  return data?.distance_miles != null ? { miles: Number(data.distance_miles), place: data.location_label ?? null } : null;
 }

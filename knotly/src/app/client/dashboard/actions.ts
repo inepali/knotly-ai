@@ -9,6 +9,7 @@ import { coupleOrError } from "@/lib/couple-session";
 import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { refreshVendorEmbedding } from "@/lib/embeddings";
+import { placeDetails } from "@/lib/places";
 import { submitClientReview } from "@/lib/actions/review-requests";
 import type { WriteReviewInput } from "@/lib/review-requests";
 import { startAddonCheckout } from "@/lib/actions/addons";
@@ -126,10 +127,20 @@ export async function removeAvatarAction(): Promise<Result> {
   return { ok: true };
 }
 
+/** Save Our Wedding. A new venue/area on a posted wedding re-measures vendors not yet answered. */
+async function saveWedding(sb: Parameters<typeof saveWeddingForm>[0], userId: string, input: SaveWeddingFormInput) {
+  const r = await saveWeddingForm(sb, userId, input, { lookupPlace: placeDetails });
+  if (r.ok && r.data.locationChanged && r.data.wedding.posted_at) {
+    const { error } = await supabaseAdmin.rpc("refresh_project_distances", { p_project: r.data.wedding.id });
+    if (error) console.error("[wedding] refresh distances", error.message);
+  }
+  return r;
+}
+
 export async function saveWeddingAction(input: SaveWeddingFormInput): Promise<Result> {
   const me = await coupleOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
-  const r = await saveWeddingForm(me.sb, me.userId, input);
+  const r = await saveWedding(me.sb, me.userId, input);
   if (!r.ok) return r;
   refresh();
   return { ok: true };
@@ -139,7 +150,7 @@ export async function saveWeddingAction(input: SaveWeddingFormInput): Promise<Re
 export async function saveAndPostAction(input: SaveWeddingFormInput): Promise<Result & { matched?: Record<string, number> }> {
   const me = await coupleOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
-  const saved = await saveWeddingForm(me.sb, me.userId, input);
+  const saved = await saveWedding(me.sb, me.userId, input);
   if (!saved.ok) return saved;
   const posted = await postProject(me.sb, me.userId);
   if (!posted.ok) return posted;

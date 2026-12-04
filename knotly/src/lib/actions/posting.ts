@@ -17,7 +17,7 @@ import { sendWalletAlert } from "@/lib/wallet-alerts";
 import { Category } from "@/agent/shared";
 import { categoryLabel } from "@/lib/categories";
 import { waveSize, weightedShuffle } from "@/lib/matching";
-import { getProject } from "./wedding";
+import { getProject, locationMissing } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
 
 export const MORE_ESTIMATES_STEP = 5;
@@ -75,7 +75,24 @@ export function projectPostBody(p: ProjectRow, need: NeedRow) {
   ].join(" ");
 }
 
-/** Match vendors for one category and queue them in weighted-random order. Returns how many. */
+type Match = { vendor_id: string; distance_miles: number | string | null; in_area: boolean | null };
+
+/**
+ * Queue order: every vendor within primary coverage first (weighted-random, as before), then
+ * vendors reaching in from their extra reach, nearest first. Couples fill up on local vendors
+ * before anyone has to travel. Unknown distance counts as in area.
+ */
+export function orderMatches(matches: Match[], shuffle: (ids: string[]) => string[] = weightedShuffle) {
+  const miles = (m: Match) => (m.distance_miles == null ? null : Number(m.distance_miles));
+  const local = matches.filter((m) => m.in_area !== false);
+  const far = matches
+    .filter((m) => m.in_area === false)
+    .sort((a, b) => (miles(a) ?? 0) - (miles(b) ?? 0));
+  const byId = new Map(matches.map((m) => [m.vendor_id, m]));
+  return [...shuffle(local.map((m) => m.vendor_id)), ...far.map((m) => m.vendor_id)].map((id) => byId.get(id)!);
+}
+
+/** Match vendors for one category and queue them (in area first). Returns how many. */
 async function queueMatches(project: ProjectRow, category: string) {
   const db = supabaseAdmin;
   const { data: matches, error } = await db.rpc("match_project_vendors", {
@@ -83,8 +100,8 @@ async function queueMatches(project: ProjectRow, category: string) {
     p_category: category,
   });
   if (error) return { error: error.message, queued: 0 };
-  const vendorIds = ((matches ?? []) as { vendor_id: string }[]).map((m) => m.vendor_id);
-  if (!vendorIds.length) return { error: null, queued: 0 };
+  const list = (matches ?? []) as Match[];
+  if (!list.length) return { error: null, queued: 0 };
 
   const { data: last } = await db
     .from("threads")
@@ -97,18 +114,37 @@ async function queueMatches(project: ProjectRow, category: string) {
   const start = (last?.queue_rank ?? 0) + 1;
 
   // Equal weights until billing exists; then pass a weight that gives Pro vendors PRO_WEIGHT.
-  const ordered = weightedShuffle(vendorIds);
+  const ordered = orderMatches(list);
   const { error: insertError } = await db.from("threads").upsert(
-    ordered.map((vendor_id, i) => ({
+    ordered.map((m, i) => ({
       project_id: project.id,
-      vendor_id,
+      vendor_id: m.vendor_id,
       status: "queued",
       origin: "post",
       queue_rank: start + i,
     })),
     { onConflict: "project_id,vendor_id", ignoreDuplicates: true }
   );
-  return { error: insertError?.message ?? null, queued: ordered.length };
+  if (insertError) return { error: insertError.message, queued: 0 };
+
+  // How far each vendor is (vendors only; couples can't read thread_distances).
+  const measured = ordered.filter((m) => m.distance_miles != null && m.in_area != null);
+  if (measured.length) {
+    const { data: rows } = await db
+      .from("threads")
+      .select("id, vendor_id")
+      .eq("project_id", project.id)
+      .in("vendor_id", measured.map((m) => m.vendor_id));
+    const threadOf = new Map(((rows ?? []) as { id: string; vendor_id: string }[]).map((r) => [r.vendor_id, r.id]));
+    const { error: distError } = await db.from("thread_distances").upsert(
+      measured
+        .filter((m) => threadOf.has(m.vendor_id))
+        .map((m) => ({ thread_id: threadOf.get(m.vendor_id), distance_miles: Number(m.distance_miles), in_area: m.in_area })),
+      { onConflict: "thread_id" }
+    );
+    if (distError) console.error("[posting] thread distances", distError.message);
+  }
+  return { error: null, queued: ordered.length };
 }
 
 export async function postProject(sb: Sb, userId: string) {
@@ -123,6 +159,9 @@ export async function postProject(sb: Sb, userId: string) {
     !project.wedding_date && "your wedding date",
     !project.metro_slug && "your city",
     !(needs ?? []).length && "at least one vendor type you need",
+    // Vendors check the distance to the venue (or the area, before booking). Needs Places set up.
+    locationMissing(project as Record<string, unknown>, !!process.env.GOOGLE_PLACES_API_KEY) &&
+      "your venue, or the area if it isn't booked yet",
   ].filter(Boolean) as string[];
   if (missing.length) return fail(`Add ${missing.join(", ")} before posting.`);
 

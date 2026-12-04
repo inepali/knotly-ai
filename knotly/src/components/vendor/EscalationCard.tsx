@@ -4,9 +4,35 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+export type EscalationArea = {
+  miles: number;
+  inArea: boolean;
+  primaryMiles: number;
+  reachMiles: number;
+  homeCity: string | null;
+};
+
+/** "38 mi from you": green within primary coverage, amber in extra reach. Vendors only. */
+export function DistanceChip({ miles, inArea }: { miles: number; inArea: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+        inArea ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
+      }`}
+    >
+      {Math.round(miles)} mi from you
+    </span>
+  );
+}
+
+const money = (s: string) => (s.trim() === "" ? null : Math.max(0, Math.round(Number(s))) || null);
+
 export default function EscalationCard({
   esc,
   coupleMessage,
+  area,
+  defaultFees,
+  canPass = false,
 }: {
   esc: {
     id: string;
@@ -16,9 +42,26 @@ export default function EscalationCard({
     status: string;
   };
   coupleMessage: string;
+  /** How far the wedding is, when known. */
+  area?: EscalationArea | null;
+  /** The vendor's travel / accommodation fee for this wedding (whole dollars), from Service area. */
+  defaultFees?: { travel: number | null; accommodation: number | null };
+  /** A posted wedding: "Pass" frees the slot for the next vendor, at no cost. */
+  canPass?: boolean;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"view" | "edit" | "guide">("view");
+  const outOfArea = !!area && !area.inArea;
+  const isQuote = esc.decision.responseType === "quote";
+  const [travel, setTravel] = useState(defaultFees?.travel?.toString() ?? "");
+  const [accommodation, setAccommodation] = useState(defaultFees?.accommodation?.toString() ?? "");
+  const [confirming, setConfirming] = useState<null | { body: object; label: string }>(null);
+  // Out-of-area estimates carry the fees the vendor sees on screen.
+  const withFees = (body: object) =>
+    outOfArea && isQuote ? { ...body, fees: { travel: money(travel), accommodation: money(accommodation) } } : body;
+  // Sending an estimate for a far wedding: one more tap that says what it costs.
+  const send = (body: object, label: string) =>
+    outOfArea && isQuote ? setConfirming({ body: withFees(body), label }) : resolve(body, label);
   const [text, setText] = useState(esc.decision.message);
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
@@ -47,6 +90,17 @@ export default function EscalationCard({
 
   return (
     <div className="space-y-3 rounded-2xl border p-4">
+      {area && (
+        outOfArea ? (
+          <p role="note" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            ⚠ <strong>Outside your primary area</strong>: {Math.round(area.miles)} mi
+            {area.homeCity ? ` from ${area.homeCity}` : " from you"} (you cover {area.primaryMiles}, reach up to{" "}
+            {area.reachMiles}). Send an estimate with your travel fees, or pass for free.
+          </p>
+        ) : (
+          <DistanceChip miles={area.miles} inArea />
+        )
+      )}
       <p className="text-xs font-medium text-amber-700">
         {esc.status === "reminded" ? "⏰ Waiting over 2h · " : ""}
         {esc.reason}
@@ -83,6 +137,55 @@ export default function EscalationCard({
           />
         )}
       </div>
+      {outOfArea && isQuote && (
+        <div className="grid gap-3 rounded-xl border border-amber-100 p-3 text-sm sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-gray-700">Travel fee ($)</span>
+            <input
+              inputMode="numeric"
+              value={travel}
+              onChange={(e) => setTravel(e.target.value.replace(/[^0-9]/g, ""))}
+              placeholder="None"
+              className="w-full rounded border p-2 text-right tabular-nums"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-gray-700">Accommodation ($)</span>
+            <input
+              inputMode="numeric"
+              value={accommodation}
+              onChange={(e) => setAccommodation(e.target.value.replace(/[^0-9]/g, ""))}
+              placeholder="None"
+              className="w-full rounded border p-2 text-right tabular-nums"
+            />
+          </label>
+          <p className="text-xs text-gray-500 sm:col-span-2">
+            Added to this estimate as separate lines. The couple sees them when they open it.
+          </p>
+        </div>
+      )}
+      {confirming && (
+        <div role="alertdialog" className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <p>
+            This wedding is {Math.round(area!.miles)} mi away. If the couple opens your estimate, the $1 lead fee is charged.
+          </p>
+          <div className="flex gap-2">
+            <button
+              className="rounded-full bg-black px-3 py-1 text-white"
+              onClick={() => {
+                const c = confirming;
+                setConfirming(null);
+                resolve(c.body, c.label);
+              }}
+            >
+              Send estimate
+            </button>
+            <button className="rounded-full border px-3 py-1" onClick={() => setConfirming(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
@@ -93,10 +196,18 @@ export default function EscalationCard({
           <>
             <button
               className="rounded-full bg-black px-3 py-1 text-white"
-              onClick={() => resolve({ action: "approve" }, "Sent")}
+              onClick={() => send({ action: "approve" }, "Sent")}
             >
-              Approve & send
+              {outOfArea && isQuote ? "Send estimate anyway" : "Approve & send"}
             </button>
+            {outOfArea && canPass && (
+              <button
+                className="rounded-full border border-amber-300 px-3 py-1 text-amber-900"
+                onClick={() => resolve({ action: "pass" }, "Passed. No charge, and the couple isn't told.")}
+              >
+                Pass (free)
+              </button>
+            )}
             <button
               className="rounded-full border px-3 py-1"
               onClick={() => setMode("edit")}
@@ -132,7 +243,7 @@ export default function EscalationCard({
           <button
             className="rounded-full bg-black px-3 py-1 text-white"
             onClick={() =>
-              resolve({ action: "edit", message: text }, "Sent your version")
+              send({ action: "edit", message: text }, "Sent your version")
             }
           >
             Send edited

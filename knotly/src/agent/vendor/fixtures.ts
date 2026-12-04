@@ -64,6 +64,15 @@ export function makeCtx(o: Partial<VendorCtx> = {}): VendorCtx {
     categoryNeed: null,
     dateStatus: "open",
     distanceMiles: 0,
+    outOfArea: false,
+    serviceArea: {
+      primaryMiles: 60,
+      reachMiles: 100,
+      homeCity: "Charlotte, NC",
+      travelFeeCents: null,
+      accommodationFeeCents: null,
+      accommodationAfterMiles: 60,
+    },
     daysUntilWedding: 380,
     history: [
       {

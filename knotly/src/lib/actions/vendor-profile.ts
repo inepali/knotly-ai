@@ -45,6 +45,61 @@ export const SaveAddOnsInput = z.object({
 });
 export type SaveAddOnsInput = z.input<typeof SaveAddOnsInput>;
 
+// Service area (vendor-service-area-spec.md): home city, primary coverage, extra reach, and the
+// fixed fees added to estimates past primary coverage. Fees are whole dollars here, cents in the db.
+const Dollars = z.number().int().min(0).max(100_000).nullable();
+export const SaveServiceAreaInput = z
+  .object({
+    homeCity: z.string().trim().max(200).optional(),
+    homePlaceId: z.string().regex(/^[A-Za-z0-9_-]{10,300}$/, "Pick your city from the list again.").nullable().optional(),
+    placesSession: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).nullable().optional(),
+    primaryMiles: z.number().int().min(1, "Primary coverage is at least 1 mile.").max(500, "Primary coverage is at most 500 miles."),
+    extraReachMiles: z.number().int().min(0).max(300, "Extra reach is at most 300 miles."),
+    travelFee: Dollars,
+    accommodationFee: Dollars,
+    accommodationAfterMiles: z.number().int().min(1).max(1000).nullable(),
+  })
+  .refine((i) => i.accommodationAfterMiles == null || i.accommodationAfterMiles <= i.primaryMiles + i.extraReachMiles, {
+    message: "The accommodation distance should be within your total reach.",
+    path: ["accommodationAfterMiles"],
+  });
+export type SaveServiceAreaInput = z.input<typeof SaveServiceAreaInput>;
+
+export type LookupCity = (
+  placeId: string,
+  kind: "city",
+  sessionToken?: string | null
+) => Promise<{ placeId: string; label: string; lat: number; lng: number } | null>;
+
+export async function saveServiceArea(sb: Sb, userId: string, input: unknown, deps: { lookupPlace?: LookupCity } = {}) {
+  const p = parseInput(SaveServiceAreaInput, input);
+  if (!p.ok) return p;
+  const i = p.data;
+  const { data: current } = await sb.from("vendors").select("id, home_place_id").eq("id", userId).maybeSingle();
+  if (!current) return fail("Create the business profile first.");
+
+  const patch: Record<string, unknown> = {
+    service_radius_miles: i.primaryMiles,
+    extra_reach_miles: i.extraReachMiles,
+    travel_fee_cents: i.travelFee == null ? null : i.travelFee * 100,
+    accommodation_fee_cents: i.accommodationFee == null ? null : i.accommodationFee * 100,
+    accommodation_after_miles: i.accommodationAfterMiles,
+  };
+  if (i.homePlaceId && i.homePlaceId !== current.home_place_id) {
+    if (!deps.lookupPlace) return fail("City search isn't available right now. Try again later.");
+    const c = await deps.lookupPlace(i.homePlaceId, "city", i.placesSession);
+    if (!c) return fail("We couldn't find that city. Pick it from the list again.");
+    Object.assign(patch, {
+      home_place_id: c.placeId,
+      home_city_label: c.label,
+      location: `SRID=4326;POINT(${c.lng} ${c.lat})`,
+    });
+  }
+  const { error } = await sb.from("vendors").update(patch).eq("id", userId);
+  if (error) return fail(error.message);
+  return ok({ primaryMiles: i.primaryMiles, reachMiles: i.primaryMiles + i.extraReachMiles });
+}
+
 export const PublishProfileInput = z.object({ publish: z.boolean() });
 export type PublishProfileInput = z.input<typeof PublishProfileInput>;
 
@@ -95,6 +150,12 @@ export async function saveBusinessProfile(sb: Sb, userId: string, input: unknown
     const m = await resolveMetro(sb, i.metro);
     if (!m) return fail(`We're not in ${i.metro} yet.`);
     place = { metro_slug: m.slug, location: `SRID=4326;POINT(${m.lng} ${m.lat})` };
+    // A home city picked under Service area is where distance is measured from; the metro is
+    // then only for listings and pricing, so it doesn't move the home point.
+    if (existing) {
+      const { data: home } = await sb.from("vendors").select("home_place_id").eq("id", userId).maybeSingle();
+      if (home?.home_place_id) place = { metro_slug: m.slug };
+    }
   }
   const patch = Object.fromEntries(
     Object.entries({

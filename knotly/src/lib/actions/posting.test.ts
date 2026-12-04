@@ -16,7 +16,7 @@ vi.mock("@/agent/vendor/responder", () => ({ runVendorAgent: h.agent }));
 vi.mock("@/lib/email", () => ({ notify: vi.fn(async () => ({})) }));
 vi.mock("@/lib/wallet-alerts", () => ({ sendWalletAlert: h.alert }));
 
-import { advanceWaves, estimateProgress, postProject, projectPostBody, requestMoreEstimates } from "./posting";
+import { advanceWaves, estimateProgress, orderMatches, postProject, projectPostBody, requestMoreEstimates } from "./posting";
 import { mockSb } from "./test-utils";
 
 const project = {
@@ -273,5 +273,38 @@ describe("estimateProgress", () => {
     }).sb;
     const r = await estimateProgress(sb, "u1");
     expect(r.ok && r.data.categories).toEqual([{ category: "photographer", cap: 2, estimates: 1, waiting: 1, remaining: 1 }]);
+  });
+});
+
+describe("orderMatches (service area)", () => {
+  const keep = (ids: string[]) => ids; // no shuffle, to see the order
+  it("asks every vendor in primary coverage before anyone in extra reach, nearest extra first", () => {
+    const order = orderMatches(
+      [
+        { vendor_id: "far90", distance_miles: "90.0", in_area: false },
+        { vendor_id: "near", distance_miles: "12.5", in_area: true },
+        { vendor_id: "far70", distance_miles: 70, in_area: false },
+        { vendor_id: "unknown", distance_miles: null, in_area: null },
+      ],
+      keep
+    ).map((m) => m.vendor_id);
+    expect(order).toEqual(["near", "unknown", "far70", "far90"]);
+  });
+
+  it("records each queued vendor's distance for the vendor side", async () => {
+    const { sb } = mockSb({ couple_projects: { data: project }, project_needs: { data: [need("photographer")] } });
+    const admin = mockSb(
+      { threads: [{ data: null }, { data: null }, { data: [{ id: "t1", vendor_id: "v1" }, { id: "t2", vendor_id: "v2" }] }] },
+      { data: [{ vendor_id: "v1", distance_miles: "20.0", in_area: true }, { vendor_id: "v2", distance_miles: "82.4", in_area: false }] }
+    );
+    h.admin = admin.sb;
+    await postProject(sb, "u1");
+    const rows = admin.called("thread_distances", "upsert")[0].args[0] as { thread_id: string; distance_miles: number; in_area: boolean }[];
+    expect(rows).toEqual([
+      { thread_id: "t1", distance_miles: 20, in_area: true },
+      { thread_id: "t2", distance_miles: 82.4, in_area: false },
+    ]);
+    const queued = admin.called("threads", "upsert")[0].args[0] as { vendor_id: string }[];
+    expect(queued.at(-1)!.vendor_id).toBe("v2"); // the out-of-area vendor waits until the end
   });
 });

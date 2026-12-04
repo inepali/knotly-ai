@@ -1,7 +1,9 @@
 // Leads (formerly "Needs You"): decisions your agent wants you to make, and posted projects you're answering by hand.
 import Link from "next/link";
 import { requireVendor } from "@/lib/vendor-session";
-import EscalationCard from "@/components/vendor/EscalationCard";
+import EscalationCard, { type EscalationArea } from "@/components/vendor/EscalationCard";
+import { serviceAreaOf } from "@/agent/vendor/context-area";
+import { travelLines, TRAVEL_FEE_LABEL, ACCOMMODATION_LABEL } from "@/agent/vendor/pricing";
 import { panelClasses } from "@/components/ui/fields";
 import PageLeads from "@/components/vendor/PageLeads";
 import { listPageLeads } from "@/lib/page-leads";
@@ -50,6 +52,45 @@ export default async function NeedsYouPage() {
       .limit(50),
   ]);
 
+  // How far each wedding is (vendor-service-area-spec.md), and the fees past primary coverage.
+  const threadIds = (items ?? []).map((e) => e.thread_id);
+  const [{ data: distances }, { data: origins }, { data: areaRow }] = await Promise.all([
+    threadIds.length
+      ? sb.from("thread_distances").select("thread_id, distance_miles, in_area").in("thread_id", threadIds)
+      : Promise.resolve({ data: [] }),
+    threadIds.length ? sb.from("threads").select("id, origin").in("id", threadIds) : Promise.resolve({ data: [] }),
+    sb
+      .from("vendors")
+      .select("service_radius_miles, extra_reach_miles, home_city_label, travel_fee_cents, accommodation_fee_cents, accommodation_after_miles")
+      .eq("id", userId)
+      .maybeSingle(),
+  ]);
+  const serviceArea = serviceAreaOf(areaRow);
+  const areaFor = (threadId: string): EscalationArea | null => {
+    const d = ((distances ?? []) as { thread_id: string; distance_miles: number | string; in_area: boolean }[]).find(
+      (x) => x.thread_id === threadId
+    );
+    return d
+      ? {
+          miles: Number(d.distance_miles),
+          inArea: d.in_area,
+          primaryMiles: serviceArea.primaryMiles,
+          reachMiles: serviceArea.reachMiles,
+          homeCity: serviceArea.homeCity,
+        }
+      : null;
+  };
+  const feesFor = (a: EscalationArea | null) => {
+    if (!a || a.inArea) return undefined;
+    const lines = travelLines({ outOfArea: true, distanceMiles: a.miles, serviceArea });
+    return {
+      travel: lines.find((l) => l.label === TRAVEL_FEE_LABEL)?.amount ?? null,
+      accommodation: lines.find((l) => l.label === ACCOMMODATION_LABEL)?.amount ?? null,
+    };
+  };
+  const isPost = (threadId: string) =>
+    ((origins ?? []) as { id: string; origin: string | null }[]).some((t) => t.id === threadId && t.origin === "post");
+
   const requestFor = (threadId: string) =>
     (msgs ?? []).find(
       (m) =>
@@ -71,7 +112,14 @@ export default async function NeedsYouPage() {
       <div className="mt-6 space-y-4">
         {!items?.length && <p className={`${panelClasses} p-6 text-sm text-gray-600`}>All clear. Your agent is handling everything.</p>}
         {items?.map((e) => (
-          <EscalationCard key={e.id} esc={e} coupleMessage={requestFor(e.thread_id)} />
+          <EscalationCard
+            key={e.id}
+            esc={e}
+            coupleMessage={requestFor(e.thread_id)}
+            area={areaFor(e.thread_id)}
+            defaultFees={feesFor(areaFor(e.thread_id))}
+            canPass={isPost(e.thread_id)}
+          />
         ))}
       </div>
 
