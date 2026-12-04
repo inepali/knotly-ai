@@ -58,7 +58,7 @@ const projectOr = async (sb: Sb, userId: string) => {
   const p = await getProject(sb, userId);
   return p ? { id: p.id as string, partner_names: (p.partner_names as string | null) ?? null, guest_count: p.guest_count as number | null } : null;
 };
-const NO_PROJECT = "Save your wedding details on My Wedding first.";
+const NO_PROJECT = "Save your wedding details on Our Wedding first.";
 
 /** Everything the Guest List page shows. */
 export async function loadGuestList(sb: Sb, userId: string) {
@@ -169,7 +169,7 @@ export async function importHouseholds(sb: Sb, userId: string, input: unknown) {
   return ok({ added });
 }
 
-/** "Use this as my guest count": copies the list's total (guests + plus-ones) to My Wedding. */
+/** "Use this as my guest count": copies the list's total (guests + plus-ones) to Our Wedding. */
 export async function setGuestCountFromList(sb: Sb, userId: string) {
   const list = await loadGuestList(sb, userId);
   if (!list.ok || !list.data.project) return fail(NO_PROJECT);

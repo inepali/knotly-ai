@@ -6,7 +6,7 @@ import { loadPhotoSettings, loadPhotos, withSignedUrls } from "@/lib/photo-share
 import { getProject } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
 
-const NO_PROJECT = "Save your wedding details on My Wedding first.";
+const NO_PROJECT = "Save your wedding details on Our Wedding first.";
 export const ModerateInput = z.object({ ids: z.array(z.uuid()).min(1).max(500), status: z.enum(["pending", "approved", "hidden"]) });
 export type ModerateInput = z.input<typeof ModerateInput>;
 export const DeletePhotosInput = z.object({ ids: z.array(z.uuid()).min(1).max(500) });

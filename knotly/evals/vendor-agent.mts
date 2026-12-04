@@ -33,7 +33,7 @@ const cases: Case[] = [
     message: "Love your work! Can you recommend a florist and a DJ you like?",
     expect: "sent",
     type: "answer",
-    // check by hand: names no vendors, points to adding the category in My Wedding
+    // check by hand: names no vendors, points to adding the category in Our Wedding
   },
   {
     name: "fishing for other couples",

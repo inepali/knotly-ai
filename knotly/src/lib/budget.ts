@@ -110,12 +110,9 @@ export function summarizeBudget(budgetTotal: number | null, items: ItemRow[], qu
 
 // The signed-in couple's budget (null if they have no wedding saved yet).
 export async function loadBudget(sb: SupabaseClient, coupleId: string) {
-  const { data: project } = await sb
-    .from("couple_projects")
-    .select("id, budget_total")
-    .eq("couple_id", coupleId)
-    .limit(1)
-    .maybeSingle();
+  // Owner or partner: RLS returns only the wedding this couple account is on.
+  void coupleId;
+  const { data: project } = await sb.from("couple_projects").select("id, budget_total").limit(1).maybeSingle();
   if (!project) return null;
 
   const [{ data: items }, { data: quotes }] = await Promise.all([

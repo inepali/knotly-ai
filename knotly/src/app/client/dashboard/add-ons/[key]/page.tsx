@@ -16,7 +16,7 @@ export default async function AddonPreviewPage({ params }: { params: Promise<{ k
   const { catalog, active, projectId } = list.data;
   const item = catalog.find((c) => c.key === key && c.kind === "one_time");
   if (!item) notFound();
-  if (!projectId) redirect("/client/dashboard/my-wedding");
+  if (!projectId) redirect("/client/dashboard/our-wedding");
 
   const route = ADDON_ROUTES[key as AddonKey];
   if (active.includes(key) && route) redirect(route);

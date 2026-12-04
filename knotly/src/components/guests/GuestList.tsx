@@ -59,7 +59,7 @@ export default function GuestList({
         {totals.invited > 0 && totals.invited !== guestCount && (
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <span className="text-gray-600">
-              My Wedding says {guestCount ?? "no"} guests. Vendors use that number for estimates.
+              Our Wedding says {guestCount ?? "no"} guests. Vendors use that number for estimates.
             </span>
             <Button
               type="button"

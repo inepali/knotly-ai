@@ -40,7 +40,7 @@ export async function quoteAddons(sb: Sb, userId: string, input: unknown) {
   const p = parseInput(QuoteAddonsInput, input);
   if (!p.ok) return p;
   const project = await getProject(sb, userId);
-  if (!project) return fail("Save your wedding details on My Wedding first.");
+  if (!project) return fail("Save your wedding details on Our Wedding first.");
   const [catalog, owned] = await Promise.all([loadCatalog(sb), loadOwned(sb, project.id)]);
   const active = activeKeys(owned);
   const r = buildCart(catalog, p.data.keys, active);

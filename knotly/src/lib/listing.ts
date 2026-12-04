@@ -145,7 +145,7 @@ export function listingFaq(o: { category: string; city: { name: string; state: s
 const SLUG = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 
 /**
- * Where a couple who signed up from a listing page lands: My Wedding with the city and vendor type
+ * Where a couple who signed up from a listing page lands: Our Wedding with the city and vendor type
  * from the listing filled in. Only well-formed values pass through (the page checks them for real);
  * null when there's nothing to prefill.
  */
@@ -153,7 +153,7 @@ export function weddingPrefillPath(metro?: string | null, need?: string | null) 
   const q = new URLSearchParams();
   if (metro && SLUG.test(metro)) q.set("metro", metro);
   if (need && SLUG.test(need)) q.set("need", need.replace(/-/g, "_"));
-  return q.size ? `/client/dashboard/my-wedding?${q}` : null;
+  return q.size ? `/client/dashboard/our-wedding?${q}` : null;
 }
 
 /** Closest other cities first (straight-line distance), for "nearby" links. */

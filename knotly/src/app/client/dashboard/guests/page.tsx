@@ -18,7 +18,7 @@ export default async function GuestsPage() {
       </p>
       {!data?.project ? (
         <p className={`${panelClasses} mt-6 p-6 text-sm text-gray-600`}>
-          Start with <Link href="/client/dashboard/my-wedding" className="text-cyan-700 underline">My Wedding</Link>, then come
+          Start with <Link href="/client/dashboard/our-wedding" className="text-cyan-700 underline">Our Wedding</Link>, then come
           back to add guests.
         </p>
       ) : (

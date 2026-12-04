@@ -26,7 +26,7 @@ const STEPS = [
   { title: "Compare, message and book", body: "Open the estimates you like, message vendors in one inbox, and keep your budget up to date as you book." },
 ];
 
-const FREE = ["My Wedding details", "Vendor estimates", "Messages with every vendor", "Budget", "Guest list"];
+const FREE = ["Our Wedding details", "Vendor estimates", "Messages with every vendor", "Budget", "Guest list"];
 
 async function loadAddons(): Promise<CatalogItem[]> {
   try {

@@ -55,6 +55,7 @@ describe("banSpamCouple", () => {
     const { sb, called } = mockSb(
       {
         profiles: [{ data: { role: "couple" } }, { data: [{ id: "v1", email: "a@v.co" }, { id: "v2", email: "b@v.co" }] }],
+        couple_project_members: { data: { project_id: "p1" } },
         quotes: { data: [{ id: "q1" }, { id: "q2" }] },
         wallet_transactions: { data: [{ vendor_id: "v1" }, { vendor_id: "v2" }, { vendor_id: "v1" }] },
       },

@@ -89,6 +89,12 @@ describe("needFromChat", () => {
 });
 
 describe("safeReturnPath", () => {
+  it("allows partner invite links", () => {
+    const t = "a".repeat(43);
+    expect(safeReturnPath(`/join-wedding/${t}`)).toBe(`/join-wedding/${t}`);
+    expect(safeReturnPath("/join-wedding/short")).toBeNull();
+    expect(safeReturnPath(`/join-wedding/${t}/../admin`)).toBeNull();
+  });
   it("only allows vendor pages", () => {
     expect(safeReturnPath("/wedding-vendors/charlotte-nc/photographer/big-day-story-1a2b")).toBe(
       "/wedding-vendors/charlotte-nc/photographer/big-day-story-1a2b"

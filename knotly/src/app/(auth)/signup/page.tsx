@@ -1,7 +1,7 @@
 // src/app/(auth)/signup/page.tsx — choose Couple or Wedding vendor, then create the account.
 // /signup?role=vendor preselects the vendor choice. The role is saved by /api/auth/verify.
 // /signup?role=couple&metro=charlotte-nc&need=photographer (from the public listing pages) sends a
-// new couple to My Wedding with that city and vendor type filled in.
+// new couple to Our Wedding with that city and vendor type filled in.
 // /signup?role=couple&next=/wedding-vendors/… (from "Save this conversation" in a vendor's chat)
 // brings the couple back to that vendor's page; the chat itself is claimed by /api/auth/verify.
 import type { Metadata } from "next";

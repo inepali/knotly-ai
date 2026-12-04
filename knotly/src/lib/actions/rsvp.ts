@@ -32,7 +32,7 @@ async function ctx(sb: Sb, userId: string) {
 
 export async function loadRsvpDashboard(sb: Sb, userId: string) {
   const c = await ctx(sb, userId);
-  if (!c) return fail("Save your wedding details on My Wedding first.");
+  if (!c) return fail("Save your wedding details on Our Wedding first.");
   const data = await loadRsvpData(sb, c.project.id);
   const { data: site } = await sb.from("wedding_sites").select("slug, published_at").eq("project_id", c.project.id).maybeSingle();
   return ok({
@@ -47,7 +47,7 @@ export async function saveRsvpSettings(sb: Sb, userId: string, input: unknown) {
   const p = parseInput(SaveRsvpSettingsInput, input);
   if (!p.ok) return p;
   const c = await ctx(sb, userId);
-  if (!c) return fail("Save your wedding details on My Wedding first.");
+  if (!c) return fail("Save your wedding details on Our Wedding first.");
   if (!c.active) return fail(LOCKED);
   const { error } = await sb
     .from("rsvp_settings")
@@ -66,7 +66,7 @@ export type ReminderDeps = {
  */
 export async function sendRsvpReminders(sb: Sb, userId: string, deps: ReminderDeps) {
   const c = await ctx(sb, userId);
-  if (!c) return fail("Save your wedding details on My Wedding first.");
+  if (!c) return fail("Save your wedding details on Our Wedding first.");
   if (!c.active) return fail(LOCKED);
   const { data: site } = await sb.from("wedding_sites").select("slug, published_at").eq("project_id", c.project.id).maybeSingle();
   if (!site?.published_at) return fail("Publish your website first, so the link works.");

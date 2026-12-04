@@ -23,7 +23,7 @@ export const SaveWeddingDetailsInput = z.object({
 });
 export type SaveWeddingDetailsInput = z.input<typeof SaveWeddingDetailsInput>;
 
-// The My Wedding form also sets an optional budget per needed category. `budget: null` clears it.
+// The Our Wedding form also sets an optional budget per needed category. `budget: null` clears it.
 export const SaveWeddingFormInput = SaveWeddingDetailsInput.extend({
   needBudgets: z
     .array(
@@ -38,14 +38,12 @@ export const SaveWeddingFormInput = SaveWeddingDetailsInput.extend({
 });
 export type SaveWeddingFormInput = z.input<typeof SaveWeddingFormInput>;
 
-/** The couple's project row (RLS keeps it to their own), or null. */
+/** The couple's wedding — as its owner or the invited partner (RLS keeps it to their own), or null. */
+// For a couple, RLS returns only the one wedding they're a member of (vendors' "contacted
+// weddings" rule never applies to couple accounts), so no owner filter is needed.
 export async function getProject(sb: Sb, userId: string) {
-  const { data } = await sb
-    .from("couple_projects")
-    .select("*")
-    .eq("couple_id", userId)
-    .limit(1)
-    .maybeSingle();
+  void userId; // kept for callers; the database knows who's signed in
+  const { data } = await sb.from("couple_projects").select("*").limit(1).maybeSingle();
   return data;
 }
 
@@ -149,7 +147,7 @@ export async function saveWeddingDetails(sb: Sb, userId: string, input: unknown)
   return persist(sb, userId, p.data);
 }
 
-/** The My Wedding form: the same save, plus a budget per needed category. */
+/** The Our Wedding form: the same save, plus a budget per needed category. */
 export async function saveWeddingForm(sb: Sb, userId: string, input: unknown) {
   const p = parseInput(SaveWeddingFormInput, input);
   if (!p.ok) return p;

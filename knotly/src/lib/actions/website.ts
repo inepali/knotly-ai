@@ -90,7 +90,7 @@ type SiteRow = {
 
 async function context(sb: Sb, userId: string) {
   const project = await getProject(sb, userId);
-  if (!project) return { error: "Save your wedding details on My Wedding first." } as const;
+  if (!project) return { error: "Save your wedding details on Our Wedding first." } as const;
   const { data: active } = await sb.rpc("has_addon", { p_project: project.id, p_key: "website" });
   const { data: site } = await sb.from("wedding_sites").select("*").eq("project_id", project.id).maybeSingle();
   return { project, active: !!active, site: (site as SiteRow | null) ?? null } as const;
@@ -136,7 +136,7 @@ export async function checkSlug(sb: Sb, userId: string, input: unknown) {
   const err = slugError(p.data.slug);
   if (err) return fail(err);
   const project = await getProject(sb, userId);
-  if (!project) return fail("Save your wedding details on My Wedding first.");
+  if (!project) return fail("Save your wedding details on Our Wedding first.");
   const { data } = await sb.rpc("site_slug_available", { p_slug: p.data.slug, p_project: project.id });
   return data ? ok({ slug: p.data.slug }) : fail("That address is taken. Try adding your wedding year.");
 }

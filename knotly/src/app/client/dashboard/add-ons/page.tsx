@@ -42,7 +42,7 @@ export default async function AddonsPage({ searchParams }: { searchParams: Promi
       )}
       {!projectId && (
         <p className={`${panelClasses} mt-6 p-6 text-sm text-gray-600`}>
-          Start with <Link href="/client/dashboard/my-wedding" className="text-cyan-700 underline">My Wedding</Link>, then
+          Start with <Link href="/client/dashboard/our-wedding" className="text-cyan-700 underline">Our Wedding</Link>, then
           come back to add extras.
         </p>
       )}
