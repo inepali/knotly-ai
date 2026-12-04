@@ -16,7 +16,7 @@ export default async function SpamReportsPage() {
   const queue = await loadSpamQueue(supabaseAdmin);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
+    <div>
       <h1 className="text-2xl font-semibold tracking-tight">Spam reports</h1>
       <p className="mt-1 text-sm text-gray-600">Leads vendors say were spam. Oldest first.</p>
 
@@ -44,6 +44,6 @@ export default async function SpamReportsPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

@@ -2,6 +2,9 @@
 // Server actions for Knotly admins. Each re-checks profiles.role = 'admin', then uses the
 // service-role client; the database functions check the admin again (assert_admin).
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { supabaseServer } from "@/lib/supabase/server";
+import { removeAvatar, saveAvatar } from "@/lib/actions/avatar";
 import { sendReferralRewardEmails } from "@/lib/referral-emails";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { adminOrError } from "@/lib/admin-session";
@@ -75,3 +78,26 @@ export const reviewIdentityAction = async (i: { vendorId: string; approve: boole
 export const revokeVerificationAction = async (i: { vendorId: string; reason: string }) =>
   verificationAction((a) => adminRevokeVerification(supabaseAdmin, a, i));
 export const setBookingUrlAction = async (url: string) => verificationAction((a) => adminSetBookingUrl(supabaseAdmin, a, url));
+
+// Account block in the admin sidebar.
+export async function signOutAction() {
+  const sb = await supabaseServer();
+  await sb.auth.signOut();
+  redirect("/signin");
+}
+export async function uploadAvatarAction(form: FormData): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveAvatar(await supabaseServer(), me.userId, form.get("avatar"));
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+export async function removeAvatarAction(): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await removeAvatar(await supabaseServer(), me.userId);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}

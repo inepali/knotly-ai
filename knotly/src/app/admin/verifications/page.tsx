@@ -21,7 +21,7 @@ export default async function VerificationsPage() {
   const open = rows.filter((r) => !r.verified_at);
   const done = rows.filter((r) => r.verified_at);
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
+    <div>
       <h1 className="text-2xl font-semibold tracking-tight">Vendor verification</h1>
       <p className="mt-1 text-sm text-gray-600">
         Verified = owner call done + a review written by a client + business details approved.
@@ -49,6 +49,6 @@ export default async function VerificationsPage() {
           <VerificationAdminCard key={r.vendor_id} row={r} docUrl={r.ein_doc_path ? (docs.get(r.ein_doc_path) ?? null) : null} />
         ))}
       </ul>
-    </main>
+    </div>
   );
 }
