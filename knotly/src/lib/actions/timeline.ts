@@ -6,7 +6,7 @@ import { getProject } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
 
 const LOCKED = "Unlock the Wedding-Day Timeline first.";
-const NO_PROJECT = "Save your wedding details on My Wedding first.";
+const NO_PROJECT = "Save your wedding details on Our Wedding first.";
 
 const time = z
   .string()

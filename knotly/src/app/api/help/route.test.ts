@@ -90,7 +90,7 @@ describe("POST /api/help", () => {
     expect(a.tools).toEqual({});
     expect(a.maxOutputTokens).toBe(600);
     expect(a.system).toMatchObject({ role: "system", providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } } });
-    expect(JSON.stringify(a.system)).toContain("My Wedding");
+    expect(JSON.stringify(a.system)).toContain("Our Wedding");
     expect(a.stopWhen).toBeTypeOf("function");
   });
 

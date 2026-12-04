@@ -97,10 +97,11 @@ export async function banSpamCouple(
   if (error) return fail(error.message);
 
   // Who got money back: the ban's credits on this couple's estimates.
-  const { data: quotes } = await admin
-    .from("quotes")
-    .select("id, threads!inner(couple_projects!inner(couple_id))")
-    .eq("threads.couple_projects.couple_id", p.data.coupleId);
+  // (Estimates on the wedding this couple account is on, as owner or partner.)
+  const { data: membership } = await admin.from("couple_project_members").select("project_id").eq("user_id", p.data.coupleId).maybeSingle();
+  const { data: quotes } = membership
+    ? await admin.from("quotes").select("id, threads!inner(project_id)").eq("threads.project_id", membership.project_id)
+    : { data: [] };
   const quoteIds = ((quotes ?? []) as { id: string }[]).map((q) => q.id);
   const { data: credits } = quoteIds.length
     ? await admin

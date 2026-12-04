@@ -6,7 +6,7 @@ import { getProject } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
 
 const LOCKED = "Unlock the Seating Chart add-on first.";
-const NO_PROJECT = "Save your wedding details on My Wedding first.";
+const NO_PROJECT = "Save your wedding details on Our Wedding first.";
 
 export const SaveTableInput = z.object({
   id: z.uuid().optional(),

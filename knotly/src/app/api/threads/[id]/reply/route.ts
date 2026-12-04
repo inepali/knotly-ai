@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { coupleEmails } from "@/lib/couple-members";
 import { sendMessageEmail } from "@/lib/email";
 import { fail } from "@/lib/auth";
 import { runVendorAgent } from "@/agent/vendor/responder";
@@ -19,7 +20,7 @@ type ThreadRow = {
   id: string;
   vendor_id: string;
   vendors: { business_name: string } | null;
-  couple_projects: { couple_id: string; partner_names: string | null } | null;
+  couple_projects: { id: string; couple_id: string; partner_names: string | null } | null;
 };
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/threads/[id]/reply">) {
@@ -37,14 +38,14 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/threads/[id
   // RLS: only the couple who owns the thread or the vendor in it can read it.
   const { data } = await sb
     .from("threads")
-    .select("id, vendor_id, vendors(business_name), couple_projects(couple_id, partner_names)")
+    .select("id, vendor_id, vendors(business_name), couple_projects(id, couple_id, partner_names)")
     .eq("id", id)
     .maybeSingle();
   const thread = data as unknown as ThreadRow | null;
   if (!thread) return fail("Not found.", 404);
 
-  const side = thread.vendor_id === user.id ? "vendor" : thread.couple_projects?.couple_id === user.id ? "couple" : null;
-  if (!side) return fail("Not found.", 404);
+  // RLS only returns a thread to its vendor or to someone on the couple's wedding (owner or partner).
+  const side = thread.vendor_id === user.id ? "vendor" : "couple";
 
   // On a posted project, personal messages unlock when the couple opens an estimate (the paid
   // moment). Conversations the couple started are always open.
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/threads/[id
   // The database only lets couples write drafts and vendors nothing, so the server writes it.
   const { data: msg, error } = await supabaseAdmin
     .from("messages")
-    .insert({ thread_id: id, sender: side, status: "sent", subject, body: parsed.data.body })
+    .insert({ thread_id: id, sender: side, status: "sent", subject, body: parsed.data.body, author_id: user.id })
     .select("id")
     .single();
   if (error) return fail(error.message, 500);
@@ -73,15 +74,17 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/threads/[id
   // Replying means they've read the conversation.
   await sb.rpc("mark_thread_read", { p_thread: id });
 
-  // Email the other side.
-  const recipientId = side === "vendor" ? thread.couple_projects?.couple_id : thread.vendor_id;
-  const { data: rp } = recipientId
-    ? await supabaseAdmin.from("profiles").select("email").eq("id", recipientId).single()
-    : { data: null };
+  // Email the other side: the vendor, or both partners on the couple's side.
+  const recipients =
+    side === "vendor"
+      ? thread.couple_projects?.id
+        ? await coupleEmails(thread.couple_projects.id)
+        : []
+      : [((await supabaseAdmin.from("profiles").select("email").eq("id", thread.vendor_id).single()).data?.email as string | undefined) ?? ""].filter(Boolean);
   let emailed = false;
-  if (rp?.email) {
+  for (const to of recipients) {
     const { error: mailError } = await sendMessageEmail({
-      to: rp.email,
+      to,
       recipientName: side === "vendor" ? (thread.couple_projects?.partner_names ?? "there") : (thread.vendors?.business_name ?? "there"),
       intro:
         side === "vendor"
@@ -92,11 +95,9 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/threads/[id
       link: `${process.env.APP_URL ?? req.nextUrl.origin}/inbox/${id}`,
     });
     if (mailError) console.error("[threads/reply] email", mailError.message);
-    else {
-      emailed = true;
-      await supabaseAdmin.from("messages").update({ emailed_at: new Date().toISOString() }).eq("id", msg.id);
-    }
+    else emailed = true;
   }
+  if (emailed) await supabaseAdmin.from("messages").update({ emailed_at: new Date().toISOString() }).eq("id", msg.id);
 
   // A couple's reply wakes the vendor's agent to draft the next response for review.
   if (side === "couple") after(() => runVendorAgent(id));

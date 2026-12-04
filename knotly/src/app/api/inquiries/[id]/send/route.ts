@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import { after } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { coupleEmails, isCoupleMember } from "@/lib/couple-members";
 import { sendInquiryEmail, sendMessageEmail } from "@/lib/email";
 import { runVendorAgent } from "@/agent/vendor/responder";
 import { lockedReplyNotice } from "@/lib/estimates";
@@ -22,7 +23,7 @@ export const maxDuration = 60;
 type Thread = {
   vendor_id: string;
   vendors: { business_name: string } | null;
-  couple_projects: { couple_id: string; partner_names: string | null } | null;
+  couple_projects: { id: string; couple_id: string; partner_names: string | null } | null;
 };
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/inquiries/[id]/send">) {
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inquiries/[
   const { data: msg } = await sb
     .from("messages")
     .select(
-      "id, subject, body, status, sender, payload, thread_id, threads(vendor_id, vendors(business_name), couple_projects(couple_id, partner_names))"
+      "id, subject, body, status, sender, payload, thread_id, threads(vendor_id, vendors(business_name), couple_projects(id, couple_id, partner_names))"
     )
     .eq("id", id)
     .maybeSingle();
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inquiries/[
   const thread = msg.threads as unknown as Thread;
   const fromVendor = msg.sender === "vendor" || msg.sender === "vendor_agent";
   // Only the side that owns the draft may send it.
-  const allowed = fromVendor ? thread.vendor_id === user.id : thread.couple_projects?.couple_id === user.id;
+  const allowed = fromVendor ? thread.vendor_id === user.id : await isCoupleMember(thread.couple_projects?.id, user.id);
   if (!allowed) return Response.json({ ok: false, error: "Not found." }, { status: 404 });
 
   // A couple's own message on a posted project waits until they've opened an estimate
@@ -72,7 +73,13 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inquiries/[
     : payload;
   const { data: claimed } = await supabaseAdmin
     .from("messages")
-    .update({ ...edits, payload: publicPayload, status: "sent", created_at: new Date().toISOString() })
+    .update({
+      ...edits,
+      payload: publicPayload,
+      status: "sent",
+      created_at: new Date().toISOString(),
+      ...(fromVendor ? {} : { author_id: user.id }),
+    })
     .eq("id", id)
     .eq("status", "pending_approval")
     .select("subject, body");
@@ -80,18 +87,19 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inquiries/[
 
   // 3. Email the other side (the sender can't read their address through RLS).
   // A failed email doesn't undo the send; emailed_at stays null.
-  const recipientId = fromVendor ? thread.couple_projects?.couple_id : thread.vendor_id;
-  const { data: rp } = recipientId
-    ? await supabaseAdmin.from("profiles").select("email").eq("id", recipientId).single()
-    : { data: null };
+  const recipients = fromVendor
+    ? thread.couple_projects?.id
+      ? await coupleEmails(thread.couple_projects.id)
+      : []
+    : [((await supabaseAdmin.from("profiles").select("email").eq("id", thread.vendor_id).single()).data?.email as string | undefined) ?? ""].filter(Boolean);
   const link = `${process.env.APP_URL ?? req.nextUrl.origin}/inbox/${msg.thread_id}`;
   const vendorName = thread.vendors?.business_name ?? "A vendor";
 
   let emailed = false;
-  if (rp?.email) {
+  for (const to of recipients) {
     const { error } = fromVendor
       ? await sendMessageEmail({
-          to: rp.email,
+          to,
           recipientName: thread.couple_projects?.partner_names ?? "there",
           intro: `${vendorName} replied on Knotly:`,
           subject: claimed[0].subject ?? `Re: your inquiry to ${vendorName}`,
@@ -99,18 +107,16 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inquiries/[
           link,
         })
       : await sendInquiryEmail({
-          to: rp.email,
+          to,
           vendorName,
           subject: claimed[0].subject ?? "Wedding inquiry",
           body: claimed[0].body,
           link,
         });
     if (error) console.error("[inquiries/send] email", error.message);
-    else {
-      emailed = true;
-      await supabaseAdmin.from("messages").update({ emailed_at: new Date().toISOString() }).eq("id", id);
-    }
+    else emailed = true;
   }
+  if (emailed) await supabaseAdmin.from("messages").update({ emailed_at: new Date().toISOString() }).eq("id", id);
 
   // A couple's message wakes the vendor's agent (after the couple gets their response).
   if (!fromVendor) after(() => runVendorAgent(msg.thread_id));

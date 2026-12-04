@@ -146,6 +146,8 @@ export function needFromChat(visitorMessages: string[], max = 600): string {
 
 /** Only our own vendor pages are allowed as the place to return to after signup. */
 export function safeReturnPath(p: string | null | undefined): string | null {
-  if (!p || !/^\/wedding-vendors\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/.test(p)) return null;
-  return p;
+  if (!p) return null;
+  // A vendor's page (from their chat), or a partner invite link (couple-partner-access-spec.md).
+  if (/^\/wedding-vendors\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/.test(p) || /^\/join-wedding\/[A-Za-z0-9_-]{43}$/.test(p)) return p;
+  return null;
 }

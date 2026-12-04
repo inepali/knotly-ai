@@ -23,7 +23,7 @@ export type SignupRole = z.infer<typeof SignupRole>;
 export function homeFor(role: string | null | undefined) {
   if (role === "vendor") return "/vendor/dashboard/business";
   if (role === "admin") return "/admin";
-  return role === "couple" ? "/client/dashboard/my-wedding" : "/";
+  return role === "couple" ? "/client/dashboard/our-wedding" : "/";
 }
 
 // { email } or { phone }, the shape supabase-js expects.

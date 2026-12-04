@@ -6,7 +6,7 @@ import { getProject } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
 
 const LOCKED = "Unlock the Thank-You Tracker first.";
-const NO_PROJECT = "Save your wedding details on My Wedding first.";
+const NO_PROJECT = "Save your wedding details on Our Wedding first.";
 const day = z.iso.date().nullish().or(z.literal("")).transform((v) => v || null);
 
 export const SaveGiftInput = z

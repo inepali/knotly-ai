@@ -41,7 +41,7 @@ import {
   type SiteUploadInput,
 } from "@/lib/actions/website";
 import { saveRsvpSettings, sendRsvpReminders, type SaveRsvpSettingsInput } from "@/lib/actions/rsvp";
-import { sendEmailBatch, sendRsvpReminder } from "@/lib/email";
+import { notify, sendEmailBatch, sendPartnerInviteEmail, sendRsvpReminder } from "@/lib/email";
 import { saveDesign, sendInvitations, type SaveDesignInput, type SendInvitationsInput } from "@/lib/actions/invitations";
 import {
   deleteGiftNote,
@@ -62,6 +62,15 @@ import {
 import { addTables, deleteTable, saveTable, setSeats, type AddTablesInput, type SaveTableInput, type SetSeatsInput, type TableIdInput } from "@/lib/actions/seating";
 import { deletePhotos, moderatePhotos, setPhotoSettings, type DeletePhotosInput, type ModerateInput, type PhotoSettingsInput } from "@/lib/actions/photo-share";
 import {
+  acceptPartnerInvite,
+  cancelPartnerInvite,
+  invitePartner,
+  leaveWedding,
+  removePartner,
+  type InvitePartnerInput,
+} from "@/lib/actions/partner";
+import { coupleEmails } from "@/lib/couple-members";
+import {
   applyTimelineTemplate,
   deleteTimelineContact,
   deleteTimelineItem,
@@ -75,8 +84,8 @@ import {
 } from "@/lib/actions/timeline";
 import { deleteGift, importFromRegistry, markThanked, saveGift, type GiftIdInput, type SaveGiftInput, type ThankedInput } from "@/lib/actions/thank-you";
 import { createCheckoutSession } from "@/lib/stripe";
-import { requestSiteUrl } from "@/lib/site";
-import { saveWeddingForm, type SaveWeddingFormInput } from "@/lib/actions/wedding";
+import { requestSiteUrl, siteUrl } from "@/lib/site";
+import { getProject, saveWeddingForm, type SaveWeddingFormInput } from "@/lib/actions/wedding";
 import { postProject, requestMoreEstimates } from "@/lib/actions/posting";
 import {
   applyDefaultBudgetSplit,
@@ -301,3 +310,49 @@ export const applyTimelineTemplateAction = async (i: TimelineTemplateInput) => a
 export const saveTimelineContactAction = async (i: SaveTimelineContactInput) => asCouple(saveTimelineContact, i);
 export const deleteTimelineContactAction = async (i: TimelineIdInput) => asCouple(deleteTimelineContact, i);
 export const resetTimelineLinkAction = async () => asCouple((sb, u) => resetTimelineLink(sb, u), undefined);
+
+// Partner access (couple-partner-access-spec.md).
+export async function invitePartnerAction(i: InvitePartnerInput) {
+  const me = await coupleOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const [{ data: profile }, project] = await Promise.all([
+    me.sb.from("profiles").select("full_name, email").eq("id", me.userId).maybeSingle(),
+    getProject(me.sb, me.userId),
+  ]);
+  const inviterName = profile?.full_name?.trim().split(/\s+/)[0] || profile?.email?.split("@")[0] || "Your partner";
+  const r = await invitePartner(me.sb, i, {
+    send: (to, link, who, names) => sendPartnerInviteEmail({ to, link, inviterName: who, names }),
+    baseUrl: siteUrl(),
+    inviterName,
+    names: (project?.partner_names as string | null) ?? null,
+  });
+  if (!r.ok) return { ok: false as const, error: r.error };
+  refresh();
+  return { ok: true as const };
+}
+export const cancelPartnerInviteAction = async () => asCouple((sb) => cancelPartnerInvite(sb), undefined);
+export const removePartnerAction = async () => asCouple((sb) => removePartner(sb), undefined);
+export async function leaveWeddingAction() {
+  const me = await coupleOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await leaveWedding(me.sb);
+  if (!r.ok) return { ok: false as const, error: r.error };
+  redirect("/client/dashboard/our-wedding");
+}
+
+/** From /join-wedding/[token]: join as partner, tell the other partner, land on Our Wedding. */
+export async function acceptPartnerInviteAction(token: string) {
+  const me = await coupleOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await acceptPartnerInvite(supabaseAdmin, me.userId, token);
+  if (!r.ok) return { ok: false as const, error: r.error };
+  const project = await getProject(me.sb, me.userId);
+  if (project) {
+    const { data: prof } = await supabaseAdmin.from("profiles").select("full_name, email").eq("id", me.userId).maybeSingle();
+    const who = prof?.full_name?.trim() || prof?.email || "Your partner";
+    for (const to of await coupleEmails(project.id as string, me.userId))
+      await notify(to, `${who} joined your wedding on Knotly`, `${who} accepted your invite and can now plan with you.`, `${siteUrl()}/client/dashboard/our-wedding`).catch(() => {});
+  }
+  refresh();
+  redirect("/client/dashboard/our-wedding?joined=1");
+}

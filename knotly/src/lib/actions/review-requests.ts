@@ -233,10 +233,10 @@ export type CoupleReviewRequest = { id: string; vendorName: string; category: st
 /** Requests waiting for this couple (RLS: only theirs). Vendor names via the service role,
  *  because a vendor who has since unpublished isn't readable by couples. */
 export async function listMyReviewRequests(sb: Sb, admin: Sb, userId: string): Promise<CoupleReviewRequest[]> {
+  void userId; // RLS: requests to either partner on this wedding
   const { data } = await sb
     .from("review_requests")
     .select("id, vendor_id, note, status, expires_at")
-    .eq("couple_id", userId)
     .eq("status", "sent")
     .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false });
@@ -261,7 +261,7 @@ export async function submitClientReview(sb: Sb, admin: Sb, userId: string, inpu
   const p = parseInput(ClientReviewInput, input);
   if (!p.ok) return p;
   // Read through the couple's own client: RLS only returns requests addressed to them.
-  const { data } = await sb.from("review_requests").select(REQUEST_COLS).eq("id", p.data.requestId).eq("couple_id", userId).maybeSingle();
+  const { data } = await sb.from("review_requests").select(REQUEST_COLS).eq("id", p.data.requestId).maybeSingle();
   if (!data) return fail("That review request wasn't found.");
   const { name, rating, body } = p.data;
   return complete(admin, data as OpenRequest, { name, rating, body }, "knotly_client");

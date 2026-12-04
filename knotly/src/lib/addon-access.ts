@@ -11,7 +11,7 @@ import { ensureDevAddons } from "@/lib/dev-addons";
 export async function requireAddon(key: AddonKey | "guest_list") {
   const { sb, userId } = await requireCouple();
   const project = await getProject(sb, userId);
-  if (!project) redirect("/client/dashboard/my-wedding");
+  if (!project) redirect("/client/dashboard/our-wedding");
   await ensureDevAddons(supabaseAdmin, project.id); // no-op unless DEV_UNLOCK_ALL_ADDONS=true (never in production)
   const { data: active } = await sb.rpc("has_addon", { p_project: project.id, p_key: key });
   if (!active) redirect(`/client/dashboard/add-ons/${key}`);

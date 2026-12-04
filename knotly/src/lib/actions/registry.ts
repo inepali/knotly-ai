@@ -44,7 +44,7 @@ async function ctx(sb: Sb, userId: string) {
   const { data: active } = await sb.rpc("has_addon", { p_project: project.id, p_key: "registry" });
   return { projectId: project.id as string, active: !!active };
 }
-const NO_PROJECT = "Save your wedding details on My Wedding first.";
+const NO_PROJECT = "Save your wedding details on Our Wedding first.";
 const limitError = (m: string) => (m.includes("registry_limit") ? `You've reached the limit (${m.match(/up to (\d+)/)?.[1] ?? ""}) for this list.` : m);
 
 export async function loadRegistryEditor(sb: Sb, userId: string) {

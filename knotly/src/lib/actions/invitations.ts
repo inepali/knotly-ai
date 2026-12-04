@@ -29,7 +29,7 @@ async function ctx(sb: Sb, userId: string) {
   const { data: rsvp } = await sb.rpc("has_addon", { p_project: project.id, p_key: "rsvp" });
   return { project, active: !!active, rsvp: !!rsvp };
 }
-const NO_PROJECT = "Save your wedding details on My Wedding first.";
+const NO_PROJECT = "Save your wedding details on Our Wedding first.";
 
 /** Everything both the editor and the print page need. */
 export async function loadInvitations(sb: Sb, userId: string) {

@@ -1,4 +1,4 @@
-// src/components/dashboard/WeddingForm.tsx — the My Wedding form. Every field is optional and
+// src/components/dashboard/WeddingForm.tsx — the Our Wedding form. Every field is optional and
 // partial saves are fine; "Post to vendors" saves what's on screen, then posts it.
 "use client";
 import { useState, useTransition } from "react";

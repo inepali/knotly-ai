@@ -37,7 +37,7 @@ export default function BudgetEditor({ budget }: { budget: Budget | null }) {
   if (!budget)
     return (
       <p className={`${panelClasses} mt-6 p-6 text-sm text-gray-600`}>
-        Save your wedding details on the My Wedding page first, then come back to plan your budget.
+        Save your wedding details on the Our Wedding page first, then come back to plan your budget.
       </p>
     );
 

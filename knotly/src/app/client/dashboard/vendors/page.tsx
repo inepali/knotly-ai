@@ -43,8 +43,8 @@ export default async function EstimatesPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Estimates</h1>
         <p className={`${panelClasses} mt-6 p-6 text-sm text-gray-600`}>
           Nothing here yet. Fill in{" "}
-          <Link href="/client/dashboard/my-wedding" className="text-cyan-700 underline">
-            My Wedding
+          <Link href="/client/dashboard/our-wedding" className="text-cyan-700 underline">
+            Our Wedding
           </Link>{" "}
           and post to vendors; the ones who are free on your date and fit your budget will send estimates.
         </p>

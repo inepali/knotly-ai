@@ -26,7 +26,7 @@ describe("sections", () => {
     expect(s).toHaveLength(defaultSections().length);
   });
 
-  it("starts the story from My Wedding", () => {
+  it("starts the story from Our Wedding", () => {
     expect(normalizeSections(null, "We met at a concert").find((x) => x.type === "story")).toMatchObject({ enabled: true, text: "We met at a concert" });
   });
 

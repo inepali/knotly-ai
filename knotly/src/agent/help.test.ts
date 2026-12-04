@@ -52,7 +52,7 @@ describe("prepareHelpMessages", () => {
 describe("prompts", () => {
   // Help can only link to pages that exist; keep the doc in step with the app's routes.
   const ROUTES = [
-    "/client/dashboard/my-wedding",
+    "/client/dashboard/our-wedding",
     "/client/dashboard/vendors",
     "/client/dashboard/budget",
     "/client/dashboard/reviews",
@@ -74,7 +74,7 @@ describe("prompts", () => {
   });
 
   it("gives each role its own pages, and is the same text every time (so it can be cached)", () => {
-    expect(platformHelpPrompt("couple")).toContain("My Wedding");
+    expect(platformHelpPrompt("couple")).toContain("Our Wedding");
     expect(platformHelpPrompt("couple")).not.toContain("Agent Settings");
     expect(platformHelpPrompt("vendor")).toContain("Agent Settings");
     expect(platformHelpPrompt("couple")).toBe(platformHelpPrompt("couple"));

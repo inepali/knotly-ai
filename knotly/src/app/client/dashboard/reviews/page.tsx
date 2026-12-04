@@ -2,6 +2,7 @@
 import { requireCouple } from "@/lib/couple-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { listMyReviewRequests } from "@/lib/actions/review-requests";
+import { getProject } from "@/lib/actions/wedding";
 import { categoryLabel } from "@/lib/categories";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import { panelClasses } from "@/components/ui/fields";
@@ -9,9 +10,9 @@ import { submitClientReviewAction } from "../actions";
 
 export default async function ReviewsPage() {
   const { sb, userId } = await requireCouple();
-  const [requests, { data: project }] = await Promise.all([
+  const [requests, project] = await Promise.all([
     listMyReviewRequests(sb, supabaseAdmin, userId),
-    sb.from("couple_projects").select("partner_names").eq("couple_id", userId).maybeSingle(),
+    getProject(sb, userId),
   ]);
 
   return (

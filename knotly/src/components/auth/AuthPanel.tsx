@@ -12,7 +12,7 @@ export function AuthPanel({
 }: {
   mode: "signup" | "signin";
   role?: "couple" | "vendor";
-  /** Where a couple goes instead of their usual home (e.g. My Wedding prefilled from a listing page). */
+  /** Where a couple goes instead of their usual home (e.g. Our Wedding prefilled from a listing page). */
   coupleNext?: string;
 }) {
   const router = useRouter();

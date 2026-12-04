@@ -2,6 +2,7 @@
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getViewer, isMine, loadMailbox, loadThread } from "@/lib/mailbox";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import MailShell from "@/components/inbox/MailShell";
 import { mailCounts } from "@/lib/mail-threads";
 import { DraftReview, MarkRead, ReplyBox } from "@/components/inbox/ThreadActions";
@@ -39,6 +40,24 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
   // The couple's wedding-day timeline, once they've added this vendor to it (null otherwise).
   const timeline =
     viewer.side === "vendor" ? ((await sb.rpc("vendor_timeline", { p_thread: threadId })).data as SharedTimeline | null) : null;
+  // Which partner wrote each couple message (both partners share the couple side). Names via the
+  // service role, limited to the authors of this thread's couple messages.
+  const { data: authorRows } = await sb.from("messages").select("id, author_id").eq("thread_id", threadId).eq("sender", "couple");
+  const authorOf = new Map(((authorRows ?? []) as { id: string; author_id: string | null }[]).filter((r) => r.author_id).map((r) => [r.id, r.author_id!]));
+  const authorIds = [...new Set(authorOf.values())];
+  const { data: authorProfiles } = authorIds.length
+    ? await supabaseAdmin.from("profiles").select("id, full_name, email").in("id", authorIds)
+    : { data: [] };
+  const firstName = new Map(
+    ((authorProfiles ?? []) as { id: string; full_name: string | null; email: string | null }[]).map((p) => [
+      p.id,
+      (p.full_name?.trim().split(/\s+/)[0] || p.email?.split("@")[0] || "").slice(0, 40),
+    ])
+  );
+  const coupleAuthor = (messageId: string) => {
+    const a = authorOf.get(messageId);
+    return a ? { me: a === viewer.id, name: firstName.get(a) || null } : null;
+  };
 
   return (
     <MailShell counts={mailCounts(all)}>
@@ -78,7 +97,12 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
             >
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
                 <span className="font-medium">
-                  {mine ? "You" : m.sender === "vendor_agent" && agentName ? agentLabel(agentName, counterpart) : counterpart}
+                  {(() => {
+                    const who = m.sender === "couple" ? coupleAuthor(m.id) : null;
+                    if (mine) return who && !who.me && who.name ? who.name : "You"; // your partner wrote it
+                    if (who?.name) return `${who.name} · ${counterpart}`;
+                    return m.sender === "vendor_agent" && agentName ? agentLabel(agentName, counterpart) : counterpart;
+                  })()}
                   {AGENT.has(m.sender) && !(m.sender === "vendor_agent" && agentName && !mine) && (
                     <span className="font-normal text-gray-500"> · written with Knotly assistant</span>
                   )}

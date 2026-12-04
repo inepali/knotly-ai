@@ -10,7 +10,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { devUnlockAll, ensureDevAddons } from "@/lib/dev-addons";
 
 const PLANNING = [
-  { href: "/client/dashboard/my-wedding", label: "My Wedding" },
+  { href: "/client/dashboard/our-wedding", label: "Our Wedding" },
   { href: "/client/dashboard/vendors", label: "Estimates" },
   { href: "/inbox", label: "Messages" },
   { href: "/client/dashboard/budget", label: "Budget" },
@@ -45,7 +45,6 @@ export default async function CoupleShell({ children }: { children: React.ReactN
   const { count: reviewsWaiting } = await sb
     .from("review_requests")
     .select("id", { count: "exact", head: true })
-    .eq("couple_id", userId)
     .eq("status", "sent")
     .gt("expires_at", new Date().toISOString());
   const links = [

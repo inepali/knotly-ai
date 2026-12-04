@@ -3,9 +3,9 @@ import { isInternalPath, linkify } from "./linkify";
 
 describe("linkify", () => {
   it("turns an internal markdown link into a link segment", () => {
-    expect(linkify("Open [Go to My Wedding →](/client/dashboard/my-wedding) to start.")).toEqual([
+    expect(linkify("Open [Go to Our Wedding →](/client/dashboard/our-wedding) to start.")).toEqual([
       { type: "text", text: "Open " },
-      { type: "link", text: "Go to My Wedding →", href: "/client/dashboard/my-wedding" },
+      { type: "link", text: "Go to Our Wedding →", href: "/client/dashboard/our-wedding" },
       { type: "text", text: " to start." },
     ]);
   });

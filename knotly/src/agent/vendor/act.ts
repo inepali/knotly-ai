@@ -1,5 +1,6 @@
 // src/agent/vendor/act.ts
 import "server-only";
+import { coupleEmails } from "@/lib/couple-members";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { notify } from "@/lib/email";
 import { sendWalletAlert } from "@/lib/wallet-alerts";
@@ -12,14 +13,8 @@ const APP = process.env.APP_URL;
 const emailOf = async (id: string) =>
   (await db.from("profiles").select("email").eq("id", id).single()).data
     ?.email ?? "";
-const coupleOf = async (threadId: string) =>
-  (
-    await db
-      .from("threads")
-      .select("couple_projects(couple_id)")
-      .eq("id", threadId)
-      .single()
-  ).data as unknown as { couple_projects: { couple_id: string } };
+const projectOf = async (threadId: string) =>
+  ((await db.from("threads").select("project_id").eq("id", threadId).single()).data?.project_id as string | undefined) ?? null;
 
 /** Postgres error code when the vendor's wallet can't hold the $1 lead fee (quotes trigger). */
 export const INSUFFICIENT_BALANCE = "KN402";
@@ -110,13 +105,10 @@ export async function act(
       body,
       payload,
     });
-  const couple = await coupleOf(ctx.threadId);
-  await notify(
-    await emailOf(couple.couple_projects.couple_id),
-    `New reply from ${ctx.vendor.business_name}`,
-    `${ctx.vendor.business_name} replied to your inquiry.`,
-    `${APP}/client/dashboard/vendors`
-  );
+  // Both partners hear about it.
+  const projectId = await projectOf(ctx.threadId);
+  for (const to of projectId ? await coupleEmails(projectId) : [])
+    await notify(to, `New reply from ${ctx.vendor.business_name}`, `${ctx.vendor.business_name} replied to your inquiry.`, `${APP}/client/dashboard/vendors`);
   return "sent";
 }
 

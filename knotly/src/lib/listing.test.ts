@@ -149,11 +149,11 @@ describe("listingJsonLd", () => {
 });
 
 describe("weddingPrefillPath", () => {
-  it("carries the city and vendor type to My Wedding", () => {
-    expect(weddingPrefillPath("charlotte-nc", "hair-stylist")).toBe("/client/dashboard/my-wedding?metro=charlotte-nc&need=hair_stylist");
+  it("carries the city and vendor type to Our Wedding", () => {
+    expect(weddingPrefillPath("charlotte-nc", "hair-stylist")).toBe("/client/dashboard/our-wedding?metro=charlotte-nc&need=hair_stylist");
   });
   it("drops anything that isn't a plain slug", () => {
-    expect(weddingPrefillPath("https://evil.example", "dj")).toBe("/client/dashboard/my-wedding?need=dj");
+    expect(weddingPrefillPath("https://evil.example", "dj")).toBe("/client/dashboard/our-wedding?need=dj");
     expect(weddingPrefillPath(undefined, "../x")).toBeNull();
   });
 });

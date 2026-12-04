@@ -144,3 +144,18 @@ export async function sendOneEmail(e: OutgoingEmail): Promise<{ error?: string }
     return { error: err instanceof Error ? err.message : "send failed" };
   }
 }
+
+/** Partner invite (couple-partner-access-spec.md). The link carries the one-time token. */
+export async function sendPartnerInviteEmail(o: { to: string; link: string; inviterName: string; names: string | null }) {
+  const who = esc(o.inviterName);
+  const wedding = o.names ? ` for ${esc(o.names)}` : "";
+  const r = await resend.emails.send({
+    from: process.env.EMAIL_FROM!,
+    to: process.env.DEV_EMAIL_TO ?? o.to,
+    subject: `${o.inviterName} invited you to plan your wedding on Knotly`,
+    html: `<p>Hi,</p><p>${who} invited you to plan the wedding${wedding} together on Knotly: guests, budget, vendors, timeline and everything else, in one place you both can use.</p>
+<p><a href="${o.link}">Join your wedding</a></p>
+<p style="color:#666;font-size:13px">The link works for 7 days, only for this email address. If you weren't expecting this, you can ignore it.</p>`,
+  });
+  return { error: r.error?.message };
+}

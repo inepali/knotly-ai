@@ -1,4 +1,4 @@
-// src/lib/linkify.ts — turn "[Go to My Wedding →](/client/dashboard/my-wedding)" in a Help answer into
+// src/lib/linkify.ts — turn "[Go to Our Wedding →](/client/dashboard/our-wedding)" in a Help answer into
 // a link. Only paths inside Knotly are links; anything else (other sites, javascript:, //host) stays plain text,
 // so a model that was tricked into writing a bad link can't send someone off-site.
 
