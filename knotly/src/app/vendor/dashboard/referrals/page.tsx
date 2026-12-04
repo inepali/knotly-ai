@@ -12,7 +12,7 @@ export default async function ReferralsPage() {
   const [overview, base, { data: me }] = await Promise.all([
     getReferralOverview(sb),
     requestSiteUrl(),
-    sb.from("vendors").select("business_name, created_at").eq("id", userId).maybeSingle(),
+    sb.from("vendors").select("business_name, profiles(created_at)").eq("id", userId).maybeSingle(),
   ]);
   if (!overview.ok) {
     return (
@@ -23,8 +23,10 @@ export default async function ReferralsPage() {
   }
   const o = overview.data;
   const url = o.code ? joinUrl(base, o.code) : null;
-  const canAddCode =
-    !o.referredBy && !!me?.created_at && Date.now() - new Date(me.created_at).getTime() < 14 * 86_400_000;
+  // The vendor id is the profile id; vendors has no created_at of its own.
+  const prof = me?.profiles as { created_at: string } | { created_at: string }[] | null | undefined;
+  const joined = Array.isArray(prof) ? prof[0]?.created_at : prof?.created_at;
+  const canAddCode = !o.referredBy && !!joined && Date.now() - new Date(joined).getTime() < 14 * 86_400_000;
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">Refer a vendor</h1>

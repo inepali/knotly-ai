@@ -207,7 +207,8 @@ declare
   v_me uuid := auth.uid();
   v_created timestamptz;
 begin
-  select created_at into v_created from vendors where id = v_me;
+  -- vendors has no created_at; the vendor id is the profile id.
+  select p.created_at into v_created from vendors v join profiles p on p.id = v.id where v.id = v_me;
   if v_created is null then
     return 'Save your business details first.';
   end if;
