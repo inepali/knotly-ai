@@ -6,6 +6,7 @@ import {
   getMyBusiness,
   publishProfile,
   saveAddOns,
+  saveServiceArea,
   saveBusinessProfile,
   savePackages,
 } from "./vendor-profile";
@@ -155,5 +156,38 @@ describe("getMyBusiness", () => {
   it("returns {empty:true} without a profile", async () => {
     const { sb } = mockSb({ vendors: { data: null } });
     expect(await getMyBusiness(sb, "v1")).toEqual({ ok: true, data: { empty: true } });
+  });
+});
+
+describe("saveServiceArea", () => {
+  const city = async () => ({ placeId: "ChIJclt1234567", label: "Charlotte, NC", lat: 35.23, lng: -80.84 });
+  const base = { primaryMiles: 60, extraReachMiles: 40, travelFee: 150, accommodationFee: null, accommodationAfterMiles: null };
+
+  it("saves coverage and fees (fees in cents) and the picked home city", async () => {
+    const { sb, called } = mockSb({ vendors: { data: { id: "v1", home_place_id: null } } });
+    const r = await saveServiceArea(sb, "v1", { ...base, homePlaceId: "ChIJclt1234567" }, { lookupPlace: city });
+    expect(r).toEqual({ ok: true, data: { primaryMiles: 60, reachMiles: 100 } });
+    expect(called("vendors", "update")[0].args[0]).toEqual({
+      service_radius_miles: 60,
+      extra_reach_miles: 40,
+      travel_fee_cents: 15000,
+      accommodation_fee_cents: null,
+      accommodation_after_miles: null,
+      home_place_id: "ChIJclt1234567",
+      home_city_label: "Charlotte, NC",
+      location: "SRID=4326;POINT(-80.84 35.23)",
+    });
+  });
+
+  it("validates the ranges", async () => {
+    const { sb } = mockSb({ vendors: { data: { id: "v1" } } });
+    expect((await saveServiceArea(sb, "v1", { ...base, primaryMiles: 0 })).ok).toBe(false);
+    expect((await saveServiceArea(sb, "v1", { ...base, extraReachMiles: 301 })).ok).toBe(false);
+    expect((await saveServiceArea(sb, "v1", { ...base, accommodationAfterMiles: 150 })).ok).toBe(false);
+  });
+
+  it("needs the business first", async () => {
+    const { sb } = mockSb({ vendors: { data: null } });
+    expect(await saveServiceArea(sb, "v1", base)).toEqual({ ok: false, error: "Create the business profile first." });
   });
 });

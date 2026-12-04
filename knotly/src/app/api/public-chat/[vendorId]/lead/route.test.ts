@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   rpcs: [] as [string, Record<string, unknown>][],
   submit: { data: [{ lead_id: "l1", lead_status: "new", duplicate: false }], error: null } as { data: unknown; error: unknown },
   emails: [] as { to: string; subject: string }[],
+  place: null as { placeId: string; name: string; address: string | null; label: string; lat: number; lng: number } | null,
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -16,8 +17,14 @@ vi.mock("@/lib/supabase/admin", () => ({
       h.rpcs.push([name, args]);
       return name === "submit_page_lead" ? h.submit : { data: "t1", error: null };
     },
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: { distance_miles: "82.4", location_label: "Asheville, NC" }, error: null }) }),
+      }),
+    }),
   },
 }));
+vi.mock("@/lib/places", () => ({ placeDetails: async () => h.place }));
 vi.mock("@/lib/help-limit", () => ({
   takeHelpQuota: async (s: string) => h.quota[s.split(":")[0]] ?? true,
 }));
@@ -53,6 +60,7 @@ beforeEach(() => {
   h.rpcs.length = 0;
   h.emails.length = 0;
   h.submit = { data: [{ lead_id: "l1", lead_status: "new", duplicate: false }], error: null };
+  h.place = null;
 });
 
 describe("POST /api/public-chat/[vendorId]/lead", () => {
@@ -113,5 +121,30 @@ describe("POST /api/public-chat/[vendorId]/lead", () => {
   it("404s when the vendor's chat is off", async () => {
     h.vendor = null;
     expect((await send(good)).status).toBe(404);
+  });
+});
+
+describe("POST /api/public-chat/[vendorId]/lead: wedding location", () => {
+  it("sends the looked-up place, never the browser's coordinates", async () => {
+    h.place = { placeId: "ChIJplace12345", name: "Grove Park Inn", address: "290 Macon Ave, Asheville, NC", label: "Grove Park Inn, Asheville, NC", lat: 35.62, lng: -82.54 };
+    await send({ ...good, location: "Grove Park Inn", locationPlaceId: "ChIJplace12345", placesSession: "abcdefgh12" });
+    expect(submitArgs()).toMatchObject({
+      p_location_place_id: "ChIJplace12345",
+      p_location_label: "Grove Park Inn, Asheville, NC",
+      p_lat: 35.62,
+      p_lng: -82.54,
+    });
+  });
+
+  it("keeps typed text as a label only when nothing was picked", async () => {
+    await send({ ...good, location: "somewhere near Boone" });
+    expect(submitArgs()).toMatchObject({ p_location_place_id: null, p_location_label: "somewhere near Boone", p_lat: null, p_lng: null });
+  });
+
+  it("tells the vendor an out-of-area lead hasn't been charged", async () => {
+    h.submit = { data: [{ lead_id: "l1", lead_status: "out_of_area", duplicate: false }], error: null };
+    await send(good);
+    expect(h.emails[0].subject).toBe("Out-of-area lead (82 mi): Jun 14, 2027");
+    expect(JSON.stringify(h.emails[0])).toContain("Nothing has been charged");
   });
 });

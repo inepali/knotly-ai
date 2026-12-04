@@ -3,6 +3,15 @@ import { z } from "zod";
 import { Category, resolveMetro } from "@/agent/shared";
 import { fail, ok, parseInput, type Sb } from "./result";
 
+/** Looks up a place the browser picked (src/lib/places.ts placeDetails). Injected so this file
+ * stays free of server-only imports; without it, picked places are saved as plain text. */
+export type LookupPlace = (
+  placeId: string,
+  kind: "venue" | "city",
+  sessionToken?: string | null
+) => Promise<{ placeId: string; name: string; address: string | null; label: string; lat: number; lng: number } | null>;
+export type WeddingDeps = { lookupPlace?: LookupPlace };
+
 export const SaveWeddingDetailsInput = z.object({
   partnerNames: z.string().optional().describe('e.g. "Priya & Sam"'),
   weddingDate: z
@@ -23,8 +32,18 @@ export const SaveWeddingDetailsInput = z.object({
 });
 export type SaveWeddingDetailsInput = z.input<typeof SaveWeddingDetailsInput>;
 
+const PlaceId = z.string().regex(/^[A-Za-z0-9_-]{10,300}$/, "Pick the place from the list again.");
+
 // The Our Wedding form also sets an optional budget per needed category. `budget: null` clears it.
+// Where the wedding is (vendor-service-area-spec.md): a venue picked from Google Places, or, before
+// booking, the wedding area. Sending `venuePlaceId` (even null) means "this is the venue now":
+// null clears the saved location, so typed-over text is never measured as the old place.
 export const SaveWeddingFormInput = SaveWeddingDetailsInput.extend({
+  venuePlaceId: PlaceId.nullable().optional(),
+  venueNotBooked: z.boolean().optional(),
+  area: z.string().trim().max(200).optional(),
+  areaPlaceId: PlaceId.nullable().optional(),
+  placesSession: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).nullable().optional(),
   needBudgets: z
     .array(
       z.object({
@@ -94,9 +113,46 @@ async function syncNeeds(sb: Sb, projectId: string, { needs, needBudgets }: Need
   return null;
 }
 
-type Saved = z.output<typeof SaveWeddingDetailsInput> & Pick<Needs, "needBudgets">;
+type Saved = z.output<typeof SaveWeddingDetailsInput> &
+  Pick<Needs, "needBudgets"> &
+  Partial<Pick<z.output<typeof SaveWeddingFormInput>, "venuePlaceId" | "venueNotBooked" | "area" | "areaPlaceId" | "placesSession">>;
 
-async function persist(sb: Sb, userId: string, i: Saved) {
+const point = (p: { lat: number; lng: number }) => `SRID=4326;POINT(${p.lng} ${p.lat})`;
+
+/** Location columns for what was sent. Undefined keys are left alone; `{}` changes nothing. */
+async function locationPatch(i: Saved, existing: Record<string, unknown> | null, deps: WeddingDeps) {
+  const patch: Record<string, unknown> = {};
+  const lookup = deps.lookupPlace;
+  if (i.venueNotBooked) {
+    Object.assign(patch, { venue: null, venue_place_id: null, venue_address: null, venue_point: null });
+  } else if (i.venuePlaceId !== undefined) {
+    if (i.venuePlaceId && i.venuePlaceId === existing?.venue_place_id) {
+      // unchanged pick: nothing to look up
+    } else if (i.venuePlaceId && lookup) {
+      const p = await lookup(i.venuePlaceId, "venue", i.placesSession);
+      if (!p) return { error: "We couldn't find that venue. Pick it from the list again." };
+      Object.assign(patch, { venue: p.name, venue_place_id: p.placeId, venue_address: p.address, venue_point: point(p) });
+    } else {
+      Object.assign(patch, { venue_place_id: null, venue_address: null, venue_point: null });
+    }
+  }
+  if (i.areaPlaceId !== undefined || i.area !== undefined) {
+    if (i.areaPlaceId && i.areaPlaceId === existing?.area_place_id) {
+      // unchanged
+    } else if (i.areaPlaceId && lookup) {
+      const p = await lookup(i.areaPlaceId, "city", i.placesSession);
+      if (!p) return { error: "We couldn't find that area. Pick it from the list again." };
+      Object.assign(patch, { area_label: p.label, area_place_id: p.placeId, area_point: point(p) });
+    } else {
+      Object.assign(patch, { area_label: i.area?.trim() || null, area_place_id: null, area_point: null });
+    }
+  }
+  return { patch };
+}
+
+const LOCATION_COLUMNS = ["venue_point", "area_point"] as const;
+
+async function persist(sb: Sb, userId: string, i: Saved, deps: WeddingDeps = {}) {
   let metro_slug: string | undefined;
   if (i.metro) {
     const m = await resolveMetro(sb, i.metro);
@@ -121,6 +177,10 @@ async function persist(sb: Sb, userId: string, i: Saved) {
   );
 
   const existing = await getProject(sb, userId);
+  const loc: { error?: string; patch?: Record<string, unknown> } = await locationPatch(i, existing, deps);
+  if (loc.error) return fail(loc.error);
+  const locPatch = loc.patch ?? {};
+  Object.assign(patch, locPatch);
   const { data, error } = existing
     ? await sb.from("couple_projects").update(patch).eq("id", existing.id).select().single()
     : await sb
@@ -129,6 +189,7 @@ async function persist(sb: Sb, userId: string, i: Saved) {
         .select()
         .single();
   if (error) return fail(error.message);
+  const locationChanged = LOCATION_COLUMNS.some((k) => k in locPatch);
 
   if (i.needs || i.needBudgets?.length) {
     const needsError = await syncNeeds(sb, data.id, i);
@@ -138,7 +199,7 @@ async function persist(sb: Sb, userId: string, i: Saved) {
   const missing = WEDDING_FIELDS.filter(
     (k) => !data[k] || (Array.isArray(data[k]) && data[k].length === 0)
   );
-  return ok({ wedding: data, missing });
+  return ok({ wedding: data, missing, locationChanged });
 }
 
 export async function saveWeddingDetails(sb: Sb, userId: string, input: unknown) {
@@ -148,8 +209,14 @@ export async function saveWeddingDetails(sb: Sb, userId: string, input: unknown)
 }
 
 /** The Our Wedding form: the same save, plus a budget per needed category. */
-export async function saveWeddingForm(sb: Sb, userId: string, input: unknown) {
+export async function saveWeddingForm(sb: Sb, userId: string, input: unknown, deps: WeddingDeps = {}) {
   const p = parseInput(SaveWeddingFormInput, input);
   if (!p.ok) return p;
-  return persist(sb, userId, p.data);
+  return persist(sb, userId, p.data, deps);
+}
+
+/** Before posting: vendors need to know where the wedding is (venue or area), once Places is on. */
+export function locationMissing(project: Record<string, unknown> | null, placesOn: boolean) {
+  if (!placesOn || !project) return false;
+  return !project.venue_point && !project.area_point;
 }

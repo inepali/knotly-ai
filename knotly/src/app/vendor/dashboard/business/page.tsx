@@ -1,6 +1,7 @@
 // Business: the listing couples see, and the publish switch.
 import { requireVendor } from "@/lib/vendor-session";
 import BusinessForm from "@/components/dashboard/BusinessForm";
+import ServiceAreaForm from "@/components/dashboard/ServiceAreaForm";
 import { requestSiteUrl } from "@/lib/site";
 import { vendorPath } from "@/lib/vendor-seo";
 import { listConnectedClients, listReviewRequests } from "@/lib/actions/review-requests";
@@ -19,6 +20,17 @@ export default async function BusinessPage() {
     // Separate so the page still works before the slug migration has run (this just returns nothing).
     sb.from("vendors").select("slug").eq("id", userId).maybeSingle(),
   ]);
+  const { data: area } = await sb
+    .from("vendors")
+    .select(
+      "home_city_label, home_place_id, service_radius_miles, extra_reach_miles, travel_fee_cents, accommodation_fee_cents, accommodation_after_miles"
+    )
+    .eq("id", userId)
+    .maybeSingle();
+  const metro = (metros ?? []).find((m: { slug: string }) => m.slug === vendor?.metro_slug) as
+    | { name: string; state: string }
+    | undefined;
+  const dollars = (c: number | null) => (c == null ? null : Math.round(c / 100));
   const [clients, reviewRequests] = await Promise.all([listConnectedClients(sb, userId), listReviewRequests(sb, userId)]);
   const publicPath = vendor ? vendorPath({ slug: slugRow?.slug, metro_slug: vendor.metro_slug, category: vendor.category }) : null;
 
@@ -47,6 +59,20 @@ export default async function BusinessPage() {
           }
         }
       />
+      {vendor && area && (
+        <ServiceAreaForm
+          fallbackCity={metro ? `${metro.name}, ${metro.state}` : null}
+          initial={{
+            homeCity: area.home_city_label ?? "",
+            homePlaceId: area.home_place_id ?? null,
+            primaryMiles: area.service_radius_miles ?? 50,
+            extraReachMiles: area.extra_reach_miles ?? 40,
+            travelFee: dollars(area.travel_fee_cents),
+            accommodationFee: dollars(area.accommodation_fee_cents),
+            accommodationAfterMiles: area.accommodation_after_miles ?? null,
+          }}
+        />
+      )}
     </div>
   );
 }

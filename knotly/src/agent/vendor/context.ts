@@ -9,6 +9,7 @@ import {
   type Booking,
 } from "./rules";
 import { searchKnowledge } from "@/lib/knowledge";
+import { serviceAreaOf } from "./context-area";
 
 export async function loadVendorCtx(threadId: string) {
   const { data: thread } = await db
@@ -28,6 +29,8 @@ export async function loadVendorCtx(threadId: string) {
     bookings,
     msgs,
     project,
+    area,
+    measured,
   ] = await Promise.all([
     db
       .from("vendors")
@@ -65,6 +68,14 @@ export async function loadVendorCtx(threadId: string) {
       .select("partner_names, venue, wedding_date, metro_slug, guest_count, budget_total, style")
       .eq("id", thread.project_id)
       .single(),
+    // Service area and the fees past it (vendor-service-area-spec.md). Kept out of ctx.vendor,
+    // which goes into the model's prompt.
+    db
+      .from("vendors")
+      .select("service_radius_miles, extra_reach_miles, home_city_label, travel_fee_cents, accommodation_fee_cents, accommodation_after_miles")
+      .eq("id", vid)
+      .maybeSingle(),
+    db.rpc("vendor_project_distance", { p_vendor: vid, p_project: thread.project_id }),
   ]);
 
   const rules: Rule[] = (ruleRows.data ?? [])
@@ -84,6 +95,14 @@ export async function loadVendorCtx(threadId: string) {
   const at = (slug?: string | null) => metros?.find((m) => m.slug === slug);
   const from = at(vendor.data?.metro_slug),
     to = at(project.data?.metro_slug);
+  // Venue/area point when the couple gave one (SQL), else metro to metro as before.
+  const m = (Array.isArray(measured.data) ? measured.data[0] : measured.data) as
+    | { distance_miles: number | string | null; in_area: boolean | null }
+    | null
+    | undefined;
+  const distanceMiles =
+    m?.distance_miles != null ? Math.round(Number(m.distance_miles)) : from && to ? Math.round(milesBetween(from, to)) : null;
+  const serviceArea = serviceAreaOf(area.data);
 
   const wedding = project.data!;
   const history = [...(msgs.data ?? [])].reverse(); // oldest first
@@ -124,7 +143,10 @@ export async function loadVendorCtx(threadId: string) {
       (bookings.data ?? []) as Booking[],
       rules
     ),
-    distanceMiles: from && to ? Math.round(milesBetween(from, to)) : null,
+    distanceMiles,
+    serviceArea,
+    // Past primary coverage: the agent never answers alone (gate), and fees go on the estimate.
+    outOfArea: distanceMiles != null && distanceMiles > serviceArea.primaryMiles,
     daysUntilWedding: wedding.wedding_date
       ? Math.round(
           (new Date(wedding.wedding_date).getTime() - Date.now()) / 86_400_000

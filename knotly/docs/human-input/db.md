@@ -50,3 +50,15 @@ Statuses: [OPEN] · [ANSWERED] · [DONE]. Secrets go in .env.local, never here.
 - **Blocking?** no — until it's set the job just returns 401 and holds wait (they still release
   when estimates are declined)
 - **Answer:**
+
+### [OPEN] DB-006 · Google Places API key
+- **Needed for:** venue / wedding area / vendor home city pickers and the "Where's the wedding?"
+  field on public-page contact cards (vendor-service-area-spec.md)
+- **What exactly:** A Google Cloud API key with **Places API (New)** enabled and the key
+  restricted to that one API. The browser never sees it: `/api/places/autocomplete` and the save
+  actions call Google from the server. Set a daily quota / budget alert in Google Cloud.
+- **Where to put it:** Vercel → Project → Settings → Environment Variables as
+  `GOOGLE_PLACES_API_KEY` (Production and Preview), and in your local `.env.local`. Never in the repo.
+- **Blocking?** no — without it the pickers are plain text boxes, posting doesn't require a
+  venue/area, and distance falls back to the metro center (today's behaviour)
+- **Answer:**

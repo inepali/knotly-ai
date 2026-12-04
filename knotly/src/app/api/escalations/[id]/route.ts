@@ -5,15 +5,27 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { loadVendorCtx } from "@/agent/vendor/context";
 import { priceQuote } from "@/agent/vendor/pricing";
+import { advanceWaves } from "@/lib/actions/posting";
 import { act } from "@/agent/vendor/act";
 import { runVendorAgent } from "@/agent/vendor/responder";
 import type { Decision } from "@/agent/vendor/decide";
 
 export const maxDuration = 60;
 
+// Out-of-area estimates: the vendor's travel / accommodation fee for this one (whole dollars,
+// null = none). Leaving `fees` out uses their defaults from Service area.
+const Fees = z
+  .object({
+    travel: z.number().int().min(0).max(100_000).nullable(),
+    accommodation: z.number().int().min(0).max(100_000).nullable(),
+  })
+  .optional();
+
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("approve") }),
-  z.object({ action: z.literal("edit"), message: z.string().min(1).max(3000) }),
+  z.object({ action: z.literal("approve"), fees: Fees }),
+  z.object({ action: z.literal("edit"), message: z.string().min(1).max(3000), fees: Fees }),
+  // Out of area, not for me: free, silent to the couple, and the next vendor in line is asked.
+  z.object({ action: z.literal("pass") }),
   z.object({
     action: z.literal("guide"),
     guidance: z.string().min(3).max(1000),
@@ -45,6 +57,7 @@ export async function POST(
     guide: "guided",
     reject: "rejected",
     take_over: "taken_over",
+    pass: "passed",
   }[body.action];
   const { data: claimed } = await db
     .from("escalations")
@@ -66,7 +79,7 @@ export async function POST(
     case "approve": // the human's yes replaces the gate
     case "edit": {
       const message = body.action === "edit" ? body.message : undefined;
-      if ((await act(decision, ctx, priceQuote(decision, ctx), message)) === "insufficient_balance") {
+      if ((await act(decision, ctx, priceQuote(decision, ctx, body.fees), message)) === "insufficient_balance") {
         // Nothing was sent: put it back in Leads so they can approve after reloading.
         await db
           .from("escalations")
@@ -88,6 +101,14 @@ export async function POST(
         .update({ vendor_agent_paused: true })
         .eq("id", esc.thread_id);
       break;
+    case "pass": {
+      // Like the agent declining a post: nothing is sent, no hold, no charge. On a posted wedding
+      // the slot goes to the next vendor in the queue.
+      await db.from("threads").update({ status: "declined" }).eq("id", esc.thread_id);
+      const { data: t } = await db.from("threads").select("origin, project_id").eq("id", esc.thread_id).single();
+      if (t?.origin === "post") after(() => advanceWaves(t.project_id));
+      break;
+    }
     case "reject":
       break; // nothing sent
   }

@@ -129,6 +129,11 @@ export const LeadInput = z.object({
     .or(z.literal("").transform(() => undefined)),
   need: z.string().trim().min(10, "Tell them a little more (at least 10 characters).").max(1000, "Keep it under 1,000 characters."),
   wantsMoreEstimates: z.boolean().default(false),
+  /** Where the wedding is (venue or area), picked from Google Places. The server looks the place up
+   * again; typed text without a pick is kept as a label only (treated as in area). */
+  location: z.string().trim().max(200).optional(),
+  locationPlaceId: z.string().regex(/^[A-Za-z0-9_-]{10,300}$/).optional().or(z.literal("").transform(() => undefined)),
+  placesSession: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
   /** Honeypot: people never see or fill this. */
   website: z.string().max(200).optional(),
 });

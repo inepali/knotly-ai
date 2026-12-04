@@ -80,3 +80,54 @@ describe("policy gate", () => {
     ).toContain("low_confidence");
   });
 });
+
+describe("service area (primary + extra reach)", () => {
+  const far = (o: Parameters<typeof makeCtx>[0] = {}) =>
+    makeCtx({
+      distanceMiles: 82,
+      outOfArea: true,
+      serviceArea: {
+        primaryMiles: 60,
+        reachMiles: 100,
+        homeCity: "Charlotte, NC",
+        travelFeeCents: 15000,
+        accommodationFeeCents: 18000,
+        accommodationAfterMiles: 75,
+      },
+      ...o,
+    });
+
+  it("never lets the agent answer an out-of-area lead alone, even a decline", () => {
+    expect(run(quote("signature"), far()).violations).toContain("service_area");
+    const decline = { ...quote("signature"), responseType: "decline" as const, quote: null };
+    expect(gate(decline, far(), null).violations).toContain("service_area");
+  });
+
+  it("adds the fixed travel fee past primary coverage, and accommodation past its own distance", () => {
+    const p = priceQuote(quote("signature"), far())!;
+    expect(p.lines).toContainEqual({ label: "Travel fee", amount: 150 });
+    expect(p.lines).toContainEqual({ label: "Accommodation", amount: 180 });
+    expect(p.total).toBe(4800 + 150 + 180);
+  });
+
+  it("charges the same travel fee at 61 and 100 miles, and none within coverage", () => {
+    const at = (miles: number) =>
+      priceQuote(quote("signature"), far({ distanceMiles: miles, outOfArea: miles > 60 }))!.lines.find((l) => l.label === "Travel fee");
+    expect(at(61)?.amount).toBe(150);
+    expect(at(100)?.amount).toBe(150);
+    expect(at(40)).toBeUndefined();
+    expect(at(70)?.amount).toBe(150);
+    expect(priceQuote(quote("signature"), far({ distanceMiles: 70 }))!.lines.find((l) => l.label === "Accommodation")).toBeUndefined();
+  });
+
+  it("uses the vendor's per-estimate fees when given (null leaves a fee off)", () => {
+    const p = priceQuote(quote("signature"), far(), { travel: 200, accommodation: null })!;
+    expect(p.lines).toContainEqual({ label: "Travel fee", amount: 200 });
+    expect(p.lines.find((l) => l.label === "Accommodation")).toBeUndefined();
+  });
+
+  it("adds nothing when the vendor set no fees", () => {
+    const p = priceQuote(quote("signature"), far({ serviceArea: { ...far().serviceArea, travelFeeCents: null, accommodationFeeCents: null } }))!;
+    expect(p.lines).toEqual([{ label: "Signature package", amount: 4800 }]);
+  });
+});

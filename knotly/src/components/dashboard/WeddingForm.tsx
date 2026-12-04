@@ -6,12 +6,16 @@ import { Button } from "@/components/ui/Button";
 import { fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 import { HOURLY_CATEGORIES, VENDOR_CATEGORIES } from "@/lib/categories";
 import { saveAndPostAction, saveWeddingAction } from "@/app/client/dashboard/actions";
+import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
 
 export type WeddingFormInitial = {
   partnerNames: string;
   weddingDate: string;
   metro: string;
   venue: string;
+  venuePlaceId: string | null;
+  area: string;
+  areaPlaceId: string | null;
   guestCount: number | null;
   budgetTotal: number | null;
   style: string;
@@ -30,7 +34,6 @@ export default function WeddingForm({ initial, metros }: { initial: WeddingFormI
     partnerNames: initial.partnerNames,
     weddingDate: initial.weddingDate,
     metro: initial.metro,
-    venue: initial.venue,
     guestCount: initial.guestCount?.toString() ?? "",
     budgetTotal: initial.budgetTotal?.toString() ?? "",
     style: initial.style,
@@ -45,6 +48,11 @@ export default function WeddingForm({ initial, metros }: { initial: WeddingFormI
   const [hours, setHours] = useState<Record<string, string>>(
     Object.fromEntries(initial.needs.map((n) => [n.category, n.hours?.toString() ?? ""]))
   );
+  // Where the wedding is: the venue from Google Places, or (not booked yet) the wedding area.
+  // Vendors measure their travel distance to it (vendor-service-area-spec.md).
+  const [venue, setVenue] = useState<PickedPlace>({ placeId: initial.venuePlaceId, text: initial.venue, sessionToken: null });
+  const [notBooked, setNotBooked] = useState(!initial.venue && !!initial.area);
+  const [area, setArea] = useState<PickedPlace>({ placeId: initial.areaPlaceId, text: initial.area, sessionToken: null });
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
 
@@ -63,7 +71,12 @@ export default function WeddingForm({ initial, metros }: { initial: WeddingFormI
     partnerNames: v.partnerNames.trim() || undefined,
     weddingDate: v.weddingDate || undefined,
     metro: v.metro || undefined,
-    venue: v.venue.trim() || undefined,
+    ...(notBooked
+      ? { venueNotBooked: true }
+      : { venue: venue.text.trim() || undefined, venuePlaceId: venue.placeId }),
+    area: notBooked ? area.text.trim() : undefined,
+    areaPlaceId: notBooked ? area.placeId : undefined,
+    placesSession: (notBooked ? area.sessionToken : venue.sessionToken) ?? null,
     guestCount: whole(v.guestCount),
     budgetTotal: whole(v.budgetTotal),
     style: v.style.trim() || undefined,
@@ -129,9 +142,28 @@ export default function WeddingForm({ initial, metros }: { initial: WeddingFormI
             ))}
           </select>
         </Field>
-        <Field label="Venue">
-          <input className={fieldClasses} value={v.venue} onChange={set("venue")} placeholder="Crystal Ballroom" />
-        </Field>
+        <div className="block">
+          {notBooked ? (
+            <>
+              <label htmlFor="wedding-area" className={labelClasses}>
+                Wedding area
+              </label>
+              <PlaceInput id="wedding-area" kind="city" value={area} onChange={setArea} placeholder="Asheville, NC" />
+            </>
+          ) : (
+            <>
+              <label htmlFor="wedding-venue" className={labelClasses}>
+                Venue
+              </label>
+              <PlaceInput id="wedding-venue" value={venue} onChange={setVenue} placeholder="Crystal Ballroom" />
+            </>
+          )}
+          <label className="mt-2 flex items-center gap-2 text-xs text-gray-600">
+            <input type="checkbox" checked={notBooked} onChange={(e) => setNotBooked(e.target.checked)} />
+            Venue not booked yet
+          </label>
+          <p className="mt-1 text-xs text-gray-500">Vendors use this to check if they travel to your wedding.</p>
+        </div>
         <Field label="Guest count">
           <input inputMode="numeric" className={fieldClasses} value={v.guestCount} onChange={set("guestCount")} placeholder="120" />
         </Field>

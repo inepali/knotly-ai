@@ -8,6 +8,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
+import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
 import { fieldClasses } from "@/components/ui/fields";
 import { HELP_MAX_INPUT_CHARS } from "@/agent/help";
 import {
@@ -288,6 +289,7 @@ function ContactCard(
   }
 ) {
   const [form, setForm] = useState({ name: "", email: "", phone: "", weddingDate: "", need: p.initialNeed, website: "" });
+  const [place, setPlace] = useState<PickedPlace>({ placeId: null, text: "", sessionToken: null });
   const [more, setMore] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -302,7 +304,14 @@ function ContactCard(
       const r = await fetch(`/api/public-chat/${p.vendorId}/lead`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...form, phone: form.phone || undefined, wantsMoreEstimates: more }),
+        body: JSON.stringify({
+          ...form,
+          phone: form.phone || undefined,
+          wantsMoreEstimates: more,
+          location: place.text.trim() || undefined,
+          locationPlaceId: place.placeId ?? undefined,
+          placesSession: place.sessionToken ?? undefined,
+        }),
       });
       const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; threadId?: string | null };
       if (!r.ok || !d.ok) setError(d.error ?? "Couldn't send your details. Please try again.");
@@ -335,6 +344,13 @@ function ContactCard(
           Wedding date
           <input className={input} type="date" value={form.weddingDate} onChange={set("weddingDate")} />
         </label>
+      </div>
+      <div className="block text-xs font-medium text-gray-700">
+        <label htmlFor={`${p.vendorId}-where`}>Where&apos;s the wedding?</label>{" "}
+        <span className="font-normal text-gray-500">(venue or city)</span>
+        <div className="mt-1">
+          <PlaceInput id={`${p.vendorId}-where`} value={place} onChange={setPlace} placeholder="Venue, or city if not booked" />
+        </div>
       </div>
       <label className="block text-xs font-medium text-gray-700">
         What do you need?

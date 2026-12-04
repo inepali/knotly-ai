@@ -24,7 +24,7 @@ export const REASONS: Record<string, string> = {
   price_floor: "The estimate is below your price floor",
   discount_needs_level_3: "Discounts need autonomy level 3",
   max_discount: "The discount is above your maximum",
-  service_area: "The wedding is outside your service area",
+  service_area: "The wedding is outside your primary service area",
   always_review: 'This matches one of your "always review" rules',
   sensitive:
     "The message looks sensitive (refund, complaint, legal, or cancellation)",
@@ -63,8 +63,11 @@ export function gate(d: Decision, ctx: VendorCtx, priced: Priced | null) {
     if (pct > (find("max_discount")?.percent ?? 0)) v.push("max_discount");
   }
 
+  // Past the vendor's primary coverage the vendor decides (send with travel fees, or pass for free),
+  // whatever the agent wanted to do. The older "How far I'll travel" rule still applies too.
   const radius = find("service_radius");
-  if (
+  if (ctx.outOfArea) v.push("service_area");
+  else if (
     radius &&
     ctx.distanceMiles != null &&
     ctx.distanceMiles > radius.miles &&

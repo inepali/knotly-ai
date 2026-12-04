@@ -6,7 +6,8 @@ import Link from "next/link";
 import clsx from "clsx";
 import { panelClasses } from "@/components/ui/fields";
 import { useAction } from "@/components/dashboard/useAction";
-import { pageLeadTranscriptAction, setPageLeadStatusAction } from "@/app/vendor/dashboard/actions";
+import { decideOutOfAreaLeadAction, pageLeadTranscriptAction, setPageLeadStatusAction } from "@/app/vendor/dashboard/actions";
+import { DistanceChip } from "@/components/vendor/EscalationCard";
 import type { PageLead } from "@/lib/page-leads";
 
 const STATUS: Record<PageLead["status"], { label: string; tone: string }> = {
@@ -16,14 +17,21 @@ const STATUS: Record<PageLead["status"], { label: string; tone: string }> = {
   contacted: { label: "Contacted", tone: "bg-violet-100 text-violet-900" },
   converted: { label: "Booked", tone: "bg-emerald-100 text-emerald-900" },
   spam: { label: "Spam", tone: "bg-red-100 text-red-900" },
+  out_of_area: { label: "Out of area · not charged", tone: "bg-amber-100 text-amber-900" },
+  passed: { label: "Passed · free", tone: "bg-gray-100 text-gray-600" },
 };
+
+type AreaFilter = "all" | "in" | "out";
 
 const fmtDate = (d: string | null) =>
   d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Date not set";
 
-export default function PageLeads({ leads, agentName }: { leads: PageLead[]; agentName: string }) {
-  if (!leads.length) return null;
-  const locked = leads.filter((l) => l.status === "locked").length;
+export default function PageLeads({ leads: all, agentName }: { leads: PageLead[]; agentName: string }) {
+  const [filter, setFilter] = useState<AreaFilter>("all");
+  if (!all.length) return null;
+  const locked = all.filter((l) => l.status === "locked").length;
+  const waiting = all.filter((l) => l.status === "out_of_area").length;
+  const leads = all.filter((l) => filter === "all" || (filter === "out" ? l.in_area === false : l.in_area !== false));
   return (
     <section id="page-leads" className="mt-10">
       <h2 className="text-lg font-semibold">Leads from your page ({leads.length})</h2>
@@ -36,7 +44,35 @@ export default function PageLeads({ leads, agentName }: { leads: PageLead[]; age
           </Link>
         </p>
       )}
+      {waiting > 0 && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          {waiting} out-of-area lead{waiting === 1 ? "" : "s"} to decide on. Nothing is charged unless you unlock.
+        </p>
+      )}
+      <div className="mt-3 flex gap-1 text-xs" role="group" aria-label="Filter by distance">
+        {(
+          [
+            ["all", "All"],
+            ["in", "In area"],
+            ["out", "Out of area"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={filter === k}
+            onClick={() => setFilter(k)}
+            className={clsx(
+              "rounded-full border px-3 py-1",
+              filter === k ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 text-gray-700"
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <ul className="mt-3 space-y-3">
+        {!leads.length && <li className="text-sm text-gray-500">No leads here.</li>}
         {leads.map((l) => (
           <LeadRow key={l.id} lead={l} agentName={agentName} />
         ))}
@@ -51,6 +87,8 @@ function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) 
   const [chatError, setChatError] = useState("");
   const s = STATUS[l.status];
   const isLocked = l.status === "locked";
+  const outOfArea = l.status === "out_of_area";
+  const hidden = isLocked || outOfArea || l.status === "passed";
 
   async function toggleChat() {
     if (chat) return setChat(null);
@@ -64,19 +102,60 @@ function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) 
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold">
-            {isLocked ? "A couple" : l.name} · {fmtDate(l.wedding_date)}
+            {hidden ? "A couple" : l.name} · {fmtDate(l.wedding_date)}
           </p>
           <p className="text-xs text-gray-500">
             {new Date(l.created_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
             {l.fee_cents ? ` · $${(l.fee_cents / 100).toFixed(2)}` : " · free"}
             {l.couple_signed_up && " · has a Knotly account"}
           </p>
+          {(l.location_label || l.distance_miles != null) && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+              {l.location_label && <span>📍 {l.location_label}</span>}
+              {l.distance_miles != null && <DistanceChip miles={Number(l.distance_miles)} inArea={l.in_area !== false} />}
+            </p>
+          )}
+          {!l.location_label && l.distance_miles == null && <p className="mt-1 text-xs text-gray-500">Location not given</p>}
         </div>
         <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", s.tone)}>{s.label}</span>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-gray-800">&ldquo;{l.need}&rdquo;</p>
 
-      {isLocked ? (
+      {outOfArea ? (
+        <div className="mt-2 space-y-2">
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-950">
+            ⚠ <strong>Outside your primary area</strong>
+            {l.distance_miles != null ? ` (${Math.round(Number(l.distance_miles))} mi)` : ""}. Nothing has been charged. Unlock to see
+            their details, or pass for free.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={act.pending}
+              onClick={() =>
+                act.run(
+                  () => decideOutOfAreaLeadAction({ id: l.id, unlock: true }),
+                  undefined,
+                  (r) => ("status" in r && r.status === "locked" ? "Unlocked. Reload your balance to see their details." : "Unlocked.")
+                )
+              }
+              className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-white hover:bg-cyan-600 disabled:opacity-50"
+            >
+              Unlock for $1
+            </button>
+            <button
+              type="button"
+              disabled={act.pending}
+              onClick={() => act.run(() => decideOutOfAreaLeadAction({ id: l.id, unlock: false }), undefined, "Passed. No charge.")}
+              className="rounded-lg border border-gray-300 px-3 py-1.5 text-gray-700 hover:border-gray-400 disabled:opacity-50"
+            >
+              Pass (free)
+            </button>
+          </div>
+        </div>
+      ) : l.status === "passed" ? (
+        <p className="mt-2 text-gray-500">You passed on this one. It wasn&apos;t charged.</p>
+      ) : isLocked ? (
         <p className="mt-2 text-gray-600">Reload your balance to see their name, email and phone.</p>
       ) : (
         <>
