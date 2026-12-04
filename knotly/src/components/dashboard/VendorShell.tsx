@@ -27,17 +27,17 @@ export default async function VendorShell({ children }: { children: React.ReactN
   const photo = await avatarUrl(sb, profile?.avatar_path);
 
   const links = [
-    { href: "/vendor/dashboard/leads", label: "Leads", badge: count ?? 0 },
-    { href: "/inbox", label: "Messages" },
-    { href: "/vendor/dashboard/business", label: "Business" },
-    { href: "/vendor/dashboard/portfolio", label: "Portfolio" },
-    { href: "/vendor/dashboard/packages", label: "Packages & Add-ons" },
-    { href: "/vendor/dashboard/knowledge", label: "Knowledge" },
-    { href: "/vendor/dashboard/agent", label: "Agent Settings" },
-    { href: "/vendor/dashboard/availability", label: "Availability" },
-    { href: "/vendor/dashboard/referrals", label: "Refer a vendor" },
-    { href: "/vendor/dashboard/account", label: "Account", dot: needsReload(((wallet ?? []) as WalletSummary[])[0]) },
-    ...(verifyLabel ? [{ href: "/vendor/dashboard/verification", label: verifyLabel }] : []),
+    { href: "/vendor/dashboard/leads", label: "Leads", icon: "inbox" as const, badge: count ?? 0 },
+    { href: "/inbox", label: "Messages", icon: "message" as const },
+    { href: "/vendor/dashboard/business", label: "Business", icon: "store" as const },
+    { href: "/vendor/dashboard/portfolio", label: "Portfolio", icon: "image" as const },
+    { href: "/vendor/dashboard/packages", label: "Packages & Add-ons", icon: "package" as const },
+    { href: "/vendor/dashboard/knowledge", label: "Knowledge", icon: "book" as const },
+    { href: "/vendor/dashboard/agent", label: "Agent Settings", icon: "bot" as const },
+    { href: "/vendor/dashboard/availability", label: "Availability", icon: "calendar" as const },
+    { href: "/vendor/dashboard/referrals", label: "Refer a vendor", icon: "userPlus" as const },
+    { href: "/vendor/dashboard/account", label: "Account", icon: "card" as const, dot: needsReload(((wallet ?? []) as WalletSummary[])[0]) },
+    ...(verifyLabel ? [{ href: "/vendor/dashboard/verification", label: verifyLabel, icon: "shield" as const }] : []),
   ];
   return (
     <DashboardShell

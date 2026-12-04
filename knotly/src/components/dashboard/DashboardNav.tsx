@@ -6,15 +6,31 @@ import { Fragment, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { NavIcon, type NavIconName } from "./NavIcons";
 
-export type NavLink = { href: string; label: string; badge?: number; dot?: boolean; locked?: boolean; children?: NavLink[] };
+export type NavLink = { href: string; label: string; icon?: NavIconName; badge?: number; dot?: boolean; locked?: boolean; children?: NavLink[] };
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 const itemClass = (active: boolean, muted = false) =>
   clsx(
-    "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+    "group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
     active ? "bg-cyan-50 text-cyan-800" : muted ? "text-gray-500 hover:bg-gray-100 hover:text-gray-900" : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
   );
+
+// The link's icon and label, side by side (icon tinted to match the active state).
+function Label({ l, active }: { l: NavLink; active: boolean }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      {l.icon && (
+        <NavIcon
+          name={l.icon}
+          className={clsx("h-[18px] w-[18px] flex-none", active ? "text-cyan-700" : "text-gray-400 group-hover:text-gray-600")}
+        />
+      )}
+      <span className="truncate">{l.label}</span>
+    </span>
+  );
+}
 
 function LockIcon(props: React.ComponentPropsWithoutRef<"svg">) {
   return (
@@ -37,7 +53,7 @@ function Item({ l, path, nested = false }: { l: NavLink; path: string; nested?: 
   const active = isActive(path, l.href);
   return (
     <Link href={l.href} aria-current={active ? "page" : undefined} className={clsx(itemClass(active, l.locked), nested && "lg:pl-6")}>
-      {l.label}
+      <Label l={l} active={active} />
       {l.locked && (
         <>
           <LockIcon className="h-3.5 w-3.5 flex-none text-gray-400" />
@@ -58,7 +74,7 @@ function Menu({ l, path }: { l: NavLink; path: string }) {
   return (
     <>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={itemClass(inside && !open)}>
-        {l.label}
+        <Label l={l} active={inside && !open} />
         <Chevron open={open} />
       </button>
       {open && (

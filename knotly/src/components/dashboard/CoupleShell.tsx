@@ -7,25 +7,26 @@ import { avatarUrl } from "@/lib/actions/avatar";
 import { requireCouple } from "@/lib/couple-session";
 import { getProject } from "@/lib/actions/wedding";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import type { NavIconName } from "@/components/dashboard/NavIcons";
 import { devUnlockAll, ensureDevAddons } from "@/lib/dev-addons";
 
 const PLANNING = [
-  { href: "/client/dashboard/our-wedding", label: "Our Wedding" },
-  { href: "/client/dashboard/vendors", label: "Estimates" },
-  { href: "/inbox", label: "Messages" },
-  { href: "/client/dashboard/budget", label: "Budget" },
-  { href: "/client/dashboard/guests", label: "Guest List" },
+  { href: "/client/dashboard/our-wedding", label: "Our Wedding", icon: "heart" as const },
+  { href: "/client/dashboard/vendors", label: "Estimates", icon: "receipt" as const },
+  { href: "/inbox", label: "Messages", icon: "message" as const },
+  { href: "/client/dashboard/budget", label: "Budget", icon: "wallet" as const },
+  { href: "/client/dashboard/guests", label: "Guest List", icon: "users" as const },
 ];
 // Paid add-ons (one-time, per wedding). Locked ones open their preview page.
-const ADDON_LINKS: { href: string; label: string; key: string }[] = [
-  { href: "/client/dashboard/website", label: "Website", key: "website" },
-  { href: "/client/dashboard/rsvp", label: "RSVP", key: "rsvp" },
-  { href: "/client/dashboard/registry", label: "Registry", key: "registry" },
-  { href: "/client/dashboard/invitations", label: "Invitations", key: "invitations" },
-  { href: "/client/dashboard/seating", label: "Seating", key: "seating" },
-  { href: "/client/dashboard/timeline", label: "Timeline", key: "timeline" },
-  { href: "/client/dashboard/photos", label: "Photos", key: "photo_share" },
-  { href: "/client/dashboard/thank-you", label: "Thank-Yous", key: "thank_you" },
+const ADDON_LINKS: { href: string; label: string; icon: NavIconName; key: string }[] = [
+  { href: "/client/dashboard/website", label: "Website", icon: "globe", key: "website" },
+  { href: "/client/dashboard/rsvp", label: "RSVP", icon: "check", key: "rsvp" },
+  { href: "/client/dashboard/registry", label: "Registry", icon: "gift", key: "registry" },
+  { href: "/client/dashboard/invitations", label: "Invitations", icon: "mail", key: "invitations" },
+  { href: "/client/dashboard/seating", label: "Seating", icon: "seating", key: "seating" },
+  { href: "/client/dashboard/timeline", label: "Timeline", icon: "clock", key: "timeline" },
+  { href: "/client/dashboard/photos", label: "Photos", icon: "camera", key: "photo_share" },
+  { href: "/client/dashboard/thank-you", label: "Thank-Yous", icon: "send", key: "thank_you" },
 ];
 
 export default async function CoupleShell({ children }: { children: React.ReactNode }) {
@@ -49,13 +50,14 @@ export default async function CoupleShell({ children }: { children: React.ReactN
     .gt("expires_at", new Date().toISOString());
   const links = [
     ...PLANNING,
-    ...(reviewsWaiting ? [{ href: "/client/dashboard/reviews", label: `Reviews (${reviewsWaiting})` }] : []),
+    ...(reviewsWaiting ? [{ href: "/client/dashboard/reviews", label: `Reviews (${reviewsWaiting})`, icon: "star" as const }] : []),
     {
       href: "/client/dashboard/add-ons",
       label: "Add-ons",
+      icon: "sparkles" as const,
       children: [
-        ...ADDON_LINKS.map((l) => ({ href: l.href, label: l.label, locked: !have.has(l.key) })),
-        { href: "/client/dashboard/add-ons", label: "Shop add-ons" },
+        ...ADDON_LINKS.map((l) => ({ href: l.href, label: l.label, icon: l.icon, locked: !have.has(l.key) })),
+        { href: "/client/dashboard/add-ons", label: "Shop add-ons", icon: "bag" as const },
       ],
     },
   ];
