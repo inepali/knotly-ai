@@ -14,6 +14,7 @@ const LEVEL_NEEDED = {
 
 export const REASONS: Record<string, string> = {
   agent_escalated: "The agent asked for your help",
+  agent_failed: "Your assistant couldn't reply (AI service unavailable). Please reply yourself",
   low_confidence: "The agent wasn't confident enough",
   autonomy_level: "Your autonomy level requires your approval for this",
   uncited: "The reply states facts without a source",

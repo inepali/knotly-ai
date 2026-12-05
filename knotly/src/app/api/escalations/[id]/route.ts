@@ -7,7 +7,7 @@ import { loadVendorCtx } from "@/agent/vendor/context";
 import { priceQuote } from "@/agent/vendor/pricing";
 import { advanceWaves } from "@/lib/actions/posting";
 import { act } from "@/agent/vendor/act";
-import { runVendorAgent } from "@/agent/vendor/responder";
+import { resumeEscalation, triggerVendorAgent } from "@/lib/agent-trigger";
 import type { Decision } from "@/agent/vendor/decide";
 
 export const maxDuration = 60;
@@ -79,6 +79,11 @@ export async function POST(
     case "approve": // the human's yes replaces the gate
     case "edit": {
       const message = body.action === "edit" ? body.message : undefined;
+      if (!message && !decision.message?.trim()) {
+        // Nothing drafted (the assistant couldn't reply): the vendor has to write the reply.
+        await db.from("escalations").update({ status: "open", resolution: null, resolved_at: null }).eq("id", id);
+        return Response.json({ ok: false, error: "There's no draft to approve. Write your reply instead." }, { status: 400 });
+      }
       if ((await act(decision, ctx, priceQuote(decision, ctx, body.fees), message)) === "insufficient_balance") {
         // Nothing was sent: put it back in Leads so they can approve after reloading.
         await db
@@ -93,7 +98,9 @@ export async function POST(
       break;
     }
     case "guide": // "offer 6 hours at $3,600 instead" -> agent rewrites, gate checks again
-      after(() => runVendorAgent(esc.thread_id, body.guidance));
+      // The waiting workflow re-plans with the guidance; with no workflow waiting, start a fresh run.
+      if (!(await resumeEscalation(id, { action: "guide", guidance: body.guidance })))
+        triggerVendorAgent(esc.thread_id, { guidance: body.guidance });
       break;
     case "take_over": // agent steps back on this thread
       await db
@@ -112,6 +119,8 @@ export async function POST(
     case "reject":
       break; // nothing sent
   }
+  // Stop the waiting workflow's reminders (no-op when none is waiting).
+  if (body.action !== "guide") await resumeEscalation(id, { action: body.action });
   await db.from("agent_audit_log").insert({
     thread_id: esc.thread_id,
     agent: "vendor_agent",

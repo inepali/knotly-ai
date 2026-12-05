@@ -64,6 +64,10 @@ export const helpModel = anthropic ? anthropic(ids.help) : gateway(ids.help);
 export const helpProviderOptions: Record<string, { models: string[] }> =
   provider === "gateway" ? { gateway: { models: [process.env.AI_HELP_FALLBACK_MODEL ?? "openai/gpt-6-luna"] } } : {};
 
+/** Gateway only: fallback for the Vendor Agent model (same price tier). Ignored on direct calls. */
+export const chatProviderOptions: Record<string, { models: string[] }> =
+  provider === "gateway" ? { gateway: { models: [process.env.AI_CHAT_FALLBACK_MODEL ?? "anthropic/claude-sonnet-5.5"] } } : {};
+
 /** Knowledge base and vendor-profile embeddings (1536 numbers). */
 export const embeddingModel =
   provider === "direct" ? openai.embeddingModel(ids.embedding) : gateway.embeddingModel(ids.embedding);

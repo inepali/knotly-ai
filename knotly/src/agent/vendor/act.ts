@@ -117,23 +117,31 @@ export async function escalate(
   d: Decision,
   ctx: VendorCtx,
   priced: Priced | null,
-  violations: string[]
-) {
+  violations: string[],
+  opts: { managedByWorkflow?: boolean } = {}
+): Promise<string | null> {
   const reason = violations.map((x) => REASONS[x] ?? x).join("; ");
-  await db.from("escalations").insert({
-    thread_id: ctx.threadId,
-    vendor_id: ctx.vendor.id,
-    violations,
-    reason,
-    decision: d,
-    total: priced?.total ?? null,
-    due_at: new Date(Date.now() + 2 * 3_600_000).toISOString(), // remind after 2h (Lesson 16)
-  });
+  const { data: row, error } = await db
+    .from("escalations")
+    .insert({
+      thread_id: ctx.threadId,
+      vendor_id: ctx.vendor.id,
+      violations,
+      reason,
+      decision: d,
+      total: priced?.total ?? null,
+      due_at: new Date(Date.now() + 2 * 3_600_000).toISOString(), // remind after 2h (Lesson 16)
+      managed_by_workflow: opts.managedByWorkflow ?? false,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(`escalation insert: ${error.message}`);
   const because = d.citedInstruction ? ` Because of your note: "${d.citedInstruction}".` : "";
   await notify(
     await emailOf(ctx.vendor.id),
     "Your Knotly agent needs you",
     `Reason: ${reason}.${because} It drafted a reply for you to approve, edit, or reject.`,
-    `${APP}/vendor/inbox`
+    `${APP}/vendor/dashboard/leads`
   );
+  return (row?.id as string | undefined) ?? null;
 }

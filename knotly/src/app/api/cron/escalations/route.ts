@@ -13,6 +13,7 @@ export async function GET(req: Request) {
     .from("escalations")
     .select("id, thread_id, vendor_id, status, created_at")
     .in("status", ["open", "reminded"])
+    .eq("managed_by_workflow", false) // the workflow runs its own 2 h / 24 h timers
     .lt("due_at", now);
 
   for (const e of overdue ?? []) {
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
         vp?.email ?? "",
         "Reminder: a couple is waiting",
         "Your agent needs your decision on an inquiry.",
-        `${process.env.APP_URL}/vendor/inbox`
+        `${process.env.APP_URL}/vendor/dashboard/leads`
       );
     } else {
       // 24h: be honest with the couple

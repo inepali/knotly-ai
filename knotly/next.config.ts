@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
+import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
   /* config options here */
 };
 
-export default nextConfig;
+// withWorkflow enables "use workflow" / "use step" (src/workflows/*).
+export default withWorkflow(nextConfig);

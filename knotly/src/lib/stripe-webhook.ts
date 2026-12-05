@@ -28,6 +28,13 @@ export async function handleStripeEvent(db: SupabaseClient, event: StripeEvent):
       // Leads from the vendor's page that waited for funds are paid for and unlocked now.
       const { error: unlockError } = await db.rpc("unlock_page_leads", { p_vendor: meta.vendor_id });
       if (unlockError) console.error("[stripe] unlock page leads", meta.vendor_id, unlockError.message);
+      // Inquiries the Vendor Agent held for credits continue now (workflow runs only).
+      try {
+        const { resumeWaitingThreads } = await import("./agent-trigger");
+        await resumeWaitingThreads(meta.vendor_id);
+      } catch (e) {
+        console.error("[stripe] resume waiting threads", meta.vendor_id, e instanceof Error ? e.message : e);
+      }
       return "credited";
     }
     const keys = (meta.keys ?? "").split(",").filter(Boolean);

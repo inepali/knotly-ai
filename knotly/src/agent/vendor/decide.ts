@@ -1,7 +1,7 @@
 // src/agent/vendor/decide.ts
 import { generateObject } from "ai";
 import { z } from "zod";
-import { chatModel } from "../models";
+import { chatModel, chatProviderOptions } from "../models";
 import type { VendorCtx } from "./context";
 import { vendorSystemPrompt } from "./prompt";
 
@@ -62,6 +62,7 @@ export async function decide(
 ): Promise<Decision> {
   const result = await generateObject({
     model: chatModel,
+    providerOptions: chatProviderOptions,
     schema: DecisionSchema,
     // Same text for every thread of this vendor, so the provider caches it.
     system: {
