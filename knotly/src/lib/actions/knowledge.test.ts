@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/agent-trigger", () => ({ triggerKnowledgeIngest: vi.fn() }));
 vi.mock("@/lib/embeddings", () => ({ refreshVendorEmbedding: vi.fn(), embedText: vi.fn() }));
 vi.mock("@/lib/knowledge", () => ({
   ingestKnowledge: vi.fn(),
@@ -14,7 +15,7 @@ vi.mock("@/lib/knowledge", () => ({
     }
   },
 }));
-import { after } from "next/server";
+import { triggerKnowledgeIngest } from "@/lib/agent-trigger";
 import { searchKnowledge } from "@/lib/knowledge";
 import { addKnowledge, askVendorKnowledge } from "./knowledge";
 import { mockSb, UUID } from "./test-utils";
@@ -43,7 +44,7 @@ describe("addKnowledge", () => {
   });
 
   it("adds a link and schedules ingestion", async () => {
-    vi.mocked(after).mockClear();
+    vi.mocked(triggerKnowledgeIngest).mockClear();
     const { sb, called } = mockSb({
       vendors: { data: { id: "v1" } },
       vendor_knowledge: { data: { id: "k1", kind: "website" } },
@@ -55,7 +56,7 @@ describe("addKnowledge", () => {
       status: "pending",
       vendor_id: "v1",
     });
-    expect(after).toHaveBeenCalledOnce();
+    expect(triggerKnowledgeIngest).toHaveBeenCalledOnce();
   });
 
   it("adds an FAQ", async () => {
@@ -68,10 +69,10 @@ describe("addKnowledge", () => {
   });
 
   it("returns the database error without scheduling ingestion", async () => {
-    vi.mocked(after).mockClear();
+    vi.mocked(triggerKnowledgeIngest).mockClear();
     const { sb } = mockSb({ vendors: { data: { id: "v1" } }, vendor_knowledge: { error: { message: "no" } } });
     expect(await addKnowledge(sb, "v1", { url: "https://example.com" })).toEqual({ ok: false, error: "no" });
-    expect(after).not.toHaveBeenCalled();
+    expect(triggerKnowledgeIngest).not.toHaveBeenCalled();
   });
 });
 
