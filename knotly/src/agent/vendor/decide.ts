@@ -43,6 +43,12 @@ export const DecisionSchema = z.object({
     .string()
     .nullable()
     .describe("Required when responseType is escalate"),
+  unknownQuestion: z
+    .string()
+    .nullable()
+    .describe(
+      "Only when escalating because the couple asked about a business fact that <vendor_context> doesn't cover (a policy, inclusion, turnaround, travel, equipment…): that question as one short neutral sentence with no names or contact details, e.g. \"Do you offer drone footage?\". Otherwise null. Shown to the vendor so they can add the answer to their knowledge."
+    ),
   citedInstruction: z
     .string()
     .nullable()

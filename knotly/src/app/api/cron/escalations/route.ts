@@ -4,6 +4,7 @@ import { notify } from "@/lib/email";
 
 export async function GET(req: Request) {
   if (
+    !process.env.CRON_SECRET ||
     req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
   ) {
     return new Response("Unauthorized", { status: 401 });
@@ -54,6 +55,7 @@ export async function GET(req: Request) {
           sender: "system",
           status: "sent",
           body: s!.holding_reply,
+          payload: { type: "holding_reply" }, // shown under the vendor's name
         });
     }
   }

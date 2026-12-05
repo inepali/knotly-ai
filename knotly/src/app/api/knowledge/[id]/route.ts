@@ -1,10 +1,9 @@
 // src/app/api/knowledge/[id]/route.ts — (re)read one source, or remove it.
 import type { NextRequest } from "next/server";
-import { after } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fail } from "@/lib/auth";
-import { ingestKnowledge } from "@/lib/knowledge";
+import { triggerKnowledgeIngest } from "@/lib/agent-trigger";
 import { removeObjects, verifyUpload } from "@/lib/storage";
 
 export const maxDuration = 60;
@@ -12,7 +11,7 @@ export const maxDuration = 60;
 // RLS returns the source only to the vendor who owns it.
 async function ownSource(id: string) {
   const sb = await supabaseServer();
-  const { data } = await sb.from("vendor_knowledge").select("id, kind, file_path").eq("id", id).maybeSingle();
+  const { data } = await sb.from("vendor_knowledge").select("id, kind, file_path, last_crawled_at").eq("id", id).maybeSingle();
   return { sb, src: data };
 }
 
@@ -29,7 +28,8 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/knowledge/
     .from("vendor_knowledge")
     .update({ status: "pending", error: null, updated_at: new Date().toISOString() })
     .eq("id", id);
-  after(() => ingestKnowledge(id));
+  // A website read before: check every page, re-embed only the ones that changed.
+  triggerKnowledgeIngest(id, { refresh: src.kind === "website" && !!src.last_crawled_at });
   return Response.json({ ok: true });
 }
 

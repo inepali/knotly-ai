@@ -1,7 +1,7 @@
 // src/lib/actions/knowledge.ts — a vendor's knowledge base (shared by the dashboard forms).
 import { z } from "zod";
-import { after } from "next/server";
-import { ingestKnowledge, kindOfUrl, parsePublicUrl, searchKnowledge } from "@/lib/knowledge";
+import { kindOfUrl, parsePublicUrl, searchKnowledge } from "@/lib/knowledge";
+import { triggerKnowledgeIngest } from "@/lib/agent-trigger";
 import { getVendor } from "./vendor-profile";
 import { fail, ok, parseInput, type Sb } from "./result";
 
@@ -39,7 +39,7 @@ export async function addKnowledge(sb: Sb, userId: string, input: unknown) {
     .select("id, kind")
     .single();
   if (error) return fail(error.message);
-  after(() => ingestKnowledge(data.id)); // reading a page takes a few seconds
+  triggerKnowledgeIngest(data.id); // reading a page takes a few seconds
   return ok({ added: data.kind, note: "Being learned now; it shows as Ready in the Knowledge tab." });
 }
 

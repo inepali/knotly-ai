@@ -32,7 +32,8 @@ vi.mock("@/lib/help-limit", () => ({
     return h.quota;
   },
 }));
-vi.mock("@/agent/models", () => ({ helpModel: "help-model" }));
+vi.mock("@/agent/models", () => ({ helpModel: "help-model", helpProviderOptions: {} }));
+vi.mock("@/lib/ai-usage", () => ({ recordAiUsage: vi.fn() }));
 vi.mock("@/lib/actions/knowledge", () => ({ askVendorKnowledge: vi.fn() }));
 vi.mock("ai", async (orig) => ({
   ...(await orig<typeof import("ai")>()),

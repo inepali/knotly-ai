@@ -1,7 +1,7 @@
 // src/components/knowledge/KnowledgePane.tsx — the vendor's Knowledge tab: links, FAQs
 // and PDFs their assistant learns from to answer couples accurately.
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { uploadWithTicket } from "@/lib/storage/client";
 import { fieldClasses } from "@/components/ui/fields";
 import { PDF_UPLOADS_ENABLED } from "@/lib/flags";
@@ -19,6 +19,7 @@ type Source = {
   chars: number | null;
   vendor_knowledge_pages?: SitePage[]; // websites: every page the crawl found
 };
+type OpenQuestion = { ids: string[]; question: string; count: number; lastAskedAt: string };
 type SitePage = {
   url: string;
   title: string | null;
@@ -63,6 +64,10 @@ export default function KnowledgePane() {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState<"link" | "faq" | "pdf" | null>(null);
   const [error, setError] = useState("");
+  // Questions the assistant couldn't answer, and which of them the FAQ form is answering now.
+  const [questions, setQuestions] = useState<OpenQuestion[]>([]);
+  const [answering, setAnswering] = useState<string[]>([]);
+  const answerRef = useRef<HTMLTextAreaElement>(null);
   const refresh = () => setVersion((v) => v + 1);
 
   useEffect(() => {
@@ -73,6 +78,9 @@ export default function KnowledgePane() {
         setItems(j.items);
         setHasListing(j.hasListing);
       } else setError(j.error ?? "Couldn't load your knowledge base.");
+    });
+    api("/api/knowledge/questions").then((j) => {
+      if (!off && j.ok) setQuestions(j.questions);
     });
     return () => {
       off = true;
@@ -112,13 +120,27 @@ export default function KnowledgePane() {
         type: "faq",
         question,
         answer,
+        ...(answering.length ? { questionIds: answering } : {}),
       });
       if (r.ok) {
         setQuestion("");
         setAnswer("");
+        setAnswering([]);
       }
       return r;
     });
+
+  // "Add answer": fill the FAQ form with the couple's question, then the vendor writes the answer.
+  const answerQuestion = (q: OpenQuestion) => {
+    setQuestion(q.question);
+    setAnswering(q.ids);
+    answerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    answerRef.current?.focus();
+  };
+  const dismissQuestion = async (q: OpenQuestion) => {
+    setQuestions((all) => all.filter((x) => x !== q));
+    await postJson("/api/knowledge/questions", { action: "dismiss", ids: q.ids });
+  };
 
   const addPdf = (file: File) =>
     run("pdf", async () => {
@@ -186,6 +208,38 @@ export default function KnowledgePane() {
         </form>
       </section>
 
+      {questions.length > 0 && (
+        <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+          <h3 className="font-medium">Questions your assistant couldn&apos;t answer</h3>
+          <p className="text-xs text-gray-600">
+            Couples asked these and your assistant passed them to you. Add an answer once and it
+            knows next time.
+          </p>
+          <ul className="divide-y divide-amber-100">
+            {questions.map((q) => (
+              <li key={q.ids[0]} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>
+                  {q.question}
+                  {q.count > 1 && <span className="ml-2 text-xs text-gray-500">asked {q.count} times</span>}
+                </span>
+                <span className="flex gap-2">
+                  <button type="button" onClick={() => answerQuestion(q)} className={button}>
+                    Add answer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => dismissQuestion(q)}
+                    className="rounded-lg px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
+                  >
+                    Dismiss
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="space-y-2">
         <h3 className="font-medium">Add an FAQ</h3>
         <form
@@ -202,6 +256,7 @@ export default function KnowledgePane() {
             className={field}
           />
           <textarea
+            ref={answerRef}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
             rows={3}

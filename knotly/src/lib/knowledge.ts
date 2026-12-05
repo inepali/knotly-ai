@@ -1,6 +1,7 @@
 // src/lib/knowledge.ts — a vendor's knowledge base: read each source, split it into
 // pieces, embed them, and find the pieces that answer a couple's question.
 import "server-only";
+import { createHash } from "node:crypto";
 import { embedMany, generateText } from "ai";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { chatModel, embeddingModel } from "@/agent/models";
@@ -75,10 +76,21 @@ const PAGE_CHARS = 20_000;
 
 type Src = { id: string; vendor_id: string; url: string | null };
 
-async function learnPage(src: Src, page: { id: string; url: string }) {
+type PageRef = { id: string; url: string; content_hash?: string | null; status?: string };
+export type PageResult = "learned" | "unchanged" | "error";
+
+const hashOf = (text: string) => createHash("sha256").update(text).digest("hex");
+
+async function learnPage(src: Src, page: PageRef, opts: { rethrow?: boolean } = {}): Promise<PageResult> {
   try {
     const p = await readPage(page.url);
     const text = p.text.slice(0, PAGE_CHARS);
+    const hash = hashOf(text);
+    // Re-crawl: same text as last time → keep its pieces, skip the embedding call.
+    if (page.status === "ready" && page.content_hash === hash) {
+      await db.from("vendor_knowledge_pages").update({ updated_at: new Date().toISOString() }).eq("id", page.id);
+      return "unchanged";
+    }
     const label = p.title || new URL(page.url).pathname;
     // Each piece names its page, so a search hit makes sense on its own and can be cited.
     const pieces = chunk(text).map((c) => `[${label} — ${page.url}]\n${c}`);
@@ -100,8 +112,16 @@ async function learnPage(src: Src, page: { id: string; url: string }) {
     if (error) throw new Error(error.message);
     await db
       .from("vendor_knowledge_pages")
-      .update({ status: "ready", error: null, title: p.title || null, chars: text.length, updated_at: new Date().toISOString() })
+      .update({
+        status: "ready",
+        error: null,
+        title: p.title || null,
+        chars: text.length,
+        content_hash: hash,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", page.id);
+    return "learned";
   } catch (e) {
     await db
       .from("vendor_knowledge_pages")
@@ -111,6 +131,8 @@ async function learnPage(src: Src, page: { id: string; url: string }) {
         updated_at: new Date().toISOString(),
       })
       .eq("id", page.id);
+    if (opts.rethrow) throw e; // the workflow retries the page
+    return "error";
   }
 }
 
@@ -123,21 +145,7 @@ async function crawlWebsite(src: Src, start: URL) {
     .select("id, url")
     .eq("source_id", src.id)
     .eq("status", "pending");
-  if (!queue?.length) {
-    let linksOnStart: string[] = [];
-    try {
-      linksOnStart = (await readPage(start.toString())).links;
-    } catch {} // JavaScript-only sites have no links in their HTML; the sitemap covers them
-    const urls = await discoverPages(new URL("/", start), [start.toString(), ...linksOnStart]);
-    await db.from("vendor_knowledge_chunks").delete().eq("source_id", src.id);
-    await db.from("vendor_knowledge_pages").delete().eq("source_id", src.id);
-    const { data: inserted, error } = await db
-      .from("vendor_knowledge_pages")
-      .insert(urls.map((url) => ({ source_id: src.id, vendor_id: src.vendor_id, url })))
-      .select("id, url");
-    if (error) throw new Error(error.message);
-    queue = inserted ?? [];
-  }
+  if (!queue?.length) queue = await resetSitePages(src, start);
 
   const todo = [...(queue ?? [])];
   const worker = async () => {
@@ -145,10 +153,62 @@ async function crawlWebsite(src: Src, start: URL) {
   };
   await Promise.all(Array.from({ length: CRAWL_CONCURRENCY }, worker));
 
+  return summarizeSite(src.id, start);
+}
+
+async function siteUrls(start: URL) {
+  let linksOnStart: string[] = [];
+  try {
+    linksOnStart = (await readPage(start.toString())).links;
+  } catch {} // JavaScript-only sites have no links in their HTML; the sitemap covers them
+  return discoverPages(new URL("/", start), [start.toString(), ...linksOnStart]);
+}
+
+/** First read: forget old pages and pieces, queue every page found on the site. */
+async function resetSitePages(src: Src, start: URL) {
+  const urls = await siteUrls(start);
+  await db.from("vendor_knowledge_chunks").delete().eq("source_id", src.id);
+  await db.from("vendor_knowledge_pages").delete().eq("source_id", src.id);
+  const { data: inserted, error } = await db
+    .from("vendor_knowledge_pages")
+    .insert(urls.map((url) => ({ source_id: src.id, vendor_id: src.vendor_id, url })))
+    .select("id, url");
+  if (error) throw new Error(error.message);
+  return (inserted ?? []) as PageRef[];
+}
+
+/** Re-crawl: keep known pages (their hashes decide what's re-embedded), add new ones, drop gone ones. */
+async function refreshSitePages(src: Src, start: URL) {
+  const urls = await siteUrls(start);
+  // Site unreachable right now: keep what we know instead of deleting every page (step retries).
+  if (!urls.length) throw new Error(`Couldn't reach ${start.hostname} to check for changes.`);
+  {
+    const { error } = await db
+      .from("vendor_knowledge_pages")
+      .upsert(
+        urls.map((url) => ({ source_id: src.id, vendor_id: src.vendor_id, url })),
+        { onConflict: "source_id,url", ignoreDuplicates: true }
+      );
+    if (error) throw new Error(error.message);
+  }
+  const { data: all } = await db
+    .from("vendor_knowledge_pages")
+    .select("id, url, content_hash, status")
+    .eq("source_id", src.id);
+  const keep = new Set(urls);
+  const gone = (all ?? []).filter((p) => !keep.has(p.url));
+  for (const p of gone) {
+    await db.from("vendor_knowledge_chunks").delete().eq("source_id", src.id).eq("page_url", p.url);
+    await db.from("vendor_knowledge_pages").delete().eq("id", p.id);
+  }
+  return (all ?? []).filter((p) => keep.has(p.url)) as PageRef[];
+}
+
+async function summarizeSite(sourceId: string, start: URL) {
   const { data: pages } = await db
     .from("vendor_knowledge_pages")
     .select("url, title, status, error, chars")
-    .eq("source_id", src.id);
+    .eq("source_id", sourceId);
   const ready = (pages ?? []).filter((p) => p.status === "ready");
   const left = (pages ?? []).filter((p) => p.status === "pending").length;
   if (!ready.length && !left) {
@@ -240,6 +300,7 @@ export async function ingestKnowledge(sourceId: string) {
             title: site.title,
             chars: site.chars,
             updated_at: new Date().toISOString(),
+            last_crawled_at: site.note ? null : new Date().toISOString(),
           })
           .eq("id", sourceId);
         return;
@@ -274,6 +335,61 @@ export async function ingestKnowledge(sourceId: string) {
     await db
       .from("vendor_knowledge")
       .update({ status: "error", error: message, updated_at: new Date().toISOString() })
+      .eq("id", sourceId);
+  }
+}
+
+// ---------------------------------------------------------------------------------
+// Workflow steps (src/workflows/knowledge-ingest.ts): a website is read one page per step, so
+// there's no time budget and a failed page retries on its own. Other kinds use ingestKnowledge.
+
+export type IngestPlan = { mode: "skip" } | { mode: "single" } | { mode: "site"; pages: PageRef[] };
+
+async function loadSource(sourceId: string) {
+  const { data } = await db.from("vendor_knowledge").select("id, vendor_id, url, kind").eq("id", sourceId).maybeSingle();
+  return data as (Src & { kind: string }) | null;
+}
+
+/** Which pages to read. refresh = monthly re-crawl / Re-read of a site already read once. */
+export async function planIngest(sourceId: string, refresh: boolean): Promise<IngestPlan> {
+  const src = await loadSource(sourceId);
+  if (!src) return { mode: "skip" };
+  if (src.kind !== "website") return { mode: "single" };
+  const start = parsePublicUrl(src.url ?? "");
+  if (!start) {
+    await db
+      .from("vendor_knowledge")
+      .update({ status: "error", error: "That link isn't a public web address.", updated_at: new Date().toISOString() })
+      .eq("id", sourceId);
+    return { mode: "skip" };
+  }
+  const pages = refresh ? await refreshSitePages(src, start) : await resetSitePages(src, start);
+  return { mode: "site", pages };
+}
+
+/** Read one page (throws on failure so the workflow step retries it). */
+export async function learnSitePage(sourceId: string, page: PageRef): Promise<PageResult> {
+  const src = await loadSource(sourceId);
+  if (!src) return "error";
+  return learnPage(src, page, { rethrow: true });
+}
+
+/** All pages done: mark the source ready (or explain why nothing could be read). */
+export async function finishSite(sourceId: string) {
+  const src = await loadSource(sourceId);
+  const start = parsePublicUrl(src?.url ?? "");
+  if (!src || !start) return;
+  const now = new Date().toISOString();
+  try {
+    const site = await summarizeSite(sourceId, start);
+    await db
+      .from("vendor_knowledge")
+      .update({ status: "ready", error: null, title: site.title, chars: site.chars, updated_at: now, last_crawled_at: now })
+      .eq("id", sourceId);
+  } catch (e) {
+    await db
+      .from("vendor_knowledge")
+      .update({ status: "error", error: e instanceof Error ? e.message : "No pages could be read.", updated_at: now })
       .eq("id", sourceId);
   }
 }
