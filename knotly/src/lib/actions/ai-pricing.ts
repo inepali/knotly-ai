@@ -70,6 +70,48 @@ export async function saveAiPricing(admin: Sb, adminId: string, input: unknown) 
   return ok({ saved: d.metroSlug ?? "default" });
 }
 
+// Website Assistant add-on (vendor-website-widget-spec.md): price, trial, included website
+// replies, and the launch switch. Kept on the default row; every vendor uses the default.
+export const WebsiteAssistantPricingInput = z.object({
+  freeLaunch: z.boolean(),
+  priceCents: z.number().int().min(0).max(100_000),
+  trialDays: z.number().int().min(0).max(90),
+  includedReplies: count,
+});
+export type WebsiteAssistantPricingInput = z.input<typeof WebsiteAssistantPricingInput>;
+export type WebsiteAssistantPricingRow = {
+  website_assistant_free_launch: boolean;
+  website_assistant_cents: number;
+  website_assistant_trial_days: number;
+  ai_included_widget_replies: number;
+};
+
+export async function saveWebsiteAssistantPricing(admin: Sb, adminId: string, input: unknown) {
+  const p = parseInput(WebsiteAssistantPricingInput, input);
+  if (!p.ok) return p;
+  const { error } = await admin
+    .from("pricing_config")
+    .update({
+      website_assistant_free_launch: p.data.freeLaunch,
+      website_assistant_cents: p.data.priceCents,
+      website_assistant_trial_days: p.data.trialDays,
+      ai_included_widget_replies: p.data.includedReplies,
+      updated_at: new Date().toISOString(),
+      updated_by: adminId,
+    })
+    .is("metro_slug", null);
+  return error ? fail(error.message) : ok({ saved: "website_assistant" });
+}
+
+export async function loadWebsiteAssistantPricing(admin: Sb) {
+  const { data } = await admin
+    .from("pricing_config")
+    .select("website_assistant_free_launch, website_assistant_cents, website_assistant_trial_days, ai_included_widget_replies")
+    .is("metro_slug", null)
+    .maybeSingle();
+  return (data as WebsiteAssistantPricingRow | null) ?? null;
+}
+
 export const VendorAiOverrideInput = z.object({
   vendorId: z.uuid(),
   includedAgentReplies: count.nullable(),

@@ -16,6 +16,8 @@ import {
   saveVendorAiOverride,
   type AiPricingInput,
   type VendorAiOverrideInput,
+  saveWebsiteAssistantPricing,
+  type WebsiteAssistantPricingInput,
 } from "@/lib/actions/ai-pricing";
 import { adminMarkCallDone, adminReviewIdentity, adminRevokeVerification, adminSetBookingUrl } from "@/lib/actions/verification";
 
@@ -63,6 +65,16 @@ export async function saveAiPricingAction(input: AiPricingInput): Promise<Result
   const r = await saveAiPricing(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePath("/admin/pricing");
+  return { ok: true };
+}
+
+export async function saveWebsiteAssistantPricingAction(input: WebsiteAssistantPricingInput): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveWebsiteAssistantPricing(supabaseAdmin, me.userId, input);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath("/admin/pricing");
+  revalidatePath("/vendor/dashboard/agent");
   return { ok: true };
 }
 

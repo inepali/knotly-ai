@@ -15,6 +15,8 @@ export type WebsiteAssistantProps = {
   priceLabel: string; // "$19/month"
   trialDays: number; // 0 when they've already had a trial
   includedReplies: number;
+  /** Free for everyone until Knotly's public launch (Admin → Pricing): no checkout, no charges. */
+  freeLaunch: boolean;
   subscription: { status: string; trialEnd: string | null; periodEnd: string | null; cancelAtPeriodEnd: boolean } | null;
   widget: {
     key: string;
@@ -34,7 +36,7 @@ const day = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : "";
 
 export default function WebsiteAssistantCard(p: WebsiteAssistantProps) {
-  const on = !!p.subscription && ACTIVE.includes(p.subscription.status);
+  const on = p.freeLaunch || (!!p.subscription && ACTIVE.includes(p.subscription.status));
   return (
     <section className={`${panelClasses} mt-8 p-6`} aria-labelledby="website-assistant">
       <h2 id="website-assistant" className="text-lg font-semibold">Your assistant on your own website</h2>
@@ -84,7 +86,7 @@ function Offer(p: WebsiteAssistantProps) {
 }
 
 function Active(p: WebsiteAssistantProps) {
-  const sub = p.subscription!;
+  const sub = p.subscription && ACTIVE.includes(p.subscription.status) ? p.subscription : null;
   const w = p.widget;
   const [domains, setDomains] = useState<string[]>([...(w?.domains ?? []), "", "", ""].slice(0, 3));
   const [color, setColor] = useState(w?.color ?? "#5037C3");
@@ -94,8 +96,9 @@ function Active(p: WebsiteAssistantProps) {
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
 
-  const status =
-    sub.status === "trialing"
+  const status = !sub
+    ? "Free until Knotly's public launch. We'll tell you before that changes."
+    : sub.status === "trialing"
       ? `Free trial until ${day(sub.trialEnd)}`
       : sub.status === "past_due"
         ? "Payment failed. Update your card to keep it running."
@@ -113,7 +116,8 @@ function Active(p: WebsiteAssistantProps) {
   return (
     <div className="mt-4 space-y-5">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className={sub.status === "past_due" ? "font-medium text-red-700" : "font-medium text-emerald-700"}>{status}</span>
+        <span className={sub?.status === "past_due" ? "font-medium text-red-700" : "font-medium text-emerald-700"}>{status}</span>
+        {sub && (
         <button
           type="button"
           className="text-cyan-700 underline"
@@ -127,6 +131,7 @@ function Active(p: WebsiteAssistantProps) {
         >
           Manage billing
         </button>
+        )}
       </div>
 
       <form

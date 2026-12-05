@@ -21,6 +21,13 @@ describe("startWebsiteAssistant", () => {
     expect(d.createSession).toHaveBeenCalledWith(expect.objectContaining({ trialDays: 0, customerId: "cus_1" }));
   });
 
+  it("needs no checkout while it's free for the launch", async () => {
+    const { sb } = mockSb({}, { data: true });
+    const d = deps();
+    expect(await startWebsiteAssistant(sb, UUID, d)).toMatchObject({ ok: false });
+    expect(d.createSession).not.toHaveBeenCalled();
+  });
+
   it("refuses when the add-on is already on", async () => {
     const { sb } = mockSb({ vendor_subscriptions: { data: [{ status: "trialing" }] }, vendors: { data: null }, profiles: { data: null } }, pricing);
     const d = deps();

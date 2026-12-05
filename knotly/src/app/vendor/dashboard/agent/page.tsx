@@ -14,7 +14,7 @@ async function websiteAssistant(
   userId: string,
   notice: string | undefined
 ): Promise<WebsiteAssistantProps> {
-  const [{ data: pricing }, { data: subs }, { data: widget }] = await Promise.all([
+  const [{ data: pricing }, { data: subs }, { data: widget }, { data: free }] = await Promise.all([
     sb.rpc("vendor_pricing", { p_vendor: userId }),
     sb.from("vendor_subscriptions")
       .select("status, trial_end, current_period_end, cancel_at_period_end")
@@ -22,6 +22,7 @@ async function websiteAssistant(
     sb.from("vendor_widgets")
       .select("key, allowed_domains, color, position, greeting, last_seen_at, last_seen_domain")
       .eq("vendor_id", userId).maybeSingle(),
+    sb.rpc("website_assistant_free"),
   ]);
   const price = (Array.isArray(pricing) ? pricing[0] : pricing) as
     | { website_assistant_cents: number; website_assistant_trial_days: number; ai_included_widget_replies: number }
@@ -33,6 +34,7 @@ async function websiteAssistant(
     priceLabel: `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}/month`,
     trialDays: rows.length ? 0 : (price?.website_assistant_trial_days ?? 14),
     includedReplies: price?.ai_included_widget_replies ?? 1000,
+    freeLaunch: free === true,
     subscription: current && {
       status: current.status,
       trialEnd: current.trial_end,
