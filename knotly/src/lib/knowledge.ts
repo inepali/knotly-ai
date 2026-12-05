@@ -2,9 +2,8 @@
 // pieces, embed them, and find the pieces that answer a couple's question.
 import "server-only";
 import { embedMany, generateText } from "ai";
-import { openai } from "@ai-sdk/openai";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
-import { chatModel } from "@/agent/models";
+import { chatModel, embeddingModel } from "@/agent/models";
 import { embedText } from "@/lib/embeddings";
 import { PDF_UPLOADS_ENABLED } from "@/lib/flags";
 import { getObject } from "@/lib/storage";
@@ -14,7 +13,6 @@ export const KNOWLEDGE_BUCKET = "vendor-knowledge"; // Supabase bucket name (see
 export type KnowledgeKind = "website" | "instagram" | "facebook" | "youtube" | "link" | "faq" | "pdf";
 
 const MAX_CHARS = 60_000; // per source; keeps cost and prompt size sane
-const embeddingModel = openai.embeddingModel("text-embedding-3-small");
 
 // ---------------------------------------------------------------------------------
 // Links
@@ -280,9 +278,18 @@ export async function searchKnowledge(vendorId: string, question: string, limit 
     .select("id", { count: "exact", head: true })
     .eq("vendor_id", vendorId);
   if (!count) return [];
+  // If embedding fails (provider down, credits ran out), answer without the knowledge base
+  // instead of failing the whole reply. The agent then escalates / offers the contact card.
+  let queryEmbedding: number[];
+  try {
+    queryEmbedding = await embedText(question);
+  } catch (e) {
+    console.error("[knowledge] embed", e instanceof Error ? e.message : e);
+    return [];
+  }
   const { data, error } = await db.rpc("match_vendor_knowledge", {
     p_vendor: vendorId,
-    query_embedding: await embedText(question),
+    query_embedding: queryEmbedding,
     p_limit: limit,
   });
   if (error) {

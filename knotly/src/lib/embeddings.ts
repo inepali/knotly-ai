@@ -1,12 +1,10 @@
 // src/lib/embeddings.ts
 import { embed } from "ai";
-import { openai } from "@ai-sdk/openai";
+import { embeddingModel } from "@/agent/models";
 import { supabaseAdmin } from "./supabase/admin";
 
-const model = openai.embeddingModel("text-embedding-3-small"); // 1536 numbers
-
 export async function embedText(value: string) {
-  const { embedding } = await embed({ model, value });
+  const { embedding } = await embed({ model: embeddingModel, value });
   return embedding;
 }
 
