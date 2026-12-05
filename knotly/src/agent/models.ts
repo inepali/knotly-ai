@@ -57,6 +57,13 @@ export const chatModel = anthropic ? anthropic(ids.chat) : gateway(ids.chat);
 /** Help chat and public vendor-page chat: the small, cheap model. */
 export const helpModel = anthropic ? anthropic(ids.help) : gateway(ids.help);
 
+/**
+ * Gateway only: models to try, in order, if the help model fails (outage, rate limit).
+ * Ignored on direct calls. Pass as `providerOptions` to streamText in the help and public chats.
+ */
+export const helpProviderOptions: Record<string, { models: string[] }> =
+  provider === "gateway" ? { gateway: { models: [process.env.AI_HELP_FALLBACK_MODEL ?? "openai/gpt-6-luna"] } } : {};
+
 /** Knowledge base and vendor-profile embeddings (1536 numbers). */
 export const embeddingModel =
   provider === "direct" ? openai.embeddingModel(ids.embedding) : gateway.embeddingModel(ids.embedding);

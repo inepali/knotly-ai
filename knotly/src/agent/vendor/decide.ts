@@ -52,11 +52,15 @@ export const DecisionSchema = z.object({
 });
 export type Decision = z.infer<typeof DecisionSchema>;
 
+/** What one model call used; the caller logs it (decide stays free of server-only imports for evals). */
+export type ModelCall = { model: unknown; usage?: unknown; providerMetadata?: unknown; response?: unknown; error?: unknown };
+
 export async function decide(
   ctx: VendorCtx,
-  guidance?: string
+  guidance?: string,
+  opts: { onCall?: (call: ModelCall) => Promise<void> } = {}
 ): Promise<Decision> {
-  const { object } = await generateObject({
+  const result = await generateObject({
     model: chatModel,
     schema: DecisionSchema,
     // Same text for every thread of this vendor, so the provider caches it.
@@ -91,6 +95,15 @@ ${ctx.history.map((m) => `${m.from}: ${m.text}`).join("\n\n")}
 
 ${guidance ? `\n<vendor_guidance>\nThe vendor's guidance for this reply (follow it): ${guidance}\n</vendor_guidance>\n` : ""}
 Decide how to reply to the latest couple message.`,
+  }).catch(async (e: unknown) => {
+    await opts.onCall?.({ model: chatModel, error: e });
+    throw e;
   });
-  return object;
+  await opts.onCall?.({
+    model: chatModel,
+    usage: result.usage,
+    providerMetadata: result.providerMetadata,
+    response: result.response,
+  });
+  return result.object;
 }

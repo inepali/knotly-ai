@@ -1,5 +1,6 @@
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { loadVendorCtx } from "./context";
+import { recordAiUsage } from "@/lib/ai-usage";
 import { decide } from "./decide";
 import { priceQuote } from "./pricing";
 import { gate } from "./gate";
@@ -56,7 +57,9 @@ export async function runVendorAgent(threadId: string, guidance?: string) {
     return;
   }
 
-  const raw = await decide(ctx, guidance);
+  const raw = await decide(ctx, guidance, {
+    onCall: (call) => recordAiUsage({ feature: "vendor_agent", vendorId: ctx.vendorId, threadId: ctx.threadId }, call),
+  });
   // Only an exact excerpt of the vendor's notes is kept; it's shown to the vendor, never the couple.
   const decision = {
     ...raw,
