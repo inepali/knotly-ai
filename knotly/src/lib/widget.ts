@@ -52,5 +52,7 @@ export function frameAncestors(allowed: string[]) {
 
 /** The snippet a vendor pastes before </body>. */
 export function embedSnippet(siteUrl: string, key: string) {
-  return `<script src="${siteUrl}/widget.js" data-knotly-key="${key}" async></script>`;
+  // knotly.net redirects to www; give vendors the address that answers directly.
+  const base = siteUrl.replace(/^https:\/\/knotly\.net\/?$/, "https://www.knotly.net");
+  return `<script src="${base}/widget.js" data-knotly-key="${key}" async></script>`;
 }

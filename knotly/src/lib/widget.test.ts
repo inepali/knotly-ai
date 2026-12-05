@@ -30,6 +30,9 @@ describe("widget helpers", () => {
   });
 
   it("builds the snippet", () => {
-    expect(embedSnippet("https://knotly.net", "vw_x")).toContain('data-knotly-key="vw_x"');
+    expect(embedSnippet("https://knotly.net", "vw_x")).toBe(
+      '<script src="https://www.knotly.net/widget.js" data-knotly-key="vw_x" async></script>'
+    );
+    expect(embedSnippet("https://preview.vercel.app", "vw_x")).toContain('src="https://preview.vercel.app/widget.js"');
   });
 });
