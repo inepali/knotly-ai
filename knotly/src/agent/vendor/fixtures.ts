@@ -97,6 +97,7 @@ export const quote = (
   sources: [`package:${packageId}`],
   quote: { packageId, addOnIds: [], discountPercent },
   escalationReason: null,
+  unknownQuestion: null,
   citedInstruction: null,
   ...extra,
 });

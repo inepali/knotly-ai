@@ -11,6 +11,7 @@ import { gate } from "./gate";
 import { act, escalate } from "./act";
 import { verifyCitation } from "./instructions";
 import { notify } from "@/lib/email";
+import { questionKey } from "@/lib/question-key";
 
 const APP = process.env.APP_URL;
 /** Marks a system message as the vendor's holding reply, so threads show it under the business. */
@@ -149,6 +150,7 @@ export async function carryOut(
     outcome,
     trigger_message_id: triggerMessageId,
   });
+  if (outcome === "escalated" && decision.unknownQuestion) await logUnansweredQuestion(ctx, decision.unknownQuestion);
   return { outcome, escalationId };
 }
 
@@ -173,7 +175,7 @@ export async function handOff(threadId: string, triggerMessageId: string | null,
       vendor_id: t.vendor_id,
       violations: ["agent_failed"],
       reason: "Your assistant couldn't reply (AI service unavailable). Please reply yourself",
-      decision: { responseType: "escalate", message: "", confidence: 0, sources: [], quote: null, escalationReason: "agent_failed", citedInstruction: null },
+      decision: { responseType: "escalate", message: "", confidence: 0, sources: [], quote: null, escalationReason: "agent_failed", unknownQuestion: null, citedInstruction: null },
       due_at: new Date(Date.now() + 2 * 3_600_000).toISOString(),
       managed_by_workflow: true,
     })
@@ -196,6 +198,19 @@ export async function handOff(threadId: string, triggerMessageId: string | null,
   });
   console.error("[vendor-agent] handed off", threadId, error);
   return { outcome: "escalated", escalationId: (esc?.id as string | undefined) ?? null };
+}
+
+/** "Questions your agent couldn't answer" on the Knowledge page. Never breaks a reply. */
+async function logUnansweredQuestion(ctx: VendorCtx, question: string) {
+  const q = question.replace(/\s+/g, " ").trim().slice(0, 300);
+  if (q.length < 3) return;
+  const { error } = await db.from("vendor_unanswered_questions").insert({
+    vendor_id: ctx.vendorId,
+    thread_id: ctx.threadId,
+    question: q,
+    question_key: questionKey(q),
+  });
+  if (error) console.error("[vendor-agent] unanswered question", error.message);
 }
 
 /** Still waiting on the vendor? ("expired" only means the couple got the holding reply.) */
