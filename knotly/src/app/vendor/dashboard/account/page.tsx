@@ -1,9 +1,11 @@
-// Account: the vendor's wallet. Balance, reload ($20 steps while under $10), texts this month,
+// Account: three sections top to bottom — the vendor's wallet (Account), Get Verified, and
+// Refer a Friend. The wallet: Balance, reload ($20 steps while under $10), texts this month,
 // and the activity ledger with receipts (pricing-vendor-wallet-spec.md).
 import Link from "next/link";
 import { requireVendor } from "@/lib/vendor-session";
 import { panelClasses } from "@/components/ui/fields";
-import AccountTabs from "@/components/vendor/AccountTabs";
+import VerificationSection from "@/components/vendor/VerificationSection";
+import ReferralsSection from "@/components/vendor/ReferralsSection";
 import ReloadForm from "@/components/dashboard/ReloadForm";
 import ReportSpamButton from "@/components/dashboard/ReportSpamButton";
 import { usd } from "@/lib/actions/wallet";
@@ -25,8 +27,25 @@ export const metadata = { title: "Account · Knotly" };
 
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+type Search = Awaited<PageProps<"/vendor/dashboard/account">["searchParams"]>;
+
 export default async function AccountPage(props: PageProps<"/vendor/dashboard/account">) {
   const sp = await props.searchParams;
+  return (
+    <div>
+      <WalletSection sp={sp} />
+      <div className="mt-10 border-t border-gray-200 pt-8">
+        <VerificationSection />
+      </div>
+      <div className="mt-10 border-t border-gray-200 pt-8">
+        <ReferralsSection />
+      </div>
+    </div>
+  );
+}
+
+// Section 1 — Account: balance, reload, texts and activity.
+async function WalletSection({ sp }: { sp: Search }) {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const kind = filterKey(one(sp.kind));
   const page = pageNumber(one(sp.page));
@@ -42,7 +61,6 @@ export default async function AccountPage(props: PageProps<"/vendor/dashboard/ac
     console.error("[account] wallet load failed", (summaryError ?? activityError)?.message);
     return (
       <div>
-        <AccountTabs current="account" />
         <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
         <p role="alert" className="mt-2 text-sm text-red-700">
           We couldn&apos;t load your balance right now. Please refresh in a moment.
@@ -59,7 +77,6 @@ export default async function AccountPage(props: PageProps<"/vendor/dashboard/ac
   if (!s || !business) {
     return (
       <div>
-        <AccountTabs current="account" />
         <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
         <p className="mt-2 text-sm text-gray-600">
           Save your <Link href="/vendor/dashboard/business" className="text-cyan-700 underline">business details</Link> first.
@@ -71,7 +88,6 @@ export default async function AccountPage(props: PageProps<"/vendor/dashboard/ac
 
   return (
     <div>
-      <AccountTabs current="account" />
       <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
       <p className="mt-1 text-sm text-gray-600">
         Couples see your estimates for free. You pay {usd(s.lead_fee_cents)} only when a couple opens one.

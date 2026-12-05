@@ -35,7 +35,7 @@ export async function sendReferralRewardEmails(): Promise<number> {
       referrerCents: d.referrer_amount_cents,
       referredCents: d.referred_amount_cents,
       capped: d.status === "capped",
-      link: `${siteUrl()}/vendor/dashboard/referrals`,
+      link: `${siteUrl()}/vendor/dashboard/account#referrals`,
     });
     if (d.referrer_email) {
       const r = await sendOneEmail({ to: d.referrer_email, subject: m.toReferrer.subject, text: m.toReferrer.text, html: html(m.toReferrer.text) });
