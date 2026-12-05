@@ -5,6 +5,7 @@ import type { Decision } from "./decide";
 export function makeCtx(o: Partial<VendorCtx> = {}): VendorCtx {
   return {
     threadId: "t1",
+    vendorId: "v1",
     paused: false,
     vendor: {
       id: "v1",
@@ -96,6 +97,7 @@ export const quote = (
   sources: [`package:${packageId}`],
   quote: { packageId, addOnIds: [], discountPercent },
   escalationReason: null,
+  unknownQuestion: null,
   citedInstruction: null,
   ...extra,
 });

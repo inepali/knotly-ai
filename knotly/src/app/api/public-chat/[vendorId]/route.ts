@@ -5,15 +5,18 @@
 // network address and per vendor. Spec: vendor-public-agent-chat-spec.md.
 import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from "ai";
 import { z } from "zod";
-import { helpModel } from "@/agent/models";
+import { helpModel, helpProviderOptions } from "@/agent/models";
+import { canSpendAi, recordAiUsage } from "@/lib/ai-usage";
 import { prepareHelpMessages } from "@/agent/help";
 import { publicChatPrompt } from "@/agent/public-chat";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { takeHelpQuota } from "@/lib/help-limit";
 import { searchKnowledge } from "@/lib/knowledge";
 import { loadChatVendor } from "@/lib/public-chat-vendor";
+import { turnstileEnabled, verifyTurnstile } from "@/lib/turnstile";
 import { categoryLabel } from "@/lib/categories";
 import { chatViewerId, createChatSession, findChatSession, hashIp } from "@/lib/public-chat-session";
+import { touchWidget, widgetAccess } from "@/lib/widget-access";
 import {
   PUBLIC_CHAT_IP_LIMIT,
   PUBLIC_CHAT_MAX_STEPS,
@@ -28,28 +31,36 @@ const text = (message: string, status: number) => new Response(message, { status
 
 export async function GET(req: Request, { params }: Ctx) {
   const { vendorId } = await params;
-  const vendor = await loadChatVendor(vendorId);
+  // Website Assistant (the vendor's own site) or the Knotly public page.
+  const widget = await widgetAccess(req, vendorId);
+  if (widget === "denied") return text("Chat isn't available.", 404);
+  const vendor = await loadChatVendor(vendorId, { widget: !!widget });
   if (!vendor) return text("Chat isn't available.", 404);
-  const userId = await chatViewerId();
+  const userId = widget ? null : await chatViewerId();
 
   const session =
-    (await findChatSession(vendorId, userId)) ??
+    (await findChatSession(vendorId, userId, widget ? widget.sessionHeader : undefined)) ??
     (await createChatSession(vendorId, {
       userId,
       forwardedFor: req.headers.get("x-forwarded-for"),
       userAgent: req.headers.get("user-agent"),
+      widget: widget ? { originDomain: widget.originDomain } : undefined,
     }));
   if (!session) return text("Couldn't start the chat. Please try again.", 500);
+  if (widget) await touchWidget(widget.key, widget.originDomain);
 
-  const [{ data: messages }, { data: lead }] = await Promise.all([
+  const [{ data: messages }, { data: lead }, needsCheck] = await Promise.all([
     supabaseAdmin.from("vendor_chat_messages").select("id, role, body").eq("session_id", session.id).order("id").limit(60),
     supabaseAdmin.from("vendor_leads").select("id").eq("session_id", session.id).limit(1).maybeSingle(),
+    needsHumanCheck(session.id, userId),
   ]);
   return Response.json({
     signedIn: !!userId,
+    needsCheck,
     saved: !!session.coupleUserId,
     threadId: session.threadId,
     leadSent: !!lead,
+    sessionToken: session.widgetToken ?? null,
     messages: (messages ?? []).map((m) => ({
       id: `m${m.id}`,
       role: m.role === "visitor" ? "user" : "assistant",
@@ -58,11 +69,21 @@ export async function GET(req: Request, { params }: Ctx) {
   });
 }
 
-const Body = z.object({ messages: z.unknown() });
+const Body = z.object({ messages: z.unknown(), turnstileToken: z.string().max(4096).optional() });
+
+/** Anonymous chats pass Turnstile once, before the first AI reply. Signed-in couples skip it. */
+async function needsHumanCheck(sessionId: string, userId: string | null) {
+  if (userId || !turnstileEnabled()) return false;
+  const { data } = await supabaseAdmin.from("vendor_chat_sessions").select("human_verified_at").eq("id", sessionId).maybeSingle();
+  return !data?.human_verified_at;
+}
 
 export async function POST(req: Request, { params }: Ctx) {
   const { vendorId } = await params;
-  const vendor = await loadChatVendor(vendorId);
+  const widget = await widgetAccess(req, vendorId);
+  if (widget === "denied") return text("Chat isn't available.", 404);
+  const feature = widget ? ("widget" as const) : ("public_chat" as const);
+  const vendor = await loadChatVendor(vendorId, { widget: !!widget });
   if (!vendor) {
     console.warn("[public-chat] POST: vendor not public or chat off", vendorId);
     return text("Chat isn't available for this vendor right now.", 404);
@@ -76,16 +97,26 @@ export async function POST(req: Request, { params }: Ctx) {
     return text(prepared.error, 400);
   }
 
-  const userId = await chatViewerId();
-  const session = await findChatSession(vendorId, userId);
+  const userId = widget ? null : await chatViewerId();
+  const session = await findChatSession(vendorId, userId, widget ? widget.sessionHeader : undefined);
   if (!session) {
     console.warn("[public-chat] POST: no chat session (cookie missing or expired)", vendorId);
     return text("Your chat expired. Please close it and open it again.", 409);
   }
 
+  // Bots don't get model calls: check once per anonymous chat, before any quota or tokens are spent.
+  if (await needsHumanCheck(session.id, userId)) {
+    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    if (!(await verifyTurnstile(body.data.turnstileToken, forwarded)))
+      return text("Please confirm you're not a robot, then send your question again.", 403);
+    await supabaseAdmin.from("vendor_chat_sessions").update({ human_verified_at: new Date().toISOString() }).eq("id", session.id);
+  }
+
   // Busy vendor first: the browser shows the contact card instead of chatting.
   if (!(await takeHelpQuota(`pc-v:${vendorId}`, PUBLIC_CHAT_VENDOR_LIMIT)))
     return Response.json({ cardOnly: true }, { status: 429 });
+  // Vendor's AI allowance used and no balance for more: contact card, the lead is still captured.
+  if (!(await canSpendAi(vendorId, feature))) return Response.json({ cardOnly: true }, { status: 429 });
   const ip = hashIp(req.headers.get("x-forwarded-for"));
   if (
     !(await takeHelpQuota(`pc-s:${session.id}`, PUBLIC_CHAT_SESSION_LIMIT)) ||
@@ -96,8 +127,10 @@ export async function POST(req: Request, { params }: Ctx) {
   const question = prepared.messages.at(-1)!.parts[0].text ?? "";
   await supabaseAdmin.from("vendor_chat_messages").insert({ session_id: session.id, role: "visitor", body: question.slice(0, 4000) });
 
+  const usage = { feature, vendorId, userId };
   const result = streamText({
     model: helpModel,
+    providerOptions: helpProviderOptions,
     system: {
       role: "system",
       content: publicChatPrompt({
@@ -161,12 +194,18 @@ export async function POST(req: Request, { params }: Ctx) {
     },
     stopWhen: stepCountIs(PUBLIC_CHAT_MAX_STEPS),
     maxOutputTokens: 500,
-    onFinish: async ({ text: answer, totalUsage }) => {
+    onError: async ({ error }) => {
+      console.error("[public-chat] model error", vendorId, error instanceof Error ? error.message : error);
+      await recordAiUsage(usage, { model: helpModel, error });
+    },
+    onFinish: async ({ text: answer, totalUsage, providerMetadata, response }) => {
+      await recordAiUsage(usage, { model: helpModel, usage: totalUsage, providerMetadata, response });
       if (answer.trim())
         await supabaseAdmin.from("vendor_chat_messages").insert({ session_id: session.id, role: "assistant", body: answer.slice(0, 4000) });
       await supabaseAdmin.from("vendor_chat_sessions").update({ last_message_at: new Date().toISOString() }).eq("id", session.id);
-      console.info("[public-chat] tokens", { vendorId, input: totalUsage?.inputTokens, output: totalUsage?.outputTokens });
     },
   });
-  return result.toUIMessageStreamResponse();
+  // Any model failure (credits, rate limit, outage) switches the visitor to the contact card,
+  // so the lead is still captured. TalkToAgent looks for "cardOnly" in the error text.
+  return result.toUIMessageStreamResponse({ onError: () => JSON.stringify({ cardOnly: true }) });
 }

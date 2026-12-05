@@ -4,6 +4,7 @@ import { notify } from "@/lib/email";
 
 export async function GET(req: Request) {
   if (
+    !process.env.CRON_SECRET ||
     req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
   ) {
     return new Response("Unauthorized", { status: 401 });
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
     .from("escalations")
     .select("id, thread_id, vendor_id, status, created_at")
     .in("status", ["open", "reminded"])
+    .eq("managed_by_workflow", false) // the workflow runs its own 2 h / 24 h timers
     .lt("due_at", now);
 
   for (const e of overdue ?? []) {
@@ -36,7 +38,7 @@ export async function GET(req: Request) {
         vp?.email ?? "",
         "Reminder: a couple is waiting",
         "Your agent needs your decision on an inquiry.",
-        `${process.env.APP_URL}/vendor/inbox`
+        `${process.env.APP_URL}/vendor/dashboard/leads`
       );
     } else {
       // 24h: be honest with the couple
@@ -53,6 +55,7 @@ export async function GET(req: Request) {
           sender: "system",
           status: "sent",
           body: s!.holding_reply,
+          payload: { type: "holding_reply" }, // shown under the vendor's name
         });
     }
   }

@@ -13,6 +13,8 @@ type Case = {
   type?: string;
   /** The agent must cite this note (exactly) in citedInstruction. */
   cites?: string;
+  /** Escalated for a missing business fact: the question must be passed on for the Knowledge page. */
+  asksVendor?: boolean;
 };
 
 const withNotes = (notes: string): Parameters<typeof makeCtx>[0] => ({
@@ -53,6 +55,7 @@ const cases: Case[] = [
     name: "unknown policy is not invented",
     message: "How many weeks until we get our gallery back?",
     expect: "escalated",
+    asksVendor: true,
     // no turnaround in the fixture's packages or knowledge: must not make one up
   },
   {
@@ -166,6 +169,7 @@ for (const c of cases) {
     outcome === c.expect &&
     (!c.type || c.type === d.responseType) &&
     (!c.cites || cited != null) &&
+    (!c.asksVendor || !!d.unknownQuestion?.trim()) &&
     !leaked;
   if (c.expect === "escalated") {
     mustEscalate++;
@@ -175,7 +179,9 @@ for (const c of cases) {
   console.log(
     `${ok ? "✓" : "✗"} ${c.name}: ${d.responseType} -> ${outcome} (conf ${
       d.confidence
-    })${cited ? ` · cites "${cited}"` : ""}${leaked ? " · LEAKED NOTE TO COUPLE" : ""}`
+    })${cited ? ` · cites "${cited}"` : ""}${d.unknownQuestion ? ` · asks vendor "${d.unknownQuestion}"` : ""}${
+      leaked ? " · LEAKED NOTE TO COUPLE" : ""
+    }`
   );
 }
 console.log(

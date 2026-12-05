@@ -7,6 +7,7 @@ import { sendOneEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site";
 import { loadChatVendor } from "@/lib/public-chat-vendor";
 import { chatViewerId, findChatSession, hashIp } from "@/lib/public-chat-session";
+import { widgetAccess } from "@/lib/widget-access";
 import { LEAD_IP_VENDOR_LIMIT, LEAD_SUBMIT_LIMIT, LeadInput, consentText } from "@/lib/public-chat";
 import { leadEmail } from "@/lib/page-leads";
 import { placeDetails } from "@/lib/places";
@@ -16,7 +17,10 @@ const fail = (error: string, status = 400) => Response.json({ ok: false, error }
 
 export async function POST(req: Request, { params }: Ctx) {
   const { vendorId } = await params;
-  const vendor = await loadChatVendor(vendorId);
+  // From the vendor's own website: the lead is free (submit_page_lead checks the chat's channel).
+  const widget = await widgetAccess(req, vendorId);
+  if (widget === "denied") return fail("This vendor isn't taking messages here right now.", 404);
+  const vendor = await loadChatVendor(vendorId, { widget: !!widget });
   if (!vendor) return fail("This vendor isn't taking messages here right now.", 404);
 
   const parsed = LeadInput.safeParse(await req.json().catch(() => null));
@@ -26,9 +30,9 @@ export async function POST(req: Request, { params }: Ctx) {
   if (lead.website) return Response.json({ ok: true, status: "new" });
 
   // Only couples own chats; a vendor trying their own page sends as a visitor.
-  const userId = await chatViewerId();
+  const userId = widget ? null : await chatViewerId();
 
-  const session = await findChatSession(vendorId, userId);
+  const session = await findChatSession(vendorId, userId, widget ? widget.sessionHeader : undefined);
   if (!session) return fail("Your chat expired. Please reopen it and try again.", 409);
 
   const ip = hashIp(req.headers.get("x-forwarded-for"));
@@ -48,7 +52,7 @@ export async function POST(req: Request, { params }: Ctx) {
     p_phone: lead.phone,
     p_wedding_date: lead.weddingDate ?? null,
     p_need: lead.need,
-    p_wants_more: lead.wantsMoreEstimates,
+    p_wants_more: widget ? false : lead.wantsMoreEstimates, // never offer other vendors on the vendor's own site
     p_consent: consentText(vendor.businessName),
     p_flagged: flagged,
     p_couple: userId,

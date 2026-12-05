@@ -33,7 +33,7 @@ export default async function ReferralsSection() {
   // The vendor id is the profile id; vendors has no created_at of its own.
   const prof = me?.profiles as { created_at: string } | { created_at: string }[] | null | undefined;
   const joined = Array.isArray(prof) ? prof[0]?.created_at : prof?.created_at;
-  const canAddCode = !o.referredBy && !!joined && Date.now() - new Date(joined).getTime() < 14 * 86_400_000;
+  const canAddCode = !o.referredBy && !!joined && joinedWithinDays(joined, 14);
   return (
     <section id="referrals" aria-labelledby="referrals-heading" className="scroll-mt-6">
       {heading}
@@ -55,4 +55,9 @@ export default async function ReferralsSection() {
       />
     </section>
   );
+}
+
+/** Server component: "now" is the request time. */
+function joinedWithinDays(joinedAt: string, days: number) {
+  return Date.now() - new Date(joinedAt).getTime() < days * 86_400_000;
 }

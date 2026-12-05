@@ -10,6 +10,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
 import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
 import { fieldClasses } from "@/components/ui/fields";
+import Turnstile from "@/components/ui/Turnstile";
 import { HELP_MAX_INPUT_CHARS } from "@/agent/help";
 import {
   CARD_AFTER_MESSAGES,
@@ -31,27 +32,77 @@ type Props = {
   returnPath: string;
   /** Where "Get a free estimate" goes, for the sticky bar on phones. */
   estimateHref: string;
+  /** Website Assistant: running in the embed iframe on the vendor's own site. */
+  widget?: WidgetInfo;
+  /** The vendor's own opening line (Website Assistant settings). */
+  greetingText?: string | null;
 };
 
-type Loaded = { signedIn: boolean; saved: boolean; threadId: string | null; leadSent: boolean; messages: UIMessage[] };
+export type WidgetInfo = { key: string; host: string | null };
 
-export default function TalkToAgent(p: Props) {
-  const [open, setOpen] = useState(false);
+// The iframe can't count on cookies (third-party), so its chat session lives in its own storage
+// and goes up in headers. Storage can be blocked: then the chat just lasts as long as the page.
+const memorySession = new Map<string, string>();
+const sessionKey = (vendorId: string) => `knotly_w_${vendorId}`;
+function readSession(vendorId: string) {
+  try {
+    return window.localStorage.getItem(sessionKey(vendorId)) ?? memorySession.get(vendorId) ?? null;
+  } catch {
+    return memorySession.get(vendorId) ?? null;
+  }
+}
+function keepSession(vendorId: string, value: string) {
+  memorySession.set(vendorId, value);
+  try {
+    window.localStorage.setItem(sessionKey(vendorId), value);
+  } catch {
+    /* storage blocked: memory only */
+  }
+}
+function widgetHeaders(vendorId: string, w: WidgetInfo | undefined): Record<string, string> {
+  if (!w) return {};
+  const h: Record<string, string> = { "x-knotly-widget": w.key };
+  const s = readSession(vendorId);
+  if (s) h["x-knotly-session"] = s;
+  if (w.host) h["x-knotly-host"] = w.host;
+  return h;
+}
+
+function useLoadedChat(p: Props, active: boolean) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState("");
-  const label = talkLabel(p.agentName, p.businessName);
-
   useEffect(() => {
-    if (!open || loaded) return;
+    if (!active || loaded) return;
     let cancelled = false;
-    fetch(`/api/public-chat/${p.vendorId}`)
-      .then(async (r) => (r.ok ? ((await r.json()) as Loaded) : Promise.reject(new Error(await r.text()))))
-      .then((d) => !cancelled && setLoaded(d))
+    fetch(`/api/public-chat/${p.vendorId}`, { headers: widgetHeaders(p.vendorId, p.widget) })
+      .then(async (r) => (r.ok ? ((await r.json()) as Loaded & { sessionToken?: string | null }) : Promise.reject(new Error(await r.text()))))
+      .then((d) => {
+        if (cancelled) return;
+        if (p.widget && d.sessionToken) keepSession(p.vendorId, d.sessionToken);
+        setLoaded(d);
+      })
       .catch((e: Error) => !cancelled && setLoadError(e.message || "Couldn't open the chat."));
     return () => {
       cancelled = true;
     };
-  }, [open, loaded, p.vendorId]);
+  }, [active, loaded, p.vendorId, p.widget]);
+  return { loaded, loadError };
+}
+
+type Loaded = {
+  signedIn: boolean;
+  saved: boolean;
+  threadId: string | null;
+  leadSent: boolean;
+  /** Anonymous chat that hasn't passed Turnstile yet: the first question carries a token. */
+  needsCheck?: boolean;
+  messages: UIMessage[];
+};
+
+export default function TalkToAgent(p: Props) {
+  const [open, setOpen] = useState(false);
+  const { loaded, loadError } = useLoadedChat(p, open);
+  const label = talkLabel(p.agentName, p.businessName);
 
   const button = (className: string) => (
     <button
@@ -89,18 +140,7 @@ export default function TalkToAgent(p: Props) {
           aria-label={label}
           className="fixed inset-x-0 bottom-0 z-40 flex h-[100dvh] flex-col bg-white sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[35rem] sm:max-h-[85dvh] sm:w-[24rem] sm:rounded-2xl sm:shadow-2xl sm:shadow-gray-900/20 sm:ring-1 sm:ring-gray-900/10"
         >
-          <header className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
-            <span aria-hidden className="grid size-9 place-items-center rounded-full bg-cyan-100 font-semibold text-cyan-800">
-              {(p.agentName ?? p.businessName).charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{p.agentName ?? p.businessName}</p>
-              <p className="truncate text-xs text-gray-500">{agentLabel(p.agentName, p.businessName).replace(/^.*? · /, "")}</p>
-            </div>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-sm text-gray-500 hover:bg-gray-100" aria-label="Close chat">
-              ✕
-            </button>
-          </header>
+          <ChatHeader {...p} onClose={() => setOpen(false)} />
           {loaded ? (
             <ChatBody {...p} loaded={loaded} />
           ) : (
@@ -114,10 +154,63 @@ export default function TalkToAgent(p: Props) {
   );
 }
 
+function ChatHeader(p: Props & { onClose: () => void; color?: string }) {
+  return (
+    <header className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+      <span
+        aria-hidden
+        className="grid size-9 place-items-center rounded-full bg-cyan-100 font-semibold text-cyan-800"
+        style={p.color ? { backgroundColor: p.color, color: "#fff" } : undefined}
+      >
+        {(p.agentName ?? p.businessName).charAt(0).toUpperCase()}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold">{p.agentName ?? p.businessName}</p>
+        <p className="truncate text-xs text-gray-500">{agentLabel(p.agentName, p.businessName).replace(/^.*? · /, "")}</p>
+      </div>
+      <button type="button" onClick={p.onClose} className="rounded-lg px-2 py-1 text-sm text-gray-500 hover:bg-gray-100" aria-label="Close chat">
+        ✕
+      </button>
+    </header>
+  );
+}
+
+/**
+ * Website Assistant: the chat panel inside the embed iframe. The launcher button lives in
+ * widget.js on the vendor's page; closing tells it to hide the frame.
+ */
+export function WidgetChat(p: Props & { widget: WidgetInfo; color: string }) {
+  const { loaded, loadError } = useLoadedChat(p, true);
+  const close = () => window.parent?.postMessage({ type: "knotly:close" }, "*");
+  return (
+    <section aria-label={talkLabel(p.agentName, p.businessName)} className="flex h-[100dvh] flex-col bg-white">
+      <ChatHeader {...p} color={p.color} onClose={close} />
+      {loaded ? (
+        <ChatBody {...p} loaded={loaded} />
+      ) : (
+        <p className={clsx("p-4 text-sm", loadError ? "text-red-600" : "text-gray-500")} role={loadError ? "alert" : undefined}>
+          {loadError || "Opening chat…"}
+        </p>
+      )}
+      <a
+        href="https://knotly.net/?ref=widget"
+        target="_blank"
+        rel="noopener"
+        className="border-t border-gray-100 py-1.5 text-center text-[11px] text-gray-400 hover:text-gray-600"
+      >
+        Powered by Knotly
+      </a>
+    </section>
+  );
+}
+
 const textOf = (m: UIMessage) => m.parts.map((x) => (x.type === "text" ? x.text : "")).join("");
 
 function ChatBody(p: Props & { loaded: Loaded }) {
-  const transport = useMemo(() => new DefaultChatTransport({ api: `/api/public-chat/${p.vendorId}` }), [p.vendorId]);
+  const transport = useMemo(
+    () => new DefaultChatTransport({ api: `/api/public-chat/${p.vendorId}`, headers: () => widgetHeaders(p.vendorId, p.widget) }),
+    [p.vendorId, p.widget]
+  );
   const { messages, sendMessage, status, error } = useChat({ transport, messages: p.loaded.messages });
   const [input, setInput] = useState("");
   const [bannerHidden, setBannerHidden] = useState(false);
@@ -127,6 +220,11 @@ function ChatBody(p: Props & { loaded: Loaded }) {
   );
   const end = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
+  // Turnstile: needed once per anonymous chat. A failed check shows a fresh widget (new key).
+  const [checked, setChecked] = useState(!p.loaded.needsCheck);
+  const [token, setToken] = useState<string | null>(null);
+  const robotError = !!error && /not a robot/.test(error.message);
+  const needsCheck = !checked || robotError;
 
   const visitorTexts = messages.filter((m) => m.role === "user").map(textOf);
   const modelOffered = messages.some((m) => m.role === "assistant" && m.parts.some((x) => x.type === "tool-offerContactCard"));
@@ -142,9 +240,13 @@ function ChatBody(p: Props & { loaded: Loaded }) {
 
   function send(text: string) {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || (needsCheck && !token)) return;
     if (t === "Get a quote") setCardOpen(true);
-    sendMessage({ text: t });
+    sendMessage({ text: t }, needsCheck ? { body: { turnstileToken: token } } : undefined);
+    if (needsCheck) {
+      setChecked(true); // a token works once; the server remembers this chat passed
+      setToken(null);
+    }
     setInput("");
   }
 
@@ -153,7 +255,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
 
   return (
     <>
-      {!p.loaded.signedIn && !bannerHidden && (
+      {!p.loaded.signedIn && !bannerHidden && !p.widget && (
         <div className="flex items-start gap-2 bg-cyan-50 px-4 py-2.5 text-xs text-cyan-950">
           <p className="flex-1">
             <strong>Save this conversation.</strong>{" "}
@@ -180,7 +282,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
       )}
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm" aria-live="polite">
-        <Bubble role="assistant" text={greeting(p.agentName, p.businessName)} />
+        <Bubble role="assistant" text={p.greetingText || greeting(p.agentName, p.businessName)} />
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2">
             {QUICK_REPLIES.map((q) => (
@@ -224,7 +326,8 @@ function ChatBody(p: Props & { loaded: Loaded }) {
                 Open in Messages →
               </Link>
             ) : (
-              !p.loaded.signedIn && (
+              !p.loaded.signedIn &&
+              !p.widget && (
                 <Link href={signupHref} className="mt-2 inline-flex rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-600">
                   Save this chat: create your account
                 </Link>
@@ -245,6 +348,12 @@ function ChatBody(p: Props & { loaded: Loaded }) {
         <div ref={end} />
       </div>
 
+      {!cardOnly && needsCheck && (
+        <div className="border-t border-gray-100 px-3 pt-3">
+          <Turnstile key={robotError ? "retry" : "first"} onToken={setToken} />
+        </div>
+      )}
+
       {!cardOnly && (
         <form
           className="flex gap-2 border-t border-gray-100 p-3"
@@ -262,7 +371,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
             maxLength={HELP_MAX_INPUT_CHARS}
           />
           <button
-            disabled={busy || !input.trim()}
+            disabled={busy || !input.trim() || (needsCheck && !token)}
             className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-40"
           >
             Send
@@ -303,7 +412,7 @@ function ContactCard(
     try {
       const r = await fetch(`/api/public-chat/${p.vendorId}/lead`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...widgetHeaders(p.vendorId, p.widget) },
         body: JSON.stringify({
           ...form,
           phone: form.phone || undefined,
@@ -358,10 +467,12 @@ function ContactCard(
       </label>
       {/* Honeypot: hidden from people, tempting to bots. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" value={form.website} onChange={set("website")} aria-hidden />
-      <label className="flex items-start gap-2 text-xs text-gray-700">
-        <input type="checkbox" className="mt-0.5" checked={more} onChange={(e) => setMore(e.target.checked)} />
-        Also get free estimates from other {p.categoryPlural}
-      </label>
+      {!p.widget && (
+        <label className="flex items-start gap-2 text-xs text-gray-700">
+          <input type="checkbox" className="mt-0.5" checked={more} onChange={(e) => setMore(e.target.checked)} />
+          Also get free estimates from other {p.categoryPlural}
+        </label>
+      )}
       <p className="text-[11px] leading-snug text-gray-500">{consentText(p.businessName)}</p>
       {error && (
         <p role="alert" className="text-xs text-red-600">
@@ -371,7 +482,7 @@ function ContactCard(
       <button disabled={pending} className="w-full rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-50">
         {pending ? "Sending…" : `Send to ${p.businessName}`}
       </button>
-      {!p.loaded.signedIn && (
+      {!p.loaded.signedIn && !p.widget && (
         <p className="text-[11px] text-gray-500">Tip: create a free Knotly account after sending to save this chat.</p>
       )}
     </form>

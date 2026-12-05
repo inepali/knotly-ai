@@ -1,7 +1,7 @@
 // src/app/inbox/[threadId]/page.tsx — one conversation, oldest first, with a reply box.
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getViewer, isMine, loadMailbox, loadThread } from "@/lib/mailbox";
+import { getViewer, loadMailbox, loadThread } from "@/lib/mailbox";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import MailShell from "@/components/inbox/MailShell";
 import { mailCounts } from "@/lib/mail-threads";
@@ -74,9 +74,9 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
   const photoPaths = profiles.map((p) => p.avatar_path).filter((x): x is string => !!x);
   const photoByPath = await signedUrls("avatars", photoPaths, 3600).catch(() => new Map<string, string>());
   const photoOf = new Map(profiles.map((p) => [p.id, p.avatar_path ? photoByPath.get(p.avatar_path) ?? null : null]));
-  const avatarFor = (m: { id: string; sender: string }, label: string) => {
-    if (m.sender === "system") return { url: null, initial: "K" };
-    const pid = m.sender === "vendor" || m.sender === "vendor_agent" ? vendorId : avatarAuthorOf.get(m.id) ?? coupleOwnerId;
+  const avatarFor = (m: { id: string; sender: string; from: string }, label: string) => {
+    if (m.from === "system") return { url: null, initial: "K" };
+    const pid = m.from === "vendor" ? vendorId : avatarAuthorOf.get(m.id) ?? coupleOwnerId;
     const fallback = label === "You" ? firstName.get(viewer.id) || label : label;
     return { url: (pid && photoOf.get(pid)) || null, initial: fallback.trim().charAt(0).toUpperCase() || "?" };
   };
@@ -95,7 +95,7 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
 
       <ol className="space-y-3">
         {messages.map((m) => {
-          const mine = isMine(m.sender, viewer.side);
+          const mine = m.from === viewer.side;
           const draft = m.status === "pending_approval";
           if (draft && mine)
             return (
@@ -117,7 +117,7 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
               : "You"
             : who?.name
               ? `${who.name} · ${counterpart}`
-              : m.sender === "vendor_agent" && agentName
+              : (m.sender === "vendor_agent" || m.autoReply) && agentName
                 ? agentLabel(agentName, counterpart)
                 : counterpart;
           return (
@@ -139,12 +139,13 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
                     {AGENT.has(m.sender) && !(m.sender === "vendor_agent" && agentName && !mine) && (
                       <span className="font-normal text-gray-500"> · written with Knotly assistant</span>
                     )}
+                    {m.autoReply && <span className="font-normal text-gray-500"> · automatic reply</span>}
                     {draft && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft — not sent</span>}
                     {m.isNew && <span className="ml-2 rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-2 py-0.5 text-xs text-white">New</span>}
                   </span>
                 </span>
                 <time dateTime={m.createdAt} className="text-xs text-gray-500">
-                  {new Date(m.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
+                  {new Date(m.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" })}
                 </time>
               </div>
               {m.subject && <p className="mb-1 font-medium">{m.subject}</p>}

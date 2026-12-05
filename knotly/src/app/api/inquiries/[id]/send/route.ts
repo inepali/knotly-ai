@@ -3,12 +3,11 @@
 //   couple sends their (agent's) inquiry  → email the vendor, then run the vendor agent
 //   vendor approves their agent's reply   → email the couple
 import type { NextRequest } from "next/server";
-import { after } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { coupleEmails, isCoupleMember } from "@/lib/couple-members";
 import { sendInquiryEmail, sendMessageEmail } from "@/lib/email";
-import { runVendorAgent } from "@/agent/vendor/responder";
+import { triggerVendorAgent } from "@/lib/agent-trigger";
 import { lockedReplyNotice } from "@/lib/estimates";
 import { z } from "zod";
 
@@ -119,6 +118,6 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inquiries/[
   if (emailed) await supabaseAdmin.from("messages").update({ emailed_at: new Date().toISOString() }).eq("id", id);
 
   // A couple's message wakes the vendor's agent (after the couple gets their response).
-  if (!fromVendor) after(() => runVendorAgent(msg.thread_id));
+  if (!fromVendor) triggerVendorAgent(msg.thread_id, { triggerMessageId: msg.id });
   return Response.json({ ok: true, emailed, threadId: msg.thread_id });
 }

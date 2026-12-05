@@ -26,7 +26,8 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendMessageEmail: vi.fn() }));
-vi.mock("@/agent/vendor/responder", () => ({ runVendorAgent: vi.fn() }));
+vi.mock("@/lib/agent-trigger", () => ({ triggerVendorAgent: vi.fn() }));
+vi.mock("@/lib/couple-members", () => ({ coupleEmails: vi.fn(async () => []) })); // server-only module
 import { POST } from "./route";
 
 const T1 = "123e4567-e89b-42d3-a456-426614174000";

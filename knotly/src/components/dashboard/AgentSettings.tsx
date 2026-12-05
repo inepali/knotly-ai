@@ -35,6 +35,7 @@ const LEVELS = [
 
 export default function AgentSettings({
   level,
+  autonomyLock,
   rules,
   stats,
   notes,
@@ -42,6 +43,8 @@ export default function AgentSettings({
   identity,
 }: {
   level: number;
+  /** Why levels above Shadow are locked (launch period, or not enough approved drafts); null = open. */
+  autonomyLock: string | null;
   rules: RuleRow[];
   stats: Stats | null;
   notes: string | null;
@@ -72,6 +75,9 @@ export default function AgentSettings({
 
       <section className={`${panelClasses} p-6`}>
         <h2 className="text-base font-semibold">How independently should it work?</h2>
+        {autonomyLock && (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{autonomyLock}</p>
+        )}
         <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Autonomy level">
           {LEVELS.map((l) => (
             <button
@@ -79,7 +85,8 @@ export default function AgentSettings({
               type="button"
               role="radio"
               aria-checked={level === l.level}
-              disabled={lvl.pending}
+              // Locked levels can't be picked (the server checks too); the current one stays shown.
+              disabled={lvl.pending || (!!autonomyLock && l.level > 0 && level !== l.level)}
               onClick={() => level !== l.level && lvl.run(() => setAutonomyAction({ level: l.level }))}
               className={clsx(
                 "rounded-xl border p-3 text-left text-sm disabled:opacity-60",

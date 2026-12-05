@@ -2,14 +2,13 @@
 // Reply in a conversation, as the couple or the vendor. Replies are sent immediately
 // (only the agent's messages go through drafts) and the other side gets an email.
 import type { NextRequest } from "next/server";
-import { after } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { coupleEmails } from "@/lib/couple-members";
 import { sendMessageEmail } from "@/lib/email";
 import { fail } from "@/lib/auth";
-import { runVendorAgent } from "@/agent/vendor/responder";
+import { triggerVendorAgent } from "@/lib/agent-trigger";
 import { lockedReplyNotice } from "@/lib/estimates";
 
 export const maxDuration = 60;
@@ -100,7 +99,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/threads/[id
   if (emailed) await supabaseAdmin.from("messages").update({ emailed_at: new Date().toISOString() }).eq("id", msg.id);
 
   // A couple's reply wakes the vendor's agent to draft the next response for review.
-  if (side === "couple") after(() => runVendorAgent(id));
+  if (side === "couple") triggerVendorAgent(id, { triggerMessageId: msg.id });
 
   return Response.json({ ok: true, emailed });
 }

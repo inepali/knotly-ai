@@ -1,7 +1,7 @@
 // src/agent/vendor/decide.ts
 import { generateObject } from "ai";
 import { z } from "zod";
-import { chatModel } from "../models";
+import { chatModel, chatProviderOptions } from "../models";
 import type { VendorCtx } from "./context";
 import { vendorSystemPrompt } from "./prompt";
 
@@ -43,6 +43,12 @@ export const DecisionSchema = z.object({
     .string()
     .nullable()
     .describe("Required when responseType is escalate"),
+  unknownQuestion: z
+    .string()
+    .nullable()
+    .describe(
+      "Only when escalating because the couple asked about a business fact that <vendor_context> doesn't cover (a policy, inclusion, turnaround, travel, equipment…): that question as one short neutral sentence with no names or contact details, e.g. \"Do you offer drone footage?\". Otherwise null. Shown to the vendor so they can add the answer to their knowledge."
+    ),
   citedInstruction: z
     .string()
     .nullable()
@@ -52,12 +58,17 @@ export const DecisionSchema = z.object({
 });
 export type Decision = z.infer<typeof DecisionSchema>;
 
+/** What one model call used; the caller logs it (decide stays free of server-only imports for evals). */
+export type ModelCall = { model: unknown; usage?: unknown; providerMetadata?: unknown; response?: unknown; error?: unknown };
+
 export async function decide(
   ctx: VendorCtx,
-  guidance?: string
+  guidance?: string,
+  opts: { onCall?: (call: ModelCall) => Promise<void> } = {}
 ): Promise<Decision> {
-  const { object } = await generateObject({
+  const result = await generateObject({
     model: chatModel,
+    providerOptions: chatProviderOptions,
     schema: DecisionSchema,
     // Same text for every thread of this vendor, so the provider caches it.
     system: {
@@ -91,6 +102,15 @@ ${ctx.history.map((m) => `${m.from}: ${m.text}`).join("\n\n")}
 
 ${guidance ? `\n<vendor_guidance>\nThe vendor's guidance for this reply (follow it): ${guidance}\n</vendor_guidance>\n` : ""}
 Decide how to reply to the latest couple message.`,
+  }).catch(async (e: unknown) => {
+    await opts.onCall?.({ model: chatModel, error: e });
+    throw e;
   });
-  return object;
+  await opts.onCall?.({
+    model: chatModel,
+    usage: result.usage,
+    providerMetadata: result.providerMetadata,
+    response: result.response,
+  });
+  return result.object;
 }

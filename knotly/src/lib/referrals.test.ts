@@ -9,7 +9,7 @@ const row = (o: Partial<ReferralRow>): ReferralRow => ({
 });
 
 describe("ReferralCode", () => {
-  it("uppercases and trims", () => expect(ReferralCode.parse(" golden7 ")).toBe("GOLDEN7"));
+  it("uppercases and trims", () => expect(ReferralCode.parse(" green7x ")).toBe("GREEN7X"));
   it("rejects confusable letters and junk", () => {
     expect(ReferralCode.safeParse("GOLD0").success).toBe(false);
     expect(ReferralCode.safeParse("AB").success).toBe(false);
@@ -47,11 +47,11 @@ describe("applyReferralCode", () => {
   });
   it("passes the database's message through", async () => {
     const { sb } = mockSb({}, { data: "You already have a referral." });
-    expect(await applyReferralCode(sb, "golden7")).toEqual({ ok: false, error: "You already have a referral." });
+    expect(await applyReferralCode(sb, "green7x")).toEqual({ ok: false, error: "You already have a referral." });
   });
   it("succeeds on ok", async () => {
     const { sb } = mockSb({}, { data: "ok" });
-    expect((await applyReferralCode(sb, "GOLDEN7")).ok).toBe(true);
+    expect((await applyReferralCode(sb, "GREEN7X")).ok).toBe(true);
   });
 });
 

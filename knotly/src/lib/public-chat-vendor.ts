@@ -15,7 +15,8 @@ export type ChatVendor = {
 
 type Settings = { agent_display_name: string | null; public_chat_enabled: boolean | null; agent_custom_instructions: string | null };
 
-export async function loadChatVendor(vendorId: string): Promise<ChatVendor | null> {
+/** `widget`: the vendor's own website (Website Assistant), which doesn't depend on the page-chat switch. */
+export async function loadChatVendor(vendorId: string, opts: { widget?: boolean } = {}): Promise<ChatVendor | null> {
   if (!z.uuid().safeParse(vendorId).success) return null;
   const { data } = await supabaseAdmin
     .from("vendors")
@@ -27,7 +28,7 @@ export async function loadChatVendor(vendorId: string): Promise<ChatVendor | nul
   if (!data || !isPublicVendor(data)) return null;
   const one = <T,>(x: T | T[] | null | undefined) => (Array.isArray(x) ? x[0] : x) ?? null;
   const s = one(data.vendor_agent_settings as Settings | Settings[] | null);
-  if (s?.public_chat_enabled === false) return null;
+  if (s?.public_chat_enabled === false && !opts.widget) return null;
   return {
     id: data.id,
     businessName: data.business_name,

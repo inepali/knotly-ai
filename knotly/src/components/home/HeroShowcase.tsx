@@ -3,8 +3,17 @@
 // when the tab is hidden, and never autoplays for people who prefer reduced motion. Swipe, arrow
 // keys, the dots and the prev/next buttons all work. Vendor and couple names are made up.
 "use client";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import clsx from "clsx";
+
+// "Reduce motion" in the OS settings: read without a setState-in-effect (false on the server).
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const prefersReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
+function subscribeReducedMotion(onChange: () => void) {
+  const mq = window.matchMedia(REDUCED_MOTION);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
 
 type Slide = { key: string; tag: string; title: string; body: string; preview: ReactNode };
 
@@ -13,18 +22,10 @@ const AUTOPLAY_MS = 5000;
 export default function HeroShowcase() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [reduced, setReduced] = useState(false);
+  const reduced = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
   const touchX = useRef<number | null>(null);
   const n = SLIDES.length;
   const go = useCallback((to: number) => setI(((to % n) + n) % n), [n]);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const on = () => setReduced(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
 
   useEffect(() => {
     if (paused || reduced) return;

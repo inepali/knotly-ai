@@ -4,6 +4,9 @@ import { requireAdmin } from "@/lib/admin-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadPricing, type PricingRow } from "@/lib/actions/pricing";
 import PricingForm from "@/components/admin/PricingForm";
+import AiPricingForm from "@/components/admin/AiPricingForm";
+import VendorAiOverrideForm from "@/components/admin/VendorAiOverrideForm";
+import { loadAiPricing } from "@/lib/actions/ai-pricing";
 import { panelClasses } from "@/components/ui/fields";
 
 export const metadata = { title: "Pricing · Knotly admin" };
@@ -12,7 +15,16 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
   await requireAdmin();
   const sp = await props.searchParams;
   const add = typeof sp.add === "string" ? sp.add : "";
-  const { rows, metros, metrosWithoutOverride } = await loadPricing(supabaseAdmin);
+  const [{ rows, metros, metrosWithoutOverride }, ai, { data: vendorRows }] = await Promise.all([
+    loadPricing(supabaseAdmin),
+    loadAiPricing(supabaseAdmin),
+    supabaseAdmin.from("vendors").select("id, business_name").order("business_name").limit(1000),
+  ]);
+  const vendors = ((vendorRows ?? []) as { id: string; business_name: string | null }[]).map((v) => ({
+    id: v.id,
+    name: v.business_name || "(no business name)",
+  }));
+  const dateOnly = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "");
   const def = rows.find((r) => r.metro_slug === null);
   const overrides = rows.filter((r) => r.metro_slug !== null);
   const metroName = (slug: string) => {
@@ -72,6 +84,81 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
           </button>
         </form>
       )}
+
+      <h2 className="mt-10 text-xl font-semibold tracking-tight">AI assistant allowance</h2>
+      <p className="mt-1 text-sm text-gray-600">
+        Replies included each month, then charged to the vendor&apos;s balance. Applies to the next AI reply. Charging only
+        happens when <code>AI_BILLING_ENABLED=true</code>; otherwise extra replies are counted and shown as free.
+      </p>
+      {ai.rows.map((r) => (
+        <section key={r.metro_slug ?? "default"} className={`${panelClasses} mt-6 p-6`} aria-label={`AI settings ${r.metro_slug ?? "default"}`}>
+          <h3 className="mb-4 font-semibold">{r.metro_slug ? metroName(r.metro_slug) : "Default"}</h3>
+          <AiPricingForm row={r} metroSlug={r.metro_slug} />
+        </section>
+      ))}
+
+      <section className={`${panelClasses} mt-6 p-6`} aria-label="AI use this month">
+        <h3 className="mb-3 font-semibold">This month&apos;s AI use</h3>
+        {ai.usage.length === 0 ? (
+          <p className="text-sm text-gray-600">No vendor AI replies yet this month.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-gray-500">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">Vendor</th>
+                  <th className="py-1 pr-3 font-medium">Assistant replies</th>
+                  <th className="py-1 pr-3 font-medium">Page-chat replies</th>
+                  <th className="py-1 pr-3 font-medium">Extra</th>
+                  <th className="py-1 pr-3 font-medium">Model cost</th>
+                  <th className="py-1 font-medium">Charged</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {ai.usage.map((u) => (
+                  <tr key={u.vendor_id}>
+                    <td className="py-1.5 pr-3">
+                      {u.business_name}
+                      {u.has_override && <span className="ml-1 text-xs text-amber-700">(override)</span>}
+                    </td>
+                    <td className="py-1.5 pr-3">{u.agent_replies}</td>
+                    <td className="py-1.5 pr-3">{u.chat_replies}</td>
+                    <td className="py-1.5 pr-3">{u.overage_replies}</td>
+                    <td className="py-1.5 pr-3">${(u.cost_cents / 100).toFixed(2)}</td>
+                    <td className="py-1.5">${(u.charged_cents / 100).toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className={`${panelClasses} mt-6 space-y-6 p-6`} aria-label="Per-vendor AI allowance">
+        <div>
+          <h3 className="font-semibold">Per-vendor allowance</h3>
+          <p className="mt-1 text-xs text-gray-500">Give one vendor more (or fewer) included replies. Empty = the normal setting.</p>
+        </div>
+        {ai.overrides.map((o) => (
+          <div key={o.vendor_id} className="border-t border-gray-100 pt-4">
+            <VendorAiOverrideForm
+              vendors={[{ id: o.vendor_id, name: o.vendors?.business_name ?? o.vendor_id }]}
+              initial={{
+                vendorId: o.vendor_id,
+                agent: o.included_agent_replies,
+                chat: o.included_chat_replies,
+                note: o.note,
+                expires: dateOnly(o.expires_at),
+              }}
+            />
+          </div>
+        ))}
+        <div className="border-t border-gray-100 pt-4">
+          <p className="mb-2 text-sm font-medium">Add an override</p>
+          <VendorAiOverrideForm vendors={vendors.filter((v) => !ai.overrides.some((o) => o.vendor_id === v.id))} />
+        </div>
+      </section>
+
     </div>
   );
 }

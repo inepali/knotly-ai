@@ -9,12 +9,22 @@ describe("setAutonomy", () => {
   });
 
   it("saves and reports database errors", async () => {
-    expect(await setAutonomy(mockSb({ vendor_agent_settings: {} }).sb, "v1", { level: 2 })).toEqual({
+    const approved = { vendor_agent_stats: { data: { approved_as_is: 8, changed_by_human: 2 } } };
+    expect(await setAutonomy(mockSb({ ...approved, vendor_agent_settings: {} }).sb, "v1", { level: 2 })).toEqual({
       ok: true,
       data: { level: 2 },
     });
-    const bad = mockSb({ vendor_agent_settings: { error: { message: "denied" } } });
+    const bad = mockSb({ ...approved, vendor_agent_settings: { error: { message: "denied" } } });
     expect(await setAutonomy(bad.sb, "v1", { level: 2 })).toEqual({ ok: false, error: "denied" });
+  });
+
+  it("needs 10 approved drafts before sending on its own; Shadow is always allowed", async () => {
+    const few = mockSb({ vendor_agent_stats: { data: { approved_as_is: 4, changed_by_human: 1 } }, vendor_agent_settings: {} });
+    expect(await setAutonomy(few.sb, "v1", { level: 1 })).toEqual({
+      ok: false,
+      error: "Approve 5 more drafts in Leads to let your assistant send on its own.",
+    });
+    expect((await setAutonomy(few.sb, "v1", { level: 0 })).ok).toBe(true);
   });
 });
 

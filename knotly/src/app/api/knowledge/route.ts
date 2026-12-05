@@ -1,13 +1,14 @@
 // src/app/api/knowledge/route.ts — the vendor's knowledge base: list and add sources.
 // Reading a source (fetching a page, extracting a PDF) happens after the response.
 import type { NextRequest } from "next/server";
-import { after } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fail } from "@/lib/auth";
 import { uploadTicket } from "@/lib/storage";
-import { ingestKnowledge, kindOfUrl, parsePublicUrl } from "@/lib/knowledge";
+import { kindOfUrl, parsePublicUrl } from "@/lib/knowledge";
+import { triggerKnowledgeIngest } from "@/lib/agent-trigger";
+import { questionKey } from "@/lib/question-key";
 import { PDF_UPLOADS_ENABLED } from "@/lib/flags";
 
 export const maxDuration = 60;
@@ -18,6 +19,8 @@ const Add = z.discriminatedUnion("type", [
     type: z.literal("faq"),
     question: z.string().trim().min(3, "Write the question.").max(500),
     answer: z.string().trim().min(1, "Write the answer.").max(4000),
+    // "Add answer" on a question the agent couldn't answer: those get marked answered.
+    questionIds: z.array(z.uuid()).max(50).optional(),
   }),
   z.object({
     type: z.literal("pdf"),
@@ -94,6 +97,20 @@ export async function POST(req: NextRequest) {
     return Response.json({ ok: true, id: src.id, upload: ticket });
   }
 
-  after(() => ingestKnowledge(src.id));
+  if (add.type === "faq") {
+    // Answered: the questions picked, and any open ones asking the same thing.
+    const { error: qError } = await supabaseAdmin
+      .from("vendor_unanswered_questions")
+      .update({ resolved_at: new Date().toISOString(), resolution: "answered", faq_id: src.id })
+      .eq("vendor_id", v.userId)
+      .is("resolved_at", null)
+      .or(
+        [`question_key.eq.${JSON.stringify(questionKey(add.question))}`, add.questionIds?.length ? `id.in.(${add.questionIds.join(",")})` : null]
+          .filter(Boolean)
+          .join(",")
+      );
+    if (qError) console.error("[knowledge] resolve questions", qError.message);
+  }
+  triggerKnowledgeIngest(src.id);
   return Response.json({ ok: true, id: src.id });
 }
