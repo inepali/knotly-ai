@@ -1,5 +1,6 @@
 // src/components/website/WeddingSite.tsx — the public wedding website (server-rendered).
 // Also used for the editor's preview link; everything shown comes from PublicSite only.
+import Link from "next/link";
 import type { PublicSite } from "@/lib/public-site";
 import type { PublicRegistry } from "@/lib/registry-data";
 import RegistrySection from "@/components/registry/RegistrySection";
@@ -68,7 +69,7 @@ export default function WeddingSite({ site, registry = null }: { site: PublicSit
         <SectionView key={s.type} s={s} site={site} date={date} cover={cover} registry={registry} />
       ))}
       <footer className="px-6 py-10 text-center text-xs opacity-60">
-        Made with <a href="/" className="underline">Knotly</a>
+        Made with <Link href="/" className="underline">Knotly</Link>
       </footer>
     </main>
   );

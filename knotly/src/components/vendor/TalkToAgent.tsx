@@ -136,17 +136,11 @@ function ChatBody(p: Props & { loaded: Loaded }) {
   );
   const end = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
-  // Turnstile: needed once per anonymous chat. A failed check shows a fresh widget.
+  // Turnstile: needed once per anonymous chat. A failed check shows a fresh widget (new key).
   const [checked, setChecked] = useState(!p.loaded.needsCheck);
   const [token, setToken] = useState<string | null>(null);
-  const [widgetKey, setWidgetKey] = useState(0);
   const robotError = !!error && /not a robot/.test(error.message);
-  useEffect(() => {
-    if (!robotError) return;
-    setChecked(false);
-    setToken(null);
-    setWidgetKey((k) => k + 1);
-  }, [robotError]);
+  const needsCheck = !checked || robotError;
 
   const visitorTexts = messages.filter((m) => m.role === "user").map(textOf);
   const modelOffered = messages.some((m) => m.role === "assistant" && m.parts.some((x) => x.type === "tool-offerContactCard"));
@@ -162,10 +156,10 @@ function ChatBody(p: Props & { loaded: Loaded }) {
 
   function send(text: string) {
     const t = text.trim();
-    if (!t || busy || (!checked && !token)) return;
+    if (!t || busy || (needsCheck && !token)) return;
     if (t === "Get a quote") setCardOpen(true);
-    sendMessage({ text: t }, checked ? undefined : { body: { turnstileToken: token } });
-    if (!checked) {
+    sendMessage({ text: t }, needsCheck ? { body: { turnstileToken: token } } : undefined);
+    if (needsCheck) {
       setChecked(true); // a token works once; the server remembers this chat passed
       setToken(null);
     }
@@ -269,9 +263,9 @@ function ChatBody(p: Props & { loaded: Loaded }) {
         <div ref={end} />
       </div>
 
-      {!cardOnly && !checked && (
+      {!cardOnly && needsCheck && (
         <div className="border-t border-gray-100 px-3 pt-3">
-          <Turnstile key={widgetKey} onToken={setToken} />
+          <Turnstile key={robotError ? "retry" : "first"} onToken={setToken} />
         </div>
       )}
 
@@ -292,7 +286,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
             maxLength={HELP_MAX_INPUT_CHARS}
           />
           <button
-            disabled={busy || !input.trim() || (!checked && !token)}
+            disabled={busy || !input.trim() || (needsCheck && !token)}
             className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-40"
           >
             Send

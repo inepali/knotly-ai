@@ -35,7 +35,9 @@ function loadScript() {
 export default function Turnstile({ onToken }: { onToken: (token: string | null) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const cb = useRef(onToken);
-  cb.current = onToken;
+  useEffect(() => {
+    cb.current = onToken; // latest callback, without re-rendering the widget
+  });
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   useEffect(() => {
