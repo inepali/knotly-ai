@@ -198,7 +198,7 @@ export async function openBillingAction() {
 export async function saveWidgetAction(i: SaveWidgetInput) {
   const me = await vendorOrError();
   if (me.error !== undefined) return { ok: false as const, error: me.error };
-  const r = await saveWidget(supabaseAdmin(), me.userId, i);
+  const r = await saveWidget(supabaseAdmin, me.userId, i);
   if (r.ok) revalidatePath("/vendor/dashboard/agent");
   return r;
 }
@@ -206,7 +206,7 @@ export async function saveWidgetAction(i: SaveWidgetInput) {
 export async function rotateWidgetKeyAction() {
   const me = await vendorOrError();
   if (me.error !== undefined) return { ok: false as const, error: me.error };
-  const r = await rotateWidgetKey(supabaseAdmin(), me.userId);
+  const r = await rotateWidgetKey(supabaseAdmin, me.userId);
   if (r.ok) revalidatePath("/vendor/dashboard/agent");
   return r;
 }
