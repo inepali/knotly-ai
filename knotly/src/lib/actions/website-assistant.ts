@@ -14,6 +14,8 @@ export type AddonDeps = {
 };
 
 export async function startWebsiteAssistant(sb: Sb, userId: string, deps: AddonDeps) {
+  const { data: free } = await sb.rpc("website_assistant_free");
+  if (free === true) return fail("The Website Assistant is free right now. No checkout needed.");
   const [{ data: pricing }, { data: subs }, { data: vendor }, { data: profile }] = await Promise.all([
     sb.rpc("vendor_pricing", { p_vendor: userId }),
     sb.from("vendor_subscriptions").select("status").eq("vendor_id", userId).eq("product", "website_assistant"),

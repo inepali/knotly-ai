@@ -6,7 +6,8 @@ import { loadPricing, type PricingRow } from "@/lib/actions/pricing";
 import PricingForm from "@/components/admin/PricingForm";
 import AiPricingForm from "@/components/admin/AiPricingForm";
 import VendorAiOverrideForm from "@/components/admin/VendorAiOverrideForm";
-import { loadAiPricing } from "@/lib/actions/ai-pricing";
+import { loadAiPricing, loadWebsiteAssistantPricing } from "@/lib/actions/ai-pricing";
+import WebsiteAssistantPricingForm from "@/components/admin/WebsiteAssistantPricingForm";
 import { panelClasses } from "@/components/ui/fields";
 
 export const metadata = { title: "Pricing · Knotly admin" };
@@ -15,10 +16,11 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
   await requireAdmin();
   const sp = await props.searchParams;
   const add = typeof sp.add === "string" ? sp.add : "";
-  const [{ rows, metros, metrosWithoutOverride }, ai, { data: vendorRows }] = await Promise.all([
+  const [{ rows, metros, metrosWithoutOverride }, ai, { data: vendorRows }, website] = await Promise.all([
     loadPricing(supabaseAdmin),
     loadAiPricing(supabaseAdmin),
     supabaseAdmin.from("vendors").select("id, business_name").order("business_name").limit(1000),
+    loadWebsiteAssistantPricing(supabaseAdmin),
   ]);
   const vendors = ((vendorRows ?? []) as { id: string; business_name: string | null }[]).map((v) => ({
     id: v.id,
@@ -83,6 +85,14 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
             Add
           </button>
         </form>
+      )}
+
+      <h2 className="mt-10 text-xl font-semibold tracking-tight">Website Assistant</h2>
+      <p className="mt-1 text-sm text-gray-600">The vendor&apos;s assistant on their own website. One setting for all vendors.</p>
+      {website && (
+        <section className={`${panelClasses} mt-6 p-6`} aria-label="Website Assistant settings">
+          <WebsiteAssistantPricingForm row={website} />
+        </section>
       )}
 
       <h2 className="mt-10 text-xl font-semibold tracking-tight">AI assistant allowance</h2>
