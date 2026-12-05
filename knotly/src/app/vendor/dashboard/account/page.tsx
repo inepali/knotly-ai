@@ -238,6 +238,7 @@ function AiUsageSection({ a }: { a: AiAllowance }) {
       <h2 className="font-semibold">AI assistant this month</h2>
       <Meter label="Assistant replies to couples" m={v.agent} />
       <Meter label="Public page chat replies" m={v.chat} />
+      {v.widget && <Meter label="Replies on your website (Website Assistant)" m={v.widget} />}
       <p className="text-sm text-gray-600">
         {v.extra}
         {v.chargedCents > 0 && <> This month: <span className="font-medium text-gray-900">{usd(v.chargedCents)}</span>.</>}

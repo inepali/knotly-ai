@@ -9,6 +9,7 @@ import { supabaseAdmin } from "./supabase/admin";
 export type AiFeature =
   | "vendor_agent"
   | "public_chat"
+  | "widget"
   | "help"
   | "vendor_help"
   | "kb_ingest"
@@ -27,13 +28,13 @@ export type AiUsageContext = {
 /** AI_BILLING_ENABLED=true charges replies past the allowance to the wallet; otherwise they're only counted. */
 export const aiBillingEnabled = () => process.env.AI_BILLING_ENABLED === "true";
 
-const BILLABLE: AiFeature[] = ["vendor_agent", "public_chat"];
+const BILLABLE: AiFeature[] = ["vendor_agent", "public_chat", "widget"];
 
 /**
  * May the assistant answer one more reply for this vendor (included replies left, launch period,
  * or a balance)? Always true when billing is off; true on a database error (never block on a glitch).
  */
-export async function canSpendAi(vendorId: string, feature: "vendor_agent" | "public_chat") {
+export async function canSpendAi(vendorId: string, feature: "vendor_agent" | "public_chat" | "widget") {
   const { data, error } = await supabaseAdmin.rpc("ai_can_spend", {
     p_vendor: vendorId,
     p_feature: feature,

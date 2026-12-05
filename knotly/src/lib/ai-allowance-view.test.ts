@@ -4,6 +4,7 @@ import { aiUsageView, priceLabel, type AiAllowance } from "./ai-allowance-view";
 const base: AiAllowance = {
   included_agent: 150,
   included_chat: 500,
+  included_widget: 0,
   agent_price_millicents: 2000,
   chat_price_millicents: 200,
   cost_floor_pct: 120,
@@ -11,6 +12,7 @@ const base: AiAllowance = {
   free_cap_agent: 600,
   agent_used: 0,
   chat_used: 0,
+  widget_used: 0,
   charged_cents: 0,
   waived_replies: 0,
 };
@@ -36,6 +38,11 @@ describe("aiUsageView", () => {
     const v = aiUsageView({ ...base, free_until: "2027-01-01T05:00:00Z" }, new Date("2026-12-20T12:00:00Z"));
     expect(v.freeNow).toBe(true);
     expect(v.extra).toMatch(/free until Jan 1/);
+  });
+
+  it("shows website replies only with the add-on (or past use)", () => {
+    expect(aiUsageView(base).widget).toBeNull();
+    expect(aiUsageView({ ...base, included_widget: 1000, widget_used: 12 }).widget).toMatchObject({ used: 12, included: 1000 });
   });
 
   it("handles zero included replies", () => {

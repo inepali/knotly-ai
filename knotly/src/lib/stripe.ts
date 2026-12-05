@@ -134,3 +134,70 @@ export async function fetchReceiptUrl(paymentIntent: string): Promise<string | n
   const url = typeof charge === "object" && charge ? charge.receipt_url : undefined;
   return res.ok && url?.startsWith("https://") ? url : null;
 }
+
+// Website Assistant add-on (vendor-website-widget-spec.md): a monthly subscription with a trial.
+// The webhook keeps vendor_subscriptions in step (customer.subscription.*, metadata.type).
+export const WEBSITE_ASSISTANT = "website_assistant";
+
+export type WebsiteAssistantParams = {
+  vendorId: string;
+  priceCents: number;
+  trialDays: number; // 0 = no trial (the vendor already had one)
+  customerId?: string | null;
+  email?: string | null;
+  successUrl: string;
+  cancelUrl: string;
+};
+
+export function websiteAssistantSessionBody(p: WebsiteAssistantParams) {
+  const metadata = { type: WEBSITE_ASSISTANT, vendor_id: p.vendorId };
+  return toForm({
+    mode: "subscription",
+    success_url: p.successUrl,
+    cancel_url: p.cancelUrl,
+    client_reference_id: p.vendorId,
+    customer: p.customerId ?? undefined,
+    customer_email: p.customerId ? undefined : (p.email ?? undefined),
+    billing_address_collection: "required",
+    automatic_tax: { enabled: true },
+    payment_method_collection: "always", // card up front, even during the trial
+    metadata,
+    subscription_data: {
+      metadata,
+      trial_period_days: p.trialDays > 0 ? p.trialDays : undefined,
+    },
+    line_items: {
+      0: {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          unit_amount: p.priceCents,
+          tax_behavior: "exclusive",
+          recurring: { interval: "month" },
+          product_data: { name: "Knotly Website Assistant", tax_code: TAX_CODE },
+        },
+      },
+    },
+  });
+}
+
+export async function createWebsiteAssistantSession(p: WebsiteAssistantParams): Promise<SessionResult> {
+  return postCheckoutSession(websiteAssistantSessionBody(p));
+}
+
+/** Stripe Customer Portal: card, invoices, cancel. */
+export async function createBillingPortalSession(customerId: string, returnUrl: string): Promise<SessionResult> {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) return { ok: false, error: "Payments aren't set up yet." };
+  const res = await fetch(`${API}/billing_portal/sessions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: toForm({ customer: customerId, return_url: returnUrl }),
+  });
+  const json = (await res.json().catch(() => ({}))) as { url?: string; error?: { message?: string } };
+  if (!res.ok || !json.url) {
+    console.error("stripe portal failed", res.status, json.error?.message);
+    return { ok: false, error: "We couldn't open billing right now. Please try again." };
+  }
+  return { ok: true, url: json.url };
+}
