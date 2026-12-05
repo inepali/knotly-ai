@@ -102,4 +102,47 @@ describe("handleStripeEvent", () => {
     });
     expect(calls.some((c) => c.table === "rpc:revoke_addons_for_payment")).toBe(false);
   });
+
+  describe("website assistant subscription", () => {
+    const sub = (type: string, extra: Record<string, unknown> = {}) => ({
+      id: "evt_s",
+      type,
+      data: {
+        object: {
+          id: "sub_1",
+          customer: "cus_1",
+          status: "trialing",
+          trial_end: 1_800_000_000,
+          cancel_at_period_end: false,
+          items: { data: [{ current_period_end: 1_800_000_000 }] },
+          metadata: { type: "website_assistant", vendor_id: "v1" },
+          ...extra,
+        },
+      },
+    });
+
+    it("records a new trial", async () => {
+      const { sb, calls } = mockSb({ stripe_events: {}, vendor_subscriptions: {}, vendors: {} });
+      expect(await handleStripeEvent(sb, sub("customer.subscription.created"))).toBe("granted");
+      const up = calls.find((c) => c.table === "vendor_subscriptions" && c.method === "upsert");
+      expect(up?.args[0]).toMatchObject({
+        vendor_id: "v1",
+        stripe_subscription_id: "sub_1",
+        stripe_customer_id: "cus_1",
+        status: "trialing",
+        current_period_end: new Date(1_800_000_000_000).toISOString(),
+      });
+    });
+
+    it("marks a deleted subscription canceled", async () => {
+      const { sb, calls } = mockSb({ stripe_events: {}, vendor_subscriptions: {}, vendors: {} });
+      expect(await handleStripeEvent(sb, sub("customer.subscription.deleted", { status: "active" }))).toBe("revoked");
+      expect(calls.find((c) => c.method === "upsert")?.args[0]).toMatchObject({ status: "canceled" });
+    });
+
+    it("ignores other subscriptions", async () => {
+      const { sb } = mockSb({ stripe_events: {} });
+      expect(await handleStripeEvent(sb, sub("customer.subscription.updated", { metadata: {} }))).toBe("ignored");
+    });
+  });
 });

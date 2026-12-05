@@ -16,6 +16,7 @@ import { loadChatVendor } from "@/lib/public-chat-vendor";
 import { turnstileEnabled, verifyTurnstile } from "@/lib/turnstile";
 import { categoryLabel } from "@/lib/categories";
 import { chatViewerId, createChatSession, findChatSession, hashIp } from "@/lib/public-chat-session";
+import { touchWidget, widgetAccess } from "@/lib/widget-access";
 import {
   PUBLIC_CHAT_IP_LIMIT,
   PUBLIC_CHAT_MAX_STEPS,
@@ -30,18 +31,23 @@ const text = (message: string, status: number) => new Response(message, { status
 
 export async function GET(req: Request, { params }: Ctx) {
   const { vendorId } = await params;
-  const vendor = await loadChatVendor(vendorId);
+  // Website Assistant (the vendor's own site) or the Knotly public page.
+  const widget = await widgetAccess(req, vendorId);
+  if (widget === "denied") return text("Chat isn't available.", 404);
+  const vendor = await loadChatVendor(vendorId, { widget: !!widget });
   if (!vendor) return text("Chat isn't available.", 404);
-  const userId = await chatViewerId();
+  const userId = widget ? null : await chatViewerId();
 
   const session =
-    (await findChatSession(vendorId, userId)) ??
+    (await findChatSession(vendorId, userId, widget ? widget.sessionHeader : undefined)) ??
     (await createChatSession(vendorId, {
       userId,
       forwardedFor: req.headers.get("x-forwarded-for"),
       userAgent: req.headers.get("user-agent"),
+      widget: widget ? { originDomain: widget.originDomain } : undefined,
     }));
   if (!session) return text("Couldn't start the chat. Please try again.", 500);
+  if (widget) await touchWidget(widget.key, widget.originDomain);
 
   const [{ data: messages }, { data: lead }, needsCheck] = await Promise.all([
     supabaseAdmin.from("vendor_chat_messages").select("id, role, body").eq("session_id", session.id).order("id").limit(60),
@@ -54,6 +60,7 @@ export async function GET(req: Request, { params }: Ctx) {
     saved: !!session.coupleUserId,
     threadId: session.threadId,
     leadSent: !!lead,
+    sessionToken: session.widgetToken ?? null,
     messages: (messages ?? []).map((m) => ({
       id: `m${m.id}`,
       role: m.role === "visitor" ? "user" : "assistant",
@@ -73,7 +80,10 @@ async function needsHumanCheck(sessionId: string, userId: string | null) {
 
 export async function POST(req: Request, { params }: Ctx) {
   const { vendorId } = await params;
-  const vendor = await loadChatVendor(vendorId);
+  const widget = await widgetAccess(req, vendorId);
+  if (widget === "denied") return text("Chat isn't available.", 404);
+  const feature = widget ? ("widget" as const) : ("public_chat" as const);
+  const vendor = await loadChatVendor(vendorId, { widget: !!widget });
   if (!vendor) {
     console.warn("[public-chat] POST: vendor not public or chat off", vendorId);
     return text("Chat isn't available for this vendor right now.", 404);
@@ -87,8 +97,8 @@ export async function POST(req: Request, { params }: Ctx) {
     return text(prepared.error, 400);
   }
 
-  const userId = await chatViewerId();
-  const session = await findChatSession(vendorId, userId);
+  const userId = widget ? null : await chatViewerId();
+  const session = await findChatSession(vendorId, userId, widget ? widget.sessionHeader : undefined);
   if (!session) {
     console.warn("[public-chat] POST: no chat session (cookie missing or expired)", vendorId);
     return text("Your chat expired. Please close it and open it again.", 409);
@@ -106,7 +116,7 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!(await takeHelpQuota(`pc-v:${vendorId}`, PUBLIC_CHAT_VENDOR_LIMIT)))
     return Response.json({ cardOnly: true }, { status: 429 });
   // Vendor's AI allowance used and no balance for more: contact card, the lead is still captured.
-  if (!(await canSpendAi(vendorId, "public_chat"))) return Response.json({ cardOnly: true }, { status: 429 });
+  if (!(await canSpendAi(vendorId, feature))) return Response.json({ cardOnly: true }, { status: 429 });
   const ip = hashIp(req.headers.get("x-forwarded-for"));
   if (
     !(await takeHelpQuota(`pc-s:${session.id}`, PUBLIC_CHAT_SESSION_LIMIT)) ||
@@ -117,7 +127,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const question = prepared.messages.at(-1)!.parts[0].text ?? "";
   await supabaseAdmin.from("vendor_chat_messages").insert({ session_id: session.id, role: "visitor", body: question.slice(0, 4000) });
 
-  const usage = { feature: "public_chat" as const, vendorId, userId };
+  const usage = { feature, vendorId, userId };
   const result = streamText({
     model: helpModel,
     providerOptions: helpProviderOptions,

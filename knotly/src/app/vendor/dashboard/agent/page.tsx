@@ -4,6 +4,54 @@ import { getAgentStats, listRules } from "@/lib/actions/vendor-agent-settings";
 import AgentSettings, { type RuleRow } from "@/components/dashboard/AgentSettings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { vendorPath } from "@/lib/vendor-seo";
+import WebsiteAssistantCard, { type WebsiteAssistantProps } from "@/components/dashboard/WebsiteAssistantCard";
+import { embedSnippet } from "@/lib/widget";
+import { requestSiteUrl } from "@/lib/site";
+
+// Website Assistant add-on: price, trial (one per vendor), subscription and widget settings.
+async function websiteAssistant(
+  sb: Awaited<ReturnType<typeof requireVendor>>["sb"],
+  userId: string,
+  notice: string | undefined
+): Promise<WebsiteAssistantProps> {
+  const [{ data: pricing }, { data: subs }, { data: widget }] = await Promise.all([
+    sb.rpc("vendor_pricing", { p_vendor: userId }),
+    sb.from("vendor_subscriptions")
+      .select("status, trial_end, current_period_end, cancel_at_period_end")
+      .eq("vendor_id", userId).eq("product", "website_assistant").order("updated_at", { ascending: false }),
+    sb.from("vendor_widgets")
+      .select("key, allowed_domains, color, position, greeting, last_seen_at, last_seen_domain")
+      .eq("vendor_id", userId).maybeSingle(),
+  ]);
+  const price = (Array.isArray(pricing) ? pricing[0] : pricing) as
+    | { website_assistant_cents: number; website_assistant_trial_days: number; ai_included_widget_replies: number }
+    | null;
+  const rows = (subs ?? []) as { status: string; trial_end: string | null; current_period_end: string | null; cancel_at_period_end: boolean }[];
+  const current = rows.find((r) => ["active", "trialing", "past_due"].includes(r.status)) ?? rows[0] ?? null;
+  const cents = price?.website_assistant_cents ?? 1900;
+  return {
+    priceLabel: `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}/month`,
+    trialDays: rows.length ? 0 : (price?.website_assistant_trial_days ?? 14),
+    includedReplies: price?.ai_included_widget_replies ?? 1000,
+    subscription: current && {
+      status: current.status,
+      trialEnd: current.trial_end,
+      periodEnd: current.current_period_end,
+      cancelAtPeriodEnd: current.cancel_at_period_end,
+    },
+    widget: widget && {
+      key: widget.key,
+      domains: widget.allowed_domains ?? [],
+      color: widget.color,
+      position: widget.position,
+      greeting: widget.greeting,
+      lastSeenAt: widget.last_seen_at,
+      lastSeenDomain: widget.last_seen_domain,
+    },
+    snippet: widget ? embedSnippet(await requestSiteUrl(), widget.key) : null,
+    notice: notice === "started" || notice === "canceled" ? notice : null,
+  };
+}
 
 // Chats and leads from the public page since the 1st of this month.
 async function chatStats(sb: Awaited<ReturnType<typeof requireVendor>>["sb"], userId: string) {
@@ -20,9 +68,15 @@ async function chatStats(sb: Awaited<ReturnType<typeof requireVendor>>["sb"], us
   return { chats: chats ?? 0, leadsThisMonth, vendor };
 }
 
-export default async function AgentPage() {
+export default async function AgentPage({ searchParams }: PageProps<"/vendor/dashboard/agent">) {
   const { sb, userId } = await requireVendor();
-  const [rules, stats, chat] = await Promise.all([listRules(sb, userId), getAgentStats(sb, userId), chatStats(sb, userId)]);
+  const { website } = await searchParams;
+  const [rules, stats, chat, site] = await Promise.all([
+    listRules(sb, userId),
+    getAgentStats(sb, userId),
+    chatStats(sb, userId),
+    websiteAssistant(sb, userId, typeof website === "string" ? website : undefined),
+  ]);
   const r = rules.ok ? rules.data : { rules: [], settings: null };
   const s = stats.ok ? stats.data : null;
 
@@ -57,6 +111,7 @@ export default async function AgentPage() {
           }
         }
       />
+      <WebsiteAssistantCard {...site} />
     </div>
   );
 }

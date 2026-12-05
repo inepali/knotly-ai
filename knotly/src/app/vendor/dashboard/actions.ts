@@ -9,7 +9,8 @@ import { vendorOrError } from "@/lib/vendor-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendOneEmail } from "@/lib/email";
 import { requestSiteUrl } from "@/lib/site";
-import { createWalletReloadSession } from "@/lib/stripe";
+import { createBillingPortalSession, createWalletReloadSession, createWebsiteAssistantSession } from "@/lib/stripe";
+import { openBilling, rotateWidgetKey, saveWidget, startWebsiteAssistant, type SaveWidgetInput } from "@/lib/actions/website-assistant";
 import { startWalletReload, type StartWalletReloadInput } from "@/lib/actions/wallet";
 import { reportSpamLead, type ReportSpamInput } from "@/lib/actions/spam";
 import {
@@ -177,6 +178,37 @@ export async function startWalletReloadAction(i: StartWalletReloadInput) {
   if (me.error !== undefined) return { ok: false as const, error: me.error };
   const r = await startWalletReload(me.sb, me.userId, i, { createSession: createWalletReloadSession, siteUrl: await requestSiteUrl() });
   return r.ok ? { ok: true as const, url: r.data.url } : { ok: false as const, error: r.error };
+}
+
+// Website Assistant add-on: Stripe Checkout (subscription with the trial), billing portal, widget settings.
+export async function startWebsiteAssistantAction() {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await startWebsiteAssistant(me.sb, me.userId, { createSession: createWebsiteAssistantSession, siteUrl: await requestSiteUrl() });
+  return r.ok ? { ok: true as const, url: r.data.url } : { ok: false as const, error: r.error };
+}
+
+export async function openBillingAction() {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await openBilling(me.sb, me.userId, { createPortal: createBillingPortalSession, siteUrl: await requestSiteUrl() });
+  return r.ok ? { ok: true as const, url: r.data.url } : { ok: false as const, error: r.error };
+}
+
+export async function saveWidgetAction(i: SaveWidgetInput) {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await saveWidget(supabaseAdmin(), me.userId, i);
+  if (r.ok) revalidatePath("/vendor/dashboard/agent");
+  return r;
+}
+
+export async function rotateWidgetKeyAction() {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await rotateWidgetKey(supabaseAdmin(), me.userId);
+  if (r.ok) revalidatePath("/vendor/dashboard/agent");
+  return r;
 }
 
 // Report a charged lead as spam (within 14 days). An admin reviews it; approval returns the fee.

@@ -52,6 +52,22 @@ export async function handleStripeEvent(db: SupabaseClient, event: StripeEvent):
     return error ? "error" : "granted";
   }
 
+  // Website Assistant subscription: keep vendor_subscriptions in step with Stripe.
+  if (
+    event.type === "customer.subscription.created" ||
+    event.type === "customer.subscription.updated" ||
+    event.type === "customer.subscription.deleted"
+  ) {
+    const meta = (o.metadata ?? {}) as Record<string, string>;
+    if (meta.type !== "website_assistant" || !meta.vendor_id || typeof o.id !== "string") return "ignored";
+    const row = subscriptionRow(o, meta.vendor_id, event.type === "customer.subscription.deleted");
+    const { error } = await db.from("vendor_subscriptions").upsert(row, { onConflict: "stripe_subscription_id" });
+    if (error) return "error";
+    // The vendor's Stripe customer, reused for later checkouts and the billing portal.
+    await db.from("vendors").update({ stripe_customer_id: row.stripe_customer_id }).eq("id", meta.vendor_id).is("stripe_customer_id", null);
+    return row.status === "canceled" ? "revoked" : "granted";
+  }
+
   if (event.type === "charge.refunded") {
     const intent = o.payment_intent as string | undefined;
     if (!intent) return "ignored";
@@ -70,4 +86,24 @@ export async function handleStripeEvent(db: SupabaseClient, event: StripeEvent):
   }
 
   return "ignored";
+}
+
+const isoFromUnix = (v: unknown) => (typeof v === "number" ? new Date(v * 1000).toISOString() : null);
+
+/** A Stripe subscription object → our row. current_period_end moved onto items in newer API versions. */
+export function subscriptionRow(o: Record<string, unknown>, vendorId: string, deleted: boolean) {
+  const items = (o.items as { data?: { current_period_end?: number }[] } | undefined)?.data ?? [];
+  const periodEnd = (o.current_period_end as number | undefined) ?? items[0]?.current_period_end;
+  const customer = typeof o.customer === "string" ? o.customer : ((o.customer as { id?: string } | null)?.id ?? "");
+  return {
+    vendor_id: vendorId,
+    product: "website_assistant",
+    stripe_subscription_id: o.id as string,
+    stripe_customer_id: customer,
+    status: deleted ? "canceled" : String(o.status ?? "incomplete"),
+    current_period_end: isoFromUnix(periodEnd),
+    trial_end: isoFromUnix(o.trial_end),
+    cancel_at_period_end: o.cancel_at_period_end === true,
+    updated_at: new Date().toISOString(),
+  };
 }

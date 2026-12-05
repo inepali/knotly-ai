@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { checkoutSessionBody, walletReloadSessionBody, NO_REFUND_NOTICE } from "./stripe";
+import { checkoutSessionBody, walletReloadSessionBody, websiteAssistantSessionBody, NO_REFUND_NOTICE } from "./stripe";
 
 describe("checkoutSessionBody", () => {
   it("builds Stripe's nested form fields from the cart", () => {
@@ -36,3 +36,24 @@ describe("walletReloadSessionBody", () => {
     expect(f.get("custom_text[submit][message]")).toBe(NO_REFUND_NOTICE);
   });
 });
+
+describe("websiteAssistantSessionBody", () => {
+  const base = { vendorId: "v1", priceCents: 1900, successUrl: "https://k/s", cancelUrl: "https://k/c" };
+  it("is a monthly subscription with the trial and tagged metadata", () => {
+    const f = websiteAssistantSessionBody({ ...base, trialDays: 14, email: "v@x.com" });
+    expect(f.get("mode")).toBe("subscription");
+    expect(f.get("line_items[0][price_data][unit_amount]")).toBe("1900");
+    expect(f.get("line_items[0][price_data][recurring][interval]")).toBe("month");
+    expect(f.get("subscription_data[trial_period_days]")).toBe("14");
+    expect(f.get("subscription_data[metadata][type]")).toBe("website_assistant");
+    expect(f.get("subscription_data[metadata][vendor_id]")).toBe("v1");
+    expect(f.get("customer_email")).toBe("v@x.com");
+  });
+  it("reuses the customer and skips a second trial", () => {
+    const f = websiteAssistantSessionBody({ ...base, trialDays: 0, customerId: "cus_1", email: "v@x.com" });
+    expect(f.get("customer")).toBe("cus_1");
+    expect(f.has("customer_email")).toBe(false);
+    expect(f.has("subscription_data[trial_period_days]")).toBe(false);
+  });
+});
+

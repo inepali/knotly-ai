@@ -22,30 +22,44 @@ function sameHash(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-export type ChatSession = { id: string; vendorId: string; coupleUserId: string | null; threadId: string | null };
+export type ChatSession = {
+  id: string;
+  vendorId: string;
+  coupleUserId: string | null;
+  threadId: string | null;
+  /** Website Assistant only: `{id}.{token}` for the iframe to keep (it can't rely on cookies). */
+  widgetToken?: string;
+};
 
 /**
  * The visitor's chat with this vendor, if the cookie proves it's theirs. A signed-in couple also
  * owns chats linked to their account. Null when there is none (or it expired).
  */
-export async function findChatSession(vendorId: string, userId: string | null): Promise<ChatSession | null> {
-  const parsed = parseChatCookie((await cookies()).get(chatCookieName(vendorId))?.value);
+export async function findChatSession(
+  vendorId: string,
+  userId: string | null,
+  /** Website Assistant: the session header replaces the cookie, and there's no account lookup. */
+  widgetSession?: string | null
+): Promise<ChatSession | null> {
+  const widget = widgetSession !== undefined;
+  const parsed = parseChatCookie(widget ? (widgetSession ?? undefined) : (await cookies()).get(chatCookieName(vendorId))?.value);
   if (parsed) {
     const { data } = await supabaseAdmin
       .from("vendor_chat_sessions")
-      .select("id, vendor_id, couple_user_id, thread_id, claim_token_hash, claim_expires_at")
+      .select("id, vendor_id, couple_user_id, thread_id, claim_token_hash, claim_expires_at, channel")
       .eq("id", parsed.sessionId)
       .eq("vendor_id", vendorId)
       .maybeSingle();
     const owned =
       data &&
+      (data.channel === "website") === widget &&
       ((data.couple_user_id && data.couple_user_id === userId) ||
         (data.claim_token_hash &&
           new Date(data.claim_expires_at) > new Date() &&
           sameHash(data.claim_token_hash, hashToken(parsed.token))));
     if (owned) return { id: data.id, vendorId, coupleUserId: data.couple_user_id, threadId: data.thread_id };
   }
-  if (userId) {
+  if (userId && !widget) {
     const { data } = await supabaseAdmin
       .from("vendor_chat_sessions")
       .select("id, couple_user_id, thread_id")
@@ -62,7 +76,13 @@ export async function findChatSession(vendorId: string, userId: string | null): 
 /** Start a chat and hand the visitor its cookie. Signed-in couples own it straight away. */
 export async function createChatSession(
   vendorId: string,
-  opts: { userId: string | null; forwardedFor: string | null; userAgent: string | null }
+  opts: {
+    userId: string | null;
+    forwardedFor: string | null;
+    userAgent: string | null;
+    /** Website Assistant: no cookie; the token goes back to the iframe instead. */
+    widget?: { originDomain: string | null };
+  }
 ): Promise<ChatSession | null> {
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + CLAIM_DAYS * 86_400_000);
@@ -75,6 +95,8 @@ export async function createChatSession(
       claim_expires_at: expires.toISOString(),
       ip_hash: hashIp(opts.forwardedFor),
       user_agent: opts.userAgent?.slice(0, 300) ?? null,
+      channel: opts.widget ? "website" : "page",
+      origin_domain: opts.widget?.originDomain ?? null,
     })
     .select("id")
     .single();
@@ -82,6 +104,7 @@ export async function createChatSession(
     console.error("[public-chat] session", error?.message);
     return null;
   }
+  if (opts.widget) return { id: data.id, vendorId, coupleUserId: null, threadId: null, widgetToken: `${data.id}.${token}` };
   (await cookies()).set(chatCookieName(vendorId), `${data.id}.${token}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
