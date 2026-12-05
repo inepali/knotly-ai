@@ -8,7 +8,9 @@
   window.__knotlyWidget = true;
   var key = script.getAttribute("data-knotly-key") || "";
   if (!/^vw_[A-Za-z0-9]{24}$/.test(key)) return;
-  var base = new URL(script.src).origin;
+  // knotly.net redirects to www.knotly.net, and browsers refuse a cross-site fetch that redirects
+  // (and the iframe's postMessage would come from www). Talk to the canonical host directly.
+  var base = new URL(script.src).origin.replace(/^https:\/\/knotly\.net$/, "https://www.knotly.net");
 
   fetch(base + "/api/widget/" + key)
     .then(function (r) { return r.ok ? r.json() : null; })
