@@ -6,7 +6,7 @@
 import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from "ai";
 import { z } from "zod";
 import { helpModel, helpProviderOptions } from "@/agent/models";
-import { recordAiUsage } from "@/lib/ai-usage";
+import { canSpendAi, recordAiUsage } from "@/lib/ai-usage";
 import { prepareHelpMessages } from "@/agent/help";
 import { publicChatPrompt } from "@/agent/public-chat";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -105,6 +105,8 @@ export async function POST(req: Request, { params }: Ctx) {
   // Busy vendor first: the browser shows the contact card instead of chatting.
   if (!(await takeHelpQuota(`pc-v:${vendorId}`, PUBLIC_CHAT_VENDOR_LIMIT)))
     return Response.json({ cardOnly: true }, { status: 429 });
+  // Vendor's AI allowance used and no balance for more: contact card, the lead is still captured.
+  if (!(await canSpendAi(vendorId, "public_chat"))) return Response.json({ cardOnly: true }, { status: 429 });
   const ip = hashIp(req.headers.get("x-forwarded-for"));
   if (
     !(await takeHelpQuota(`pc-s:${session.id}`, PUBLIC_CHAT_SESSION_LIMIT)) ||

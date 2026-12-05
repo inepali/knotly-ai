@@ -11,6 +11,12 @@ import { adminOrError } from "@/lib/admin-session";
 import { notify } from "@/lib/email";
 import { banSpamCouple, resolveSpamReport } from "@/lib/actions/spam";
 import { removeMetroPricing, savePricing, type PricingInput } from "@/lib/actions/pricing";
+import {
+  saveAiPricing,
+  saveVendorAiOverride,
+  type AiPricingInput,
+  type VendorAiOverrideInput,
+} from "@/lib/actions/ai-pricing";
 import { adminMarkCallDone, adminReviewIdentity, adminRevokeVerification, adminSetBookingUrl } from "@/lib/actions/verification";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -45,6 +51,25 @@ export async function savePricingAction(input: PricingInput): Promise<Result> {
   const me = await adminOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await savePricing(supabaseAdmin, me.userId, input);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath("/admin/pricing");
+  return { ok: true };
+}
+
+// AI allowance (vendor-ai-allowance-spec.md). Applies to the next AI reply.
+export async function saveAiPricingAction(input: AiPricingInput): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveAiPricing(supabaseAdmin, me.userId, input);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath("/admin/pricing");
+  return { ok: true };
+}
+
+export async function saveVendorAiOverrideAction(input: VendorAiOverrideInput): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveVendorAiOverride(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePath("/admin/pricing");
   return { ok: true };

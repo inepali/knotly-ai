@@ -9,6 +9,7 @@ import ReferralsSection from "@/components/vendor/ReferralsSection";
 import ReloadForm from "@/components/dashboard/ReloadForm";
 import ReportSpamButton from "@/components/dashboard/ReportSpamButton";
 import { usd } from "@/lib/actions/wallet";
+import { aiUsageView, type AiAllowance } from "@/lib/ai-allowance-view";
 import {
   ACTIVITY_FILTERS,
   ACTIVITY_PAGE_SIZE,
@@ -56,6 +57,8 @@ async function WalletSection({ sp }: { sp: Search }) {
     sb.rpc("wallet_activity", { p_kind: kind || null, p_limit: ACTIVITY_PAGE_SIZE, p_offset: (page - 1) * ACTIVITY_PAGE_SIZE }),
     sb.from("vendors").select("id").eq("id", userId).maybeSingle(),
   ]);
+  const { data: aiRows } = await sb.rpc("vendor_ai_allowance", { p_vendor: userId });
+  const ai = ((aiRows ?? []) as AiAllowance[])[0];
   // A failed load is not "no business yet": say so, and log why (usually wallet migrations not applied).
   if (summaryError || activityError) {
     console.error("[account] wallet load failed", (summaryError ?? activityError)?.message);
@@ -136,6 +139,8 @@ async function WalletSection({ sp }: { sp: Search }) {
           {s.sms_spent_this_month_cents > 0 && ` · ${usd(s.sms_spent_this_month_cents)} over the free texts`}
         </p>
       </section>
+
+      {ai && <AiUsageSection a={ai} />}
 
       <section className={`${panelClasses} mt-6 p-6`} aria-label="Activity">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -222,5 +227,35 @@ function Stat({ label, value, hint, strong }: { label: string; value: string; hi
       <p className={`mt-1 tabular-nums ${strong ? "text-2xl font-semibold text-gray-900" : "text-lg font-medium text-gray-800"}`}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-gray-500">{hint}</p>}
     </div>
+  );
+}
+
+// "AI assistant" — replies used this month against the included ones (vendor-ai-allowance-spec.md).
+function AiUsageSection({ a }: { a: AiAllowance }) {
+  const v = aiUsageView(a);
+  const Meter = ({ label, m }: { label: string; m: ReturnType<typeof aiUsageView>["agent"] }) => (
+    <div>
+      <div className="flex justify-between text-sm">
+        <span>{label}</span>
+        <span className="text-gray-600">
+          {Math.min(m.used, m.included)} of {m.included} included
+          {m.over > 0 && <span className="text-gray-900"> · {m.over} extra</span>}
+        </span>
+      </div>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-gray-100" aria-hidden>
+        <div className={`h-full rounded-full ${m.pct >= 100 ? "bg-amber-500" : "bg-cyan-500"}`} style={{ width: `${m.pct}%` }} />
+      </div>
+    </div>
+  );
+  return (
+    <section className={`${panelClasses} mt-6 space-y-4 p-6`} aria-label="AI assistant this month">
+      <h2 className="font-semibold">AI assistant this month</h2>
+      <Meter label="Assistant replies to couples" m={v.agent} />
+      <Meter label="Public page chat replies" m={v.chat} />
+      <p className="text-sm text-gray-600">
+        {v.extra}
+        {v.chargedCents > 0 && <> This month: <span className="font-medium text-gray-900">{usd(v.chargedCents)}</span>.</>}
+      </p>
+    </section>
   );
 }

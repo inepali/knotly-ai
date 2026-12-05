@@ -2,6 +2,7 @@
 // Each wraps one function from src/agent/vendor/responder.ts. A step that throws is retried
 // (3 times by default); its result is saved, so a finished step never runs twice.
 import {
+  aiAllowed,
   carryOut,
   escalationOpen,
   handOff,
@@ -34,9 +35,20 @@ export async function stepCarryOut(plan: Plan, triggerMessageId: string | null) 
   return carryOut(plan, triggerMessageId, { managedByWorkflow: true });
 }
 
-export async function stepHandOff(threadId: string, triggerMessageId: string | null, error: string) {
+export async function stepHandOff(
+  threadId: string,
+  triggerMessageId: string | null,
+  error: string,
+  kind: "agent_failed" | "ai_paused" = "agent_failed"
+) {
   "use step";
-  return handOff(threadId, triggerMessageId, error);
+  return handOff(threadId, triggerMessageId, error, kind);
+}
+
+/** Included replies left, launch period, or a balance for one more reply. */
+export async function stepAiAllowed(vendorId: string) {
+  "use step";
+  return aiAllowed(vendorId);
 }
 
 export async function stepEscalationOpen(escalationId: string) {

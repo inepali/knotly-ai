@@ -4,10 +4,10 @@
 // Every step takes and returns plain JSON, so the workflow can persist and retry it.
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { loadVendorCtx, type VendorCtx } from "./context";
-import { recordAiUsage } from "@/lib/ai-usage";
+import { canSpendAi, recordAiUsage } from "@/lib/ai-usage";
 import { decide, type Decision } from "./decide";
 import { priceQuote, type Priced } from "./pricing";
-import { gate } from "./gate";
+import { gate, REASONS } from "./gate";
 import { act, escalate } from "./act";
 import { verifyCitation } from "./instructions";
 import { notify } from "@/lib/email";
@@ -161,7 +161,17 @@ export async function carryOut(
  * The model couldn't be reached even after retries and the fallback model. The vendor gets it in
  * Leads ("reply yourself"), the couple gets the holding reply, never an error.
  */
-export async function handOff(threadId: string, triggerMessageId: string | null, error: string): Promise<Done> {
+/** Included replies left this month, or launch period, or a balance to pay for one more reply? */
+export async function aiAllowed(vendorId: string) {
+  return canSpendAi(vendorId, "vendor_agent");
+}
+
+export async function handOff(
+  threadId: string,
+  triggerMessageId: string | null,
+  error: string,
+  kind: "agent_failed" | "ai_paused" = "agent_failed"
+): Promise<Done> {
   if (await alreadyHandled(threadId, triggerMessageId)) return { outcome: "already_handled", escalationId: null };
   const { data: t } = await db.from("threads").select("vendor_id").eq("id", threadId).single();
   if (!t) return { outcome: "already_handled", escalationId: null };
@@ -176,9 +186,9 @@ export async function handOff(threadId: string, triggerMessageId: string | null,
     .insert({
       thread_id: threadId,
       vendor_id: t.vendor_id,
-      violations: ["agent_failed"],
-      reason: "Your assistant couldn't reply (AI service unavailable). Please reply yourself",
-      decision: { responseType: "escalate", message: "", confidence: 0, sources: [], quote: null, escalationReason: "agent_failed", unknownQuestion: null, citedInstruction: null },
+      violations: [kind],
+      reason: REASONS[kind],
+      decision: { responseType: "escalate", message: "", confidence: 0, sources: [], quote: null, escalationReason: kind, unknownQuestion: null, citedInstruction: null },
       due_at: new Date(Date.now() + 2 * 3_600_000).toISOString(),
       managed_by_workflow: true,
     })
@@ -189,14 +199,16 @@ export async function handOff(threadId: string, triggerMessageId: string | null,
   await notify(
     await emailOf(t.vendor_id),
     "A couple is waiting for your reply",
-    "Your assistant couldn't reply to a new message just now. Please reply yourself in Leads.",
+    kind === "ai_paused"
+      ? "Your assistant is paused: this month's included replies are used and your balance can't cover more. Reload on your Account page, or reply yourself in Leads."
+      : "Your assistant couldn't reply to a new message just now. Please reply yourself in Leads.",
     `${APP}/vendor/dashboard/leads`
   );
   await db.from("agent_audit_log").insert({
     thread_id: threadId,
     agent: "vendor_agent",
     outcome: "agent_failed",
-    decision: { error: error.slice(0, 500) },
+    decision: { error: error.slice(0, 500), kind },
     trigger_message_id: triggerMessageId,
   });
   console.error("[vendor-agent] handed off", threadId, error);
@@ -261,6 +273,10 @@ export async function nudgeVendor(escalationId: string, stage: "reminder" | "hol
 export async function runVendorAgent(threadId: string, guidance?: string, triggerMessageId: string | null = null) {
   const prep = await prepareRun(threadId);
   if (prep.status !== "ready") return;
+  if (!(await aiAllowed(prep.vendorId))) {
+    await handOff(threadId, triggerMessageId, "AI allowance used and no balance", "ai_paused");
+    return;
+  }
   const plan = await planReply(threadId, guidance);
   if (!plan) return;
   await carryOut(plan, triggerMessageId);

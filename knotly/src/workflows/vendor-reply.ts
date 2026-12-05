@@ -9,6 +9,7 @@
 //                + second reminder, keep waiting; "guide" re-plans with the vendor's guidance
 import { createHook, sleep } from "workflow";
 import {
+  stepAiAllowed,
   stepCarryOut,
   stepEscalationOpen,
   stepHandOff,
@@ -51,6 +52,12 @@ export async function vendorReply(input: VendorReplyInput) {
     }
     const again = await stepPrepare(threadId);
     if (again.status !== "ready") return { outcome: again.status };
+  }
+
+  // This month's included replies are used and the balance can't pay for more: the vendor replies.
+  if (!(await stepAiAllowed(prep.vendorId))) {
+    await stepHandOff(threadId, triggerMessageId, "AI allowance used and no balance", "ai_paused");
+    return { outcome: "ai_paused" };
   }
 
   for (let round = 0; round < MAX_GUIDE_ROUNDS; round++) {

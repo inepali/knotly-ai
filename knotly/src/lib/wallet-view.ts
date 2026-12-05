@@ -44,6 +44,7 @@ export const ACTIVITY_FILTERS = [
   { key: "reloads", label: "Reloads" },
   { key: "credits", label: "Credits" },
   { key: "sms", label: "Texts" },
+  { key: "ai", label: "AI assistant" },
 ] as const;
 export const ACTIVITY_PAGE_SIZE = 25;
 
@@ -75,6 +76,8 @@ export function activityLabel(r: Pick<ActivityRow, "kind" | "note" | "couple_fir
       return r.note ? `Adjustment: ${r.note}` : "Adjustment";
     case "sms":
       return "Text message (over the monthly free texts)";
+    case "ai_usage":
+      return "AI assistant (replies over the monthly included)";
     default:
       return r.kind;
   }
