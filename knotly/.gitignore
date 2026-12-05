@@ -42,3 +42,4 @@ next-env.d.ts
 
 # Tailwind Plus templates (licensed; design reference only, don't redistribute)
 /templates/
+/.swc
