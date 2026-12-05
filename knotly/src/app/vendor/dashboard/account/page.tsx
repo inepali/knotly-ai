@@ -233,7 +233,22 @@ function Stat({ label, value, hint, strong }: { label: string; value: string; hi
 // "AI assistant" — replies used this month against the included ones (vendor-ai-allowance-spec.md).
 function AiUsageSection({ a }: { a: AiAllowance }) {
   const v = aiUsageView(a);
-  const Meter = ({ label, m }: { label: string; m: ReturnType<typeof aiUsageView>["agent"] }) => (
+  return (
+    <section className={`${panelClasses} mt-6 space-y-4 p-6`} aria-label="AI assistant this month">
+      <h2 className="font-semibold">AI assistant this month</h2>
+      <Meter label="Assistant replies to couples" m={v.agent} />
+      <Meter label="Public page chat replies" m={v.chat} />
+      <p className="text-sm text-gray-600">
+        {v.extra}
+        {v.chargedCents > 0 && <> This month: <span className="font-medium text-gray-900">{usd(v.chargedCents)}</span>.</>}
+      </p>
+    </section>
+  );
+}
+
+type UsageMeter = ReturnType<typeof aiUsageView>["agent"];
+function Meter({ label, m }: { label: string; m: UsageMeter }) {
+  return (
     <div>
       <div className="flex justify-between text-sm">
         <span>{label}</span>
@@ -246,16 +261,5 @@ function AiUsageSection({ a }: { a: AiAllowance }) {
         <div className={`h-full rounded-full ${m.pct >= 100 ? "bg-amber-500" : "bg-cyan-500"}`} style={{ width: `${m.pct}%` }} />
       </div>
     </div>
-  );
-  return (
-    <section className={`${panelClasses} mt-6 space-y-4 p-6`} aria-label="AI assistant this month">
-      <h2 className="font-semibold">AI assistant this month</h2>
-      <Meter label="Assistant replies to couples" m={v.agent} />
-      <Meter label="Public page chat replies" m={v.chat} />
-      <p className="text-sm text-gray-600">
-        {v.extra}
-        {v.chargedCents > 0 && <> This month: <span className="font-medium text-gray-900">{usd(v.chargedCents)}</span>.</>}
-      </p>
-    </section>
   );
 }
