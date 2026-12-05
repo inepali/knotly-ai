@@ -1,5 +1,6 @@
 // src/lib/actions/vendor-agent-settings.ts — the Vendor Agent's rules, autonomy and stats
 // (shared by chat tools and forms).
+import { autonomyLockReason, draftOnlyNow } from "@/lib/autonomy";
 import { z } from "zod";
 import { RuleSchema } from "@/agent/vendor/rules";
 import { CUSTOM_INSTRUCTIONS_MAX, cleanInstructions } from "@/agent/vendor/instructions";
@@ -49,6 +50,12 @@ export async function setAutonomy(sb: Sb, userId: string, input: unknown) {
   if (!p.ok) return p;
   const { level } = p.data;
 
+  // Anything above Shadow (drafts only) waits for the launch lock and 10 approved drafts.
+  if (level > 0) {
+    const { data: s } = await sb.from("vendor_agent_stats").select("approved_as_is, changed_by_human").eq("vendor_id", userId).maybeSingle();
+    const why = autonomyLockReason((s?.approved_as_is ?? 0) + (s?.changed_by_human ?? 0));
+    if (why) return fail(why);
+  }
   const { error } = await sb.from("vendor_agent_settings").update({ autonomy_level: level }).eq("vendor_id", userId);
   return error ? fail(error.message) : ok({ level });
 }
@@ -90,8 +97,10 @@ export async function getAgentStats(sb: Sb, userId: string) {
     ...s,
     level: st?.autonomy_level,
     approvalRate,
+    autonomyLock: autonomyLockReason(approved + changed),
+    draftOnlyNow: draftOnlyNow(),
     suggestion:
-      approved >= 20 && (approvalRate ?? 0) >= 0.9 && (st?.autonomy_level ?? 0) < 2
+      !draftOnlyNow() && approved >= 20 && (approvalRate ?? 0) >= 0.9 && (st?.autonomy_level ?? 0) < 2
         ? "You approved 90%+ of drafts unchanged. Consider Autopilot (level 2)."
         : null,
   });

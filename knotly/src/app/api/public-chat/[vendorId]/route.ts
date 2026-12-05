@@ -13,6 +13,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { takeHelpQuota } from "@/lib/help-limit";
 import { searchKnowledge } from "@/lib/knowledge";
 import { loadChatVendor } from "@/lib/public-chat-vendor";
+import { turnstileEnabled, verifyTurnstile } from "@/lib/turnstile";
 import { categoryLabel } from "@/lib/categories";
 import { chatViewerId, createChatSession, findChatSession, hashIp } from "@/lib/public-chat-session";
 import {
@@ -42,12 +43,14 @@ export async function GET(req: Request, { params }: Ctx) {
     }));
   if (!session) return text("Couldn't start the chat. Please try again.", 500);
 
-  const [{ data: messages }, { data: lead }] = await Promise.all([
+  const [{ data: messages }, { data: lead }, needsCheck] = await Promise.all([
     supabaseAdmin.from("vendor_chat_messages").select("id, role, body").eq("session_id", session.id).order("id").limit(60),
     supabaseAdmin.from("vendor_leads").select("id").eq("session_id", session.id).limit(1).maybeSingle(),
+    needsHumanCheck(session.id, userId),
   ]);
   return Response.json({
     signedIn: !!userId,
+    needsCheck,
     saved: !!session.coupleUserId,
     threadId: session.threadId,
     leadSent: !!lead,
@@ -59,7 +62,14 @@ export async function GET(req: Request, { params }: Ctx) {
   });
 }
 
-const Body = z.object({ messages: z.unknown() });
+const Body = z.object({ messages: z.unknown(), turnstileToken: z.string().max(4096).optional() });
+
+/** Anonymous chats pass Turnstile once, before the first AI reply. Signed-in couples skip it. */
+async function needsHumanCheck(sessionId: string, userId: string | null) {
+  if (userId || !turnstileEnabled()) return false;
+  const { data } = await supabaseAdmin.from("vendor_chat_sessions").select("human_verified_at").eq("id", sessionId).maybeSingle();
+  return !data?.human_verified_at;
+}
 
 export async function POST(req: Request, { params }: Ctx) {
   const { vendorId } = await params;
@@ -82,6 +92,14 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!session) {
     console.warn("[public-chat] POST: no chat session (cookie missing or expired)", vendorId);
     return text("Your chat expired. Please close it and open it again.", 409);
+  }
+
+  // Bots don't get model calls: check once per anonymous chat, before any quota or tokens are spent.
+  if (await needsHumanCheck(session.id, userId)) {
+    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    if (!(await verifyTurnstile(body.data.turnstileToken, forwarded)))
+      return text("Please confirm you're not a robot, then send your question again.", 403);
+    await supabaseAdmin.from("vendor_chat_sessions").update({ human_verified_at: new Date().toISOString() }).eq("id", session.id);
   }
 
   // Busy vendor first: the browser shows the contact card instead of chatting.

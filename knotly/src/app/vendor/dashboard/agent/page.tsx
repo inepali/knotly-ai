@@ -34,6 +34,7 @@ export default async function AgentPage() {
       </p>
       <AgentSettings
         level={r.settings?.autonomy_level ?? 0}
+        autonomyLock={s?.autonomyLock ?? null}
         rules={(r.rules ?? []) as RuleRow[]}
         notes={r.settings?.agent_custom_instructions ?? null}
         notesUpdatedAt={r.settings?.agent_custom_instructions_updated_at ?? null}

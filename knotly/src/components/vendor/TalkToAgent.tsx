@@ -10,6 +10,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
 import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
 import { fieldClasses } from "@/components/ui/fields";
+import Turnstile from "@/components/ui/Turnstile";
 import { HELP_MAX_INPUT_CHARS } from "@/agent/help";
 import {
   CARD_AFTER_MESSAGES,
@@ -33,7 +34,15 @@ type Props = {
   estimateHref: string;
 };
 
-type Loaded = { signedIn: boolean; saved: boolean; threadId: string | null; leadSent: boolean; messages: UIMessage[] };
+type Loaded = {
+  signedIn: boolean;
+  saved: boolean;
+  threadId: string | null;
+  leadSent: boolean;
+  /** Anonymous chat that hasn't passed Turnstile yet: the first question carries a token. */
+  needsCheck?: boolean;
+  messages: UIMessage[];
+};
 
 export default function TalkToAgent(p: Props) {
   const [open, setOpen] = useState(false);
@@ -127,6 +136,17 @@ function ChatBody(p: Props & { loaded: Loaded }) {
   );
   const end = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
+  // Turnstile: needed once per anonymous chat. A failed check shows a fresh widget.
+  const [checked, setChecked] = useState(!p.loaded.needsCheck);
+  const [token, setToken] = useState<string | null>(null);
+  const [widgetKey, setWidgetKey] = useState(0);
+  const robotError = !!error && /not a robot/.test(error.message);
+  useEffect(() => {
+    if (!robotError) return;
+    setChecked(false);
+    setToken(null);
+    setWidgetKey((k) => k + 1);
+  }, [robotError]);
 
   const visitorTexts = messages.filter((m) => m.role === "user").map(textOf);
   const modelOffered = messages.some((m) => m.role === "assistant" && m.parts.some((x) => x.type === "tool-offerContactCard"));
@@ -142,9 +162,13 @@ function ChatBody(p: Props & { loaded: Loaded }) {
 
   function send(text: string) {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || (!checked && !token)) return;
     if (t === "Get a quote") setCardOpen(true);
-    sendMessage({ text: t });
+    sendMessage({ text: t }, checked ? undefined : { body: { turnstileToken: token } });
+    if (!checked) {
+      setChecked(true); // a token works once; the server remembers this chat passed
+      setToken(null);
+    }
     setInput("");
   }
 
@@ -245,6 +269,12 @@ function ChatBody(p: Props & { loaded: Loaded }) {
         <div ref={end} />
       </div>
 
+      {!cardOnly && !checked && (
+        <div className="border-t border-gray-100 px-3 pt-3">
+          <Turnstile key={widgetKey} onToken={setToken} />
+        </div>
+      )}
+
       {!cardOnly && (
         <form
           className="flex gap-2 border-t border-gray-100 p-3"
@@ -262,7 +292,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
             maxLength={HELP_MAX_INPUT_CHARS}
           />
           <button
-            disabled={busy || !input.trim()}
+            disabled={busy || !input.trim() || (!checked && !token)}
             className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-40"
           >
             Send

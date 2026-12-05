@@ -1,0 +1,87 @@
+# Checks for every PR into main (ai-launch-plan-spec.md, Phase 4).
+#   checks: unit tests, TypeScript, lint.
+#   evals:  the Vendor Agent eval set, only when agent or knowledge code changes. Needs the repo
+#           secrets ANTHROPIC_API_KEY (and ANTHROPIC_WORKSPACE_ID if the key isn't workspace-scoped);
+#           skipped with a notice when they aren't set. A missed escalation fails the job.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: knotly
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: knotly/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: knotly/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Unit tests
+        run: pnpm test
+      - name: TypeScript
+        run: pnpm exec tsc --noEmit
+      - name: Lint
+        run: pnpm lint
+
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Agent or knowledge code changed?
+        id: changed
+        working-directory: .
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$base" ] || git diff --name-only "$base" HEAD | grep -qE '^knotly/(src/agent/|src/lib/knowledge\.ts|evals/)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: API key available?
+        id: key
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Evals skipped: add the ANTHROPIC_API_KEY repository secret to run them."
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.changed.outputs.run == 'true' && steps.key.outputs.ok == 'true'
+        with:
+          package_json_file: knotly/package.json
+      - uses: actions/setup-node@v4
+        if: steps.changed.outputs.run == 'true' && steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: knotly/pnpm-lock.yaml
+      - if: steps.changed.outputs.run == 'true' && steps.key.outputs.ok == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Vendor Agent evals
+        if: steps.changed.outputs.run == 'true' && steps.key.outputs.ok == 'true'
+        env:
+          AI_PROVIDER: direct
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: pnpm evals:ci
