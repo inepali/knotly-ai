@@ -131,6 +131,7 @@ export async function loadVendorCtx(threadId: string) {
 
   return {
     threadId,
+    vendorId: vid,
     paused: thread.vendor_agent_paused,
     vendor: vendor.data!,
     settings: settings.data!,

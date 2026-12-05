@@ -5,7 +5,8 @@
 // network address and per vendor. Spec: vendor-public-agent-chat-spec.md.
 import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from "ai";
 import { z } from "zod";
-import { helpModel } from "@/agent/models";
+import { helpModel, helpProviderOptions } from "@/agent/models";
+import { recordAiUsage } from "@/lib/ai-usage";
 import { prepareHelpMessages } from "@/agent/help";
 import { publicChatPrompt } from "@/agent/public-chat";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -96,8 +97,10 @@ export async function POST(req: Request, { params }: Ctx) {
   const question = prepared.messages.at(-1)!.parts[0].text ?? "";
   await supabaseAdmin.from("vendor_chat_messages").insert({ session_id: session.id, role: "visitor", body: question.slice(0, 4000) });
 
+  const usage = { feature: "public_chat" as const, vendorId, userId };
   const result = streamText({
     model: helpModel,
+    providerOptions: helpProviderOptions,
     system: {
       role: "system",
       content: publicChatPrompt({
@@ -161,12 +164,18 @@ export async function POST(req: Request, { params }: Ctx) {
     },
     stopWhen: stepCountIs(PUBLIC_CHAT_MAX_STEPS),
     maxOutputTokens: 500,
-    onFinish: async ({ text: answer, totalUsage }) => {
+    onError: async ({ error }) => {
+      console.error("[public-chat] model error", vendorId, error instanceof Error ? error.message : error);
+      await recordAiUsage(usage, { model: helpModel, error });
+    },
+    onFinish: async ({ text: answer, totalUsage, providerMetadata, response }) => {
+      await recordAiUsage(usage, { model: helpModel, usage: totalUsage, providerMetadata, response });
       if (answer.trim())
         await supabaseAdmin.from("vendor_chat_messages").insert({ session_id: session.id, role: "assistant", body: answer.slice(0, 4000) });
       await supabaseAdmin.from("vendor_chat_sessions").update({ last_message_at: new Date().toISOString() }).eq("id", session.id);
-      console.info("[public-chat] tokens", { vendorId, input: totalUsage?.inputTokens, output: totalUsage?.outputTokens });
     },
   });
-  return result.toUIMessageStreamResponse();
+  // Any model failure (credits, rate limit, outage) switches the visitor to the contact card,
+  // so the lead is still captured. TalkToAgent looks for "cardOnly" in the error text.
+  return result.toUIMessageStreamResponse({ onError: () => JSON.stringify({ cardOnly: true }) });
 }

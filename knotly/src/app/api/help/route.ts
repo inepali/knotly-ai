@@ -5,7 +5,8 @@
 // questions, and a daily message cap per person (lower for visitors who aren't signed in).
 import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
 import { z } from "zod";
-import { helpModel } from "@/agent/models";
+import { helpModel, helpProviderOptions } from "@/agent/models";
+import { recordAiUsage } from "@/lib/ai-usage";
 import {
   HELP_MAX_STEPS,
   platformHelpPrompt,
@@ -68,14 +69,28 @@ export async function POST(req: Request) {
     system = platformHelpPrompt(profile?.role === "vendor" ? "vendor" : "couple");
   }
 
+  const usage = { feature: vendorId ? ("vendor_help" as const) : ("help" as const), vendorId, userId: user?.id };
   const result = streamText({
     model: helpModel,
+    providerOptions: helpProviderOptions,
     // The system prompt is identical for every request of its kind, so the provider can cache it.
     system: { role: "system", content: system, providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } } },
     messages: await convertToModelMessages(prepared.messages as UIMessage[]),
     tools,
     stopWhen: stepCountIs(HELP_MAX_STEPS),
     maxOutputTokens: 600,
+    onFinish: ({ totalUsage, providerMetadata, response }) =>
+      recordAiUsage(usage, { model: helpModel, usage: totalUsage, providerMetadata, response }),
+    onError: async ({ error }) => {
+      console.error("[help] model error", error instanceof Error ? error.message : error);
+      await recordAiUsage(usage, { model: helpModel, error });
+    },
   });
-  return result.toUIMessageStreamResponse();
+  // Never show a raw provider error (credits, rate limits, outages) to the person.
+  return result.toUIMessageStreamResponse({
+    onError: () =>
+      vendorId
+        ? "Help isn't available right now. Message the vendor directly and they'll reply."
+        : "Help isn't available right now. Please try again in a little while.",
+  });
 }

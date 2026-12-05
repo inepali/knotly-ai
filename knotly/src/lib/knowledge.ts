@@ -2,9 +2,9 @@
 // pieces, embed them, and find the pieces that answer a couple's question.
 import "server-only";
 import { embedMany, generateText } from "ai";
-import { openai } from "@ai-sdk/openai";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
-import { chatModel } from "@/agent/models";
+import { chatModel, embeddingModel } from "@/agent/models";
+import { recordAiUsage } from "@/lib/ai-usage";
 import { embedText } from "@/lib/embeddings";
 import { PDF_UPLOADS_ENABLED } from "@/lib/flags";
 import { getObject } from "@/lib/storage";
@@ -14,7 +14,6 @@ export const KNOWLEDGE_BUCKET = "vendor-knowledge"; // Supabase bucket name (see
 export type KnowledgeKind = "website" | "instagram" | "facebook" | "youtube" | "link" | "faq" | "pdf";
 
 const MAX_CHARS = 60_000; // per source; keeps cost and prompt size sane
-const embeddingModel = openai.embeddingModel("text-embedding-3-small");
 
 // ---------------------------------------------------------------------------------
 // Links
@@ -83,7 +82,11 @@ async function learnPage(src: Src, page: { id: string; url: string }) {
     const label = p.title || new URL(page.url).pathname;
     // Each piece names its page, so a search hit makes sense on its own and can be cited.
     const pieces = chunk(text).map((c) => `[${label} — ${page.url}]\n${c}`);
-    const { embeddings } = await embedMany({ model: embeddingModel, values: pieces });
+    const { embeddings, usage, providerMetadata } = await embedMany({ model: embeddingModel, values: pieces });
+    await recordAiUsage(
+      { feature: "kb_ingest", vendorId: src.vendor_id, sourceId: src.id },
+      { model: embeddingModel, usage, providerMetadata }
+    );
     await db.from("vendor_knowledge_chunks").delete().eq("source_id", src.id).eq("page_url", page.url);
     const { error } = await db.from("vendor_knowledge_chunks").insert(
       pieces.map((content, i) => ({
@@ -163,11 +166,11 @@ async function crawlWebsite(src: Src, start: URL) {
 // ---------------------------------------------------------------------------------
 // PDFs: Claude reads the file and returns its text.
 
-async function readPdf(path: string) {
+async function readPdf(path: string, log: { vendorId: string; sourceId: string }) {
   const data = await getObject("knowledge", path).catch(() => {
     throw new Error("Couldn't open the uploaded file.");
   });
-  const { text } = await generateText({
+  const { text, usage, providerMetadata, response } = await generateText({
     model: chatModel,
     maxOutputTokens: 16_000,
     messages: [
@@ -183,6 +186,7 @@ async function readPdf(path: string) {
       },
     ],
   });
+  await recordAiUsage({ feature: "kb_pdf", ...log }, { model: chatModel, usage, providerMetadata, response });
   if (!text.trim()) throw new Error("No text found in this PDF.");
   return text;
 }
@@ -221,7 +225,7 @@ export async function ingestKnowledge(sourceId: string) {
       title = src.question;
     } else if (src.kind === "pdf") {
       if (!PDF_UPLOADS_ENABLED) throw new Error("PDF reading is turned off for now.");
-      text = await readPdf(src.file_path);
+      text = await readPdf(src.file_path, { vendorId: src.vendor_id, sourceId });
     } else {
       const url = parsePublicUrl(src.url ?? "");
       if (!url) throw new Error("That link isn't a public web address.");
@@ -248,7 +252,11 @@ export async function ingestKnowledge(sourceId: string) {
 
     // Each piece carries its source name, so a search hit makes sense on its own.
     const pieces = chunk(text).map((c) => `[${title}]\n${c}`);
-    const { embeddings } = await embedMany({ model: embeddingModel, values: pieces });
+    const { embeddings, usage, providerMetadata } = await embedMany({ model: embeddingModel, values: pieces });
+    await recordAiUsage(
+      { feature: "kb_ingest", vendorId: src.vendor_id, sourceId },
+      { model: embeddingModel, usage, providerMetadata }
+    );
 
     await db.from("vendor_knowledge_chunks").delete().eq("source_id", sourceId);
     const { error } = await db.from("vendor_knowledge_chunks").insert(
@@ -280,17 +288,24 @@ export async function searchKnowledge(vendorId: string, question: string, limit 
     .select("id", { count: "exact", head: true })
     .eq("vendor_id", vendorId);
   if (!count) return [];
-  const { data, error } = await db.rpc("match_vendor_knowledge", {
-    p_vendor: vendorId,
-    query_embedding: await embedText(question),
-    p_limit: limit,
-  });
+  // If embedding fails (provider down, credits ran out), fall back to keyword search over the
+  // same chunks instead of failing the whole reply.
+  let queryEmbedding: number[] | null = null;
+  try {
+    queryEmbedding = await embedText(question, { feature: "kb_search", vendorId });
+  } catch (e) {
+    console.error("[knowledge] embed failed, using keyword search", e instanceof Error ? e.message : e);
+  }
+  const { data, error } = queryEmbedding
+    ? await db.rpc("match_vendor_knowledge", { p_vendor: vendorId, query_embedding: queryEmbedding, p_limit: limit })
+    : await db.rpc("search_vendor_knowledge_text", { p_vendor: vendorId, p_query: question, p_limit: limit });
   if (error) {
     console.error("[knowledge] search", error.message);
     return [];
   }
   return (data ?? [])
-    .filter((r: { similarity: number }) => r.similarity > 0.2)
+    // Cosine similarity needs a floor; keyword matches are already filtered by the text query.
+    .filter((r: { similarity: number }) => !queryEmbedding || r.similarity > 0.2)
     .map((r: { source_id: string; kind: string; title: string | null; url: string | null; content: string }) => ({
       source: `kb:${r.source_id}`,
       kind: r.kind,
