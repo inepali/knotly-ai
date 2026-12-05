@@ -4,6 +4,7 @@
 // Spec: ai-model-routing-cost-spec.md §4, vendor-ai-allowance-spec.md (build step 1).
 import { aiProvider } from "@/agent/models";
 import { modelIdOf, readGateway, readTokens } from "./ai-usage-read";
+import { estimateCostMicros } from "./ai-prices";
 import { supabaseAdmin } from "./supabase/admin";
 
 export type AiFeature =
@@ -52,8 +53,11 @@ export async function recordAiUsage(
   call: { model: unknown; usage?: unknown; providerMetadata?: unknown; response?: unknown; error?: unknown }
 ) {
   try {
-    const t = readTokens(call.usage);
+    const t = readTokens(call.usage, call.providerMetadata);
     const g = readGateway(call.providerMetadata);
+    const model = modelIdOf(call.model, call.response);
+    // The Gateway reports what it charged; direct calls are priced from the list price table.
+    const estimated = g.costMicros === null ? estimateCostMicros(model, t) : null;
     const error = call.error == null ? null : String(call.error instanceof Error ? call.error.message : call.error).slice(0, 500);
     const { data: row, error: dbError } = await supabaseAdmin.from("ai_usage").insert({
       feature: ctx.feature,
@@ -62,11 +66,12 @@ export async function recordAiUsage(
       thread_id: ctx.threadId ?? null,
       source_id: ctx.sourceId ?? null,
       provider: aiProvider(),
-      model: modelIdOf(call.model, call.response),
+      model,
       input_tokens: t.input,
       cached_input_tokens: t.cached,
       output_tokens: t.output,
-      cost_micros: g.costMicros,
+      cost_micros: g.costMicros ?? estimated,
+      cost_source: g.costMicros !== null ? "gateway" : estimated !== null ? "price_table" : null,
       generation_id: g.generationId,
       ok: error === null,
       error,

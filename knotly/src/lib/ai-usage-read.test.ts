@@ -6,8 +6,14 @@ describe("readTokens", () => {
     expect(readTokens({ inputTokens: 1200, outputTokens: 300, cachedInputTokens: 800 })).toEqual({
       input: 1200,
       cached: 800,
+      cacheWrite: 0,
       output: 300,
     });
+  });
+
+  it("reads cache writes from usage details or Anthropic metadata", () => {
+    expect(readTokens({ inputTokens: 10, inputTokenDetails: { cacheWriteTokens: 6 } }).cacheWrite).toBe(6);
+    expect(readTokens({ inputTokens: 10 }, { anthropic: { cacheCreationInputTokens: 7 } }).cacheWrite).toBe(7);
   });
 
   it("reads cache tokens from inputTokenDetails too", () => {
@@ -15,12 +21,12 @@ describe("readTokens", () => {
   });
 
   it("reads embedding usage", () => {
-    expect(readTokens({ tokens: 42 })).toEqual({ input: 42, cached: 0, output: 0 });
+    expect(readTokens({ tokens: 42 })).toEqual({ input: 42, cached: 0, cacheWrite: 0, output: 0 });
   });
 
   it("is zero for missing or junk values", () => {
-    expect(readTokens(undefined)).toEqual({ input: 0, cached: 0, output: 0 });
-    expect(readTokens({ inputTokens: NaN, outputTokens: -5 })).toEqual({ input: 0, cached: 0, output: 0 });
+    expect(readTokens(undefined)).toEqual({ input: 0, cached: 0, cacheWrite: 0, output: 0 });
+    expect(readTokens({ inputTokens: NaN, outputTokens: -5 })).toEqual({ input: 0, cached: 0, cacheWrite: 0, output: 0 });
   });
 });
 

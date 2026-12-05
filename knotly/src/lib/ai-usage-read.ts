@@ -4,18 +4,24 @@
 type Num = number | undefined | null;
 const n = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
 
-/** Token counts from any AI SDK result (language model usage or embedding usage). */
-export function readTokens(usage: unknown): { input: number; cached: number; output: number } {
+/**
+ * Token counts from any AI SDK result (language model usage or embedding usage). `input` is the
+ * whole prompt; `cached` (cache reads) and `cacheWrite` are parts of it with their own prices.
+ * Cache writes come from the usage details, or Anthropic's provider metadata.
+ */
+export function readTokens(usage: unknown, providerMetadata?: unknown): { input: number; cached: number; cacheWrite: number; output: number } {
   const u = (usage ?? {}) as {
     inputTokens?: Num;
     outputTokens?: Num;
     cachedInputTokens?: Num;
-    inputTokenDetails?: { cacheReadTokens?: Num };
+    inputTokenDetails?: { cacheReadTokens?: Num; cacheWriteTokens?: Num };
     tokens?: Num; // embeddings
   };
+  const anthropic = (providerMetadata as { anthropic?: { cacheCreationInputTokens?: Num } } | undefined)?.anthropic;
   return {
     input: n(u.inputTokens ?? u.tokens),
     cached: n(u.cachedInputTokens ?? u.inputTokenDetails?.cacheReadTokens),
+    cacheWrite: n(u.inputTokenDetails?.cacheWriteTokens ?? anthropic?.cacheCreationInputTokens),
     output: n(u.outputTokens),
   };
 }
