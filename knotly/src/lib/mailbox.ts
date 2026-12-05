@@ -29,6 +29,8 @@ export type MailItem = {
   isNew: boolean; // received and not opened yet
   warnings: string[]; // the agent's notes on one of your own drafts (e.g. "below your price floor")
   quoteId: string | null; // the estimate this message came with, if any
+  from: Side | "system"; // whose side the message speaks for (a holding reply speaks for the vendor)
+  autoReply: boolean; // the vendor's automatic holding reply
 };
 
 type Row = {
@@ -40,7 +42,7 @@ type Row = {
   body: string;
   created_at: string;
   read_at: string | null;
-  payload: { warnings?: string[]; quoteId?: string } | null;
+  payload: { warnings?: string[]; quoteId?: string; type?: string } | null;
   threads: {
     vendor_id: string;
     vendors: { business_name: string } | null;
@@ -63,7 +65,8 @@ export async function getViewer(sb: SupabaseClient) {
 }
 
 function toItem(r: Row, side: Side): MailItem {
-  const from = SIDE_OF[r.sender] ?? "system";
+  const autoReply = r.sender === "system" && r.payload?.type === "holding_reply";
+  const from = autoReply ? "vendor" : (SIDE_OF[r.sender] ?? "system");
   const mine = from === side;
   const folder: Folder = r.status === "pending_approval" ? "drafts" : mine ? "sent" : "inbox";
   return {
@@ -83,6 +86,8 @@ function toItem(r: Row, side: Side): MailItem {
     isNew: folder === "inbox" && !r.read_at,
     warnings: folder === "drafts" && mine ? (r.payload?.warnings ?? []) : [],
     quoteId: typeof r.payload?.quoteId === "string" ? r.payload.quoteId : null,
+    from,
+    autoReply,
   };
 }
 

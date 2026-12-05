@@ -54,6 +54,7 @@ export async function GET(req: Request) {
           sender: "system",
           status: "sent",
           body: s!.holding_reply,
+          payload: { type: "holding_reply" }, // shown under the vendor's name
         });
     }
   }

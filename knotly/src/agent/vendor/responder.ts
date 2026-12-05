@@ -13,6 +13,8 @@ import { verifyCitation } from "./instructions";
 import { notify } from "@/lib/email";
 
 const APP = process.env.APP_URL;
+/** Marks a system message as the vendor's holding reply, so threads show it under the business. */
+export const HOLDING_REPLY = { type: "holding_reply" } as const;
 const emailOf = async (id: string) =>
   ((await db.from("profiles").select("email").eq("id", id).single()).data?.email as string | undefined) ?? "";
 
@@ -72,7 +74,7 @@ export async function prepareRun(threadId: string): Promise<Prepared> {
       .single();
     await db.from("threads").update({ status: "waiting_credits" }).eq("id", threadId);
     if (s?.holding_reply)
-      await db.from("messages").insert({ thread_id: threadId, sender: "system", status: "sent", body: s.holding_reply });
+      await db.from("messages").insert({ thread_id: threadId, sender: "system", status: "sent", body: s.holding_reply, payload: HOLDING_REPLY });
     await notify(
       await emailOf(t.vendor_id),
       "A new inquiry is waiting for you",
@@ -178,7 +180,7 @@ export async function handOff(threadId: string, triggerMessageId: string | null,
     .select("id")
     .single();
   if (s?.holding_reply)
-    await db.from("messages").insert({ thread_id: threadId, sender: "system", status: "sent", body: s.holding_reply });
+    await db.from("messages").insert({ thread_id: threadId, sender: "system", status: "sent", body: s.holding_reply, payload: HOLDING_REPLY });
   await notify(
     await emailOf(t.vendor_id),
     "A couple is waiting for your reply",
@@ -220,7 +222,7 @@ export async function nudgeVendor(escalationId: string, stage: "reminder" | "hol
       .eq("vendor_id", e.vendor_id)
       .maybeSingle();
     if (s?.holding_reply)
-      await db.from("messages").insert({ thread_id: e.thread_id, sender: "system", status: "sent", body: s.holding_reply });
+      await db.from("messages").insert({ thread_id: e.thread_id, sender: "system", status: "sent", body: s.holding_reply, payload: HOLDING_REPLY });
   }
   await db
     .from("escalations")
