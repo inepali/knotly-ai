@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   rpcs: [] as [string, Record<string, unknown>][],
   submit: { data: [{ lead_id: "l1", lead_status: "new", duplicate: false }], error: null } as { data: unknown; error: unknown },
   emails: [] as { to: string; subject: string }[],
+  widget: null as null | "denied" | { key: string; vendorId: string; sessionHeader: string | null; originDomain: string | null },
   place: null as { placeId: string; name: string; address: string | null; label: string; lat: number; lng: number } | null,
 }));
 
@@ -36,6 +37,7 @@ vi.mock("@/lib/email", () => ({
 }));
 vi.mock("@/lib/site", () => ({ siteUrl: () => "https://knotly.test" }));
 vi.mock("@/lib/public-chat-vendor", () => ({ loadChatVendor: async () => h.vendor }));
+vi.mock("@/lib/widget-access", () => ({ widgetAccess: async () => h.widget }));
 vi.mock("@/lib/public-chat-session", () => ({
   findChatSession: async () => h.session,
   chatViewerId: async () => h.user?.id ?? null,
@@ -61,6 +63,7 @@ beforeEach(() => {
   h.emails.length = 0;
   h.submit = { data: [{ lead_id: "l1", lead_status: "new", duplicate: false }], error: null };
   h.place = null;
+  h.widget = null;
 });
 
 describe("POST /api/public-chat/[vendorId]/lead", () => {
@@ -77,6 +80,19 @@ describe("POST /api/public-chat/[vendorId]/lead", () => {
     expect(h.emails).toHaveLength(1);
     expect(h.emails[0].subject).toContain("Priya");
     expect(JSON.stringify(h.emails[0])).not.toContain("priya@example.com");
+  });
+
+  it("from the vendor's own website: no other-vendor estimates, no account link-up", async () => {
+    h.user = { id: "couple1" };
+    h.widget = { key: "vw_x", vendorId: UUID, sessionHeader: "s1.tok", originDomain: "bigdaystory.com" };
+    await send({ ...good, wantsMoreEstimates: true });
+    expect(submitArgs()).toMatchObject({ p_wants_more: false, p_couple: null });
+  });
+
+  it("refuses a widget header that doesn't check out", async () => {
+    h.widget = "denied";
+    expect((await send(good)).status).toBe(404);
+    expect(submitArgs()).toBeUndefined();
   });
 
   it("validates before saving", async () => {
