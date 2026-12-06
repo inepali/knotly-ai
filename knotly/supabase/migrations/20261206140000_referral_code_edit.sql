@@ -3,10 +3,30 @@
 --   * referral_code_aliases           every old code keeps pointing at the same vendor, so links
 --                                     already shared (…/join?ref=OLDCODE) still work
 --   * referrer_for_code(code)         one lookup (current code or old code) used everywhere
--- Additive: one table, one column, functions recreated with the same arguments.
+--   * codes may now use I and O too (0 and 1 stay out, so nothing reads ambiguously): BIGDAY
+-- Additive: one table, one column, functions recreated with the same arguments, one widened check.
+
+alter table vendors drop constraint if exists vendors_referral_code_check;
+alter table vendors add constraint vendors_referral_code_check check (referral_code ~ '^[A-Z2-9]{4,10}$');
+
+-- Same as 20261203180000_verified_badge_referrals.sql, with the wider code pattern.
+create or replace function record_referral_intent(p_user uuid, p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_code is null or upper(trim(p_code)) !~ '^[A-Z2-9]{4,10}$' then
+    return;
+  end if;
+  insert into vendor_referral_intents (profile_id, code) values (p_user, upper(trim(p_code)))
+  on conflict (profile_id) do nothing;
+  if exists (select 1 from vendors where id = p_user) then
+    perform attach_vendor_referral(p_user);
+  end if;
+end $$;
+revoke execute on function record_referral_intent(uuid, text) from public, anon, authenticated;
+grant execute on function record_referral_intent(uuid, text) to service_role;
 
 create table referral_code_aliases (
-  code text primary key check (code ~ '^[A-HJ-NP-Z2-9]{4,10}$'),
+  code text primary key check (code ~ '^[A-Z2-9]{4,10}$'),
   vendor_id uuid not null references vendors on delete cascade,
   created_at timestamptz not null default now()
 );
@@ -133,8 +153,8 @@ declare
   v_changed timestamptz;
   v_owner uuid;
 begin
-  if v_new !~ '^[A-HJ-NP-Z2-9]{4,10}$' then
-    return 'Use 4 to 10 capital letters and numbers 2–9 (no I, O, 0 or 1).';
+  if v_new !~ '^[A-Z2-9]{4,10}$' then
+    return 'Use 4 to 10 capital letters and numbers 2–9 (no 0 or 1).';
   end if;
   if v_new in ('KNOTLY', 'ADMIN', 'SUPPORT', 'HELP', 'TEST', 'STAFF', 'TEAM') then
     return 'That code is reserved. Try another.';

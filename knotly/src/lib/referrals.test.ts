@@ -69,7 +69,7 @@ describe("links and emails", () => {
 describe("setReferralCode", () => {
   it("checks the format before calling the database", async () => {
     const { sb, calls } = mockSb({});
-    for (const bad of ["BIG", "BIGDAYS12345", "B1GDAY", "GOLDO", "big day"]) expect((await setReferralCode(sb, bad)).ok).toBe(false);
+    for (const bad of ["BIG", "BIGDAYS12345", "B1GDAY", "G0LD", "big day"]) expect((await setReferralCode(sb, bad)).ok).toBe(false);
     expect(calls).toHaveLength(0);
   });
   it("uppercases and saves", async () => {

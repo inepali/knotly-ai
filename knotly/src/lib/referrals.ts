@@ -14,7 +14,7 @@ export const ReferralCode = z
   .string()
   .trim()
   .transform((s) => s.toUpperCase())
-  .pipe(z.string().regex(/^[A-HJ-NP-Z2-9]{4,10}$/, "That doesn't look like a Knotly referral code."));
+  .pipe(z.string().regex(/^[A-Z2-9]{4,10}$/, "That doesn't look like a Knotly referral code."));
 
 export type ReferralRow = {
   my_code: string | null;
@@ -84,7 +84,7 @@ export async function applyReferralCode(sb: Sb, input: unknown) {
 /** Days between a vendor's own code changes (vendor_set_referral_code enforces it). */
 export const REFERRAL_CODE_CHANGE_DAYS = 30;
 
-const CODE_RULES = "Use 4 to 10 capital letters and numbers 2–9 (no I, O, 0 or 1).";
+const CODE_RULES = "Use 4 to 10 capital letters and numbers 2–9 (no 0 or 1).";
 
 /** "Edit code": the vendor picks their own code. Old codes keep working (referral_code_aliases). */
 export async function setReferralCode(sb: Sb, input: unknown) {

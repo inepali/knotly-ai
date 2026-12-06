@@ -193,7 +193,7 @@ function EditCode({ current, nextChange }: { current: string; nextChange: string
         Your new code
       </label>
       <p className="text-xs text-gray-600">
-        4 to 10 capital letters and numbers 2–9 (no I, O, 0 or 1). You can change it once every 30 days.
+        4 to 10 capital letters and numbers 2–9 (no 0 or 1). You can change it once every 30 days.
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <input
