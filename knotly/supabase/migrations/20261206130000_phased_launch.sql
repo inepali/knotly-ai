@@ -107,6 +107,7 @@ language sql stable security definer set search_path = public as $$
     else 'outside'
   end
 $$;
+revoke execute on function launch_area_status(geography, numeric) from public, anon, authenticated;
 grant execute on function launch_area_status(geography, numeric) to service_role;
 
 -- Existing vendors keep in_launch_area = true (they're test vendors; nothing changes for them).
@@ -139,7 +140,9 @@ create function vendor_can_connect(v uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((select launch_area_ok from vendors where id = v), false)
 $$;
-grant execute on function vendor_can_connect(uuid) to authenticated, service_role;
+-- Server only: the triggers call it as the definer; the app reads vendors.launch_area_ok.
+revoke execute on function vendor_can_connect(uuid) from public, anon, authenticated;
+grant execute on function vendor_can_connect(uuid) to service_role;
 
 -- No estimate and no vendor message (by hand or by the agent, drafts included) from a vendor who
 -- can't connect yet. SQLSTATE KN403; the app explains "finish verification".
