@@ -5,7 +5,9 @@ import { useState } from "react";
 import clsx from "clsx";
 import { fieldClasses, panelClasses } from "@/components/ui/fields";
 import { useAction } from "@/components/dashboard/useAction";
+import { platformLabel } from "@/lib/social-links";
 import {
+  setSocialLinkStatusAction,
   markCallDoneAction,
   reviewIdentityAction,
   revokeVerificationAction,
@@ -56,7 +58,18 @@ function Check({ ok, label, detail }: { ok: boolean; label: string; detail?: str
   );
 }
 
-export default function VerificationAdminCard({ row: r, docUrl }: { row: QueueRow; docUrl: string | null }) {
+export type AdminSocialLink = { id: string; platform: string; url: string | null; handle: string | null; label: string | null; status: string };
+
+export default function VerificationAdminCard({
+  row: r,
+  docUrl,
+  links = [],
+}: {
+  row: QueueRow;
+  docUrl: string | null;
+  /** The vendor's social links, to confirm on the owner call (vendor-social-links-knotly-score-spec.md). */
+  links?: AdminSocialLink[];
+}) {
   const act = useAction();
   const [spokeWith, setSpokeWith] = useState("");
   const [notes, setNotes] = useState("");
@@ -144,6 +157,46 @@ export default function VerificationAdminCard({ row: r, docUrl }: { row: QueueRo
           </button>
         )}
       </div>
+
+      {links.length > 0 && (
+        <div className="rounded-lg bg-gray-50 p-3">
+          <p className="font-medium text-gray-900">Social accounts</p>
+          <p className="text-xs text-gray-600">On the owner call, check each one belongs to this business, then confirm it. Couples see confirmed ones as &quot;Connected ✓&quot; (no links).</p>
+          <ul className="mt-2 space-y-1">
+            {links.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 break-all">
+                  <span className="font-medium">{platformLabel(l.platform)}</span>{" "}
+                  {l.url ? (
+                    <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="text-cyan-700 underline">
+                      {l.handle ?? l.url}
+                    </a>
+                  ) : (
+                    <span className="text-gray-600">{l.label}</span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  disabled={act.pending}
+                  onClick={() =>
+                    act.run(
+                      () => setSocialLinkStatusAction({ linkId: l.id, confirmed: l.status !== "confirmed" }),
+                      undefined,
+                      l.status === "confirmed" ? "Unconfirmed." : "Confirmed."
+                    )
+                  }
+                  className={clsx(
+                    "rounded-lg px-2 py-1 text-xs font-medium disabled:opacity-50",
+                    l.status === "confirmed" ? "bg-emerald-100 text-emerald-900" : "border border-gray-300 text-gray-700"
+                  )}
+                >
+                  {l.status === "confirmed" ? "Confirmed ✓ (undo)" : "Confirm"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {mode === "call" && (
         <form

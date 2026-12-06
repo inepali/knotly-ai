@@ -32,6 +32,8 @@ export type ListedVendor = {
   rating_count?: number | null;
   /** "business" or "sole_prop" when the vendor is Verified; null otherwise. */
   verification_kind?: "business" | "sole_prop" | null;
+  /** Knotly Score (0–100); null until the vendor has 3 client reviews. */
+  knotly_score?: number | null;
 };
 
 /** Public vendors who serve a city (based there or within their service radius). Null = every city. */

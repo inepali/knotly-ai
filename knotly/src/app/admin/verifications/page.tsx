@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { signedUrls } from "@/lib/storage";
 import { panelClasses } from "@/components/ui/fields";
-import VerificationAdminCard, { BookingUrlForm, type QueueRow } from "@/components/admin/VerificationAdmin";
+import VerificationAdminCard, { BookingUrlForm, type AdminSocialLink, type QueueRow } from "@/components/admin/VerificationAdmin";
 
 export const metadata = { title: "Vendor verification · Knotly admin" };
 export const dynamic = "force-dynamic";
@@ -16,6 +16,15 @@ export default async function VerificationsPage() {
     supabaseAdmin.from("app_settings").select("value").eq("key", "verification_booking_url").maybeSingle(),
   ]);
   const rows = (data ?? []) as (QueueRow & { ein_doc_path: string | null })[];
+  const { data: linkRows } = rows.length
+    ? await supabaseAdmin
+        .from("vendor_social_links")
+        .select("id, vendor_id, platform, url, handle, label, status")
+        .in("vendor_id", rows.map((r) => r.vendor_id))
+        .order("created_at")
+    : { data: [] };
+  const linksOf = (vendorId: string) =>
+    ((linkRows ?? []) as (AdminSocialLink & { vendor_id: string })[]).filter((l) => l.vendor_id === vendorId);
   const docs = await signedUrls("verification", rows.map((r) => r.ein_doc_path).filter((p): p is string => !!p), 600);
 
   const open = rows.filter((r) => !r.verified_at);
@@ -38,7 +47,7 @@ export default async function VerificationsPage() {
       ) : (
         <ul className="mt-3 space-y-4">
           {open.map((r) => (
-            <VerificationAdminCard key={r.vendor_id} row={r} docUrl={r.ein_doc_path ? (docs.get(r.ein_doc_path) ?? null) : null} />
+            <VerificationAdminCard key={r.vendor_id} row={r} links={linksOf(r.vendor_id)} docUrl={r.ein_doc_path ? (docs.get(r.ein_doc_path) ?? null) : null} />
           ))}
         </ul>
       )}
@@ -46,7 +55,7 @@ export default async function VerificationsPage() {
       <h2 className="mt-10 text-lg font-semibold">Verified ({done.length})</h2>
       <ul className="mt-3 space-y-4">
         {done.map((r) => (
-          <VerificationAdminCard key={r.vendor_id} row={r} docUrl={r.ein_doc_path ? (docs.get(r.ein_doc_path) ?? null) : null} />
+          <VerificationAdminCard key={r.vendor_id} row={r} links={linksOf(r.vendor_id)} docUrl={r.ein_doc_path ? (docs.get(r.ein_doc_path) ?? null) : null} />
         ))}
       </ul>
     </div>

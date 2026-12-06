@@ -129,3 +129,37 @@ export async function placeDetails(placeId: string, kind: PlaceKind, sessionToke
 
 /** PostGIS EWKT for a geography(point) column. */
 export const pointWkt = (p: Pick<Place, "lat" | "lng">) => `SRID=4326;POINT(${p.lng} ${p.lat})`;
+
+export type PlaceRating = { rating: number; count: number };
+
+export function parseRating(json: { rating?: number; userRatingCount?: number }): PlaceRating | null {
+  const rating = json.rating;
+  const count = json.userRatingCount;
+  if (typeof rating !== "number" || typeof count !== "number" || count < 1 || rating < 1 || rating > 5) return null;
+  return { rating: Math.round(rating * 10) / 10, count: Math.floor(count) };
+}
+
+/**
+ * A vendor's live Google rating for their public page (vendor-social-links-knotly-score-spec.md).
+ * Google's terms don't let us keep this, so it's fetched on every request and never stored or
+ * cached (only the place id is kept). Null when unknown, unrated, or Places isn't set up.
+ */
+export async function placeRating(placeId: string): Promise<PlaceRating | null> {
+  const k = key();
+  if (!k || !isPlaceId(placeId)) return null;
+  try {
+    const res = await fetch(`${BASE}/places/${encodeURIComponent(placeId)}`, {
+      headers: { "X-Goog-Api-Key": k, "X-Goog-FieldMask": "rating,userRatingCount" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) {
+      console.error("[places] rating", res.status);
+      return null;
+    }
+    return parseRating((await res.json()) as { rating?: number; userRatingCount?: number });
+  } catch (e) {
+    console.error("[places] rating", e instanceof Error ? e.message : e);
+    return null;
+  }
+}

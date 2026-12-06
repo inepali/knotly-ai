@@ -20,6 +20,10 @@ import { VendorOffer, type AddOn, type Package } from "@/components/vendor/Offer
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import TalkToAgent from "@/components/vendor/TalkToAgent";
+import GoogleRating from "@/components/vendor/GoogleRating";
+import { ConnectedAccounts, KnotlyScore } from "@/components/vendor/KnotlyScore";
+import type { ScoreParts } from "@/lib/knotly-score";
+import { PLATFORMS } from "@/lib/social-links";
 
 type Params = Promise<{ city: string; category: string; slug: string }>;
 
@@ -68,6 +72,27 @@ const getVendor = cache(async (slug: string) => {
       ? { agentName: agent?.agent_display_name?.trim() || null }
       : null;
   return { ...row, city: metro ?? null, chat };
+});
+
+// Knotly Score and the accounts Knotly confirmed (vendor-social-links-knotly-score-spec.md). Only the
+// platform names leave the server, never the links; Google's rating loads separately in the browser.
+const getTrust = cache(async (vendorId: string) => {
+  const [{ data: score }, { data: links }] = await Promise.all([
+    supabaseAdmin.from("vendor_scores").select("score, parts, review_count").eq("vendor_id", vendorId).maybeSingle(),
+    supabaseAdmin.from("vendor_social_links").select("platform, status").eq("vendor_id", vendorId),
+  ]);
+  const rows = (links ?? []) as { platform: string; status: string }[];
+  const order = PLATFORMS.map((p) => p.key as string);
+  const confirmed = [...new Set(rows.filter((l) => l.status === "confirmed").map((l) => l.platform))].sort(
+    (a, b) => order.indexOf(a) - order.indexOf(b)
+  );
+  return {
+    score: (score?.score as number | undefined) ?? null,
+    parts: (score?.parts as ScoreParts | undefined) ?? null,
+    reviewCount: (score?.review_count as number | undefined) ?? 0,
+    confirmed,
+    hasGoogle: rows.some((l) => l.platform === "google"),
+  };
 });
 
 // The vendor's photos and videos, shared by the metadata (cover as the share image) and the page.
@@ -126,6 +151,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
 
   const c = copy(v);
   const url = `${siteUrl()}${path}`;
+  const trust = await getTrust(v.id);
   const gallery = await getGallery(v, c.place);
   const prices = v.vendor_packages.map((p) => p.price);
   const ld = vendorJsonLd({
@@ -167,11 +193,14 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
             Wedding {c.kind.toLowerCase()} · {c.place}
           </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{v.business_name}</h1>
-          {v.verified_at && (
-            <div className="mt-2">
-              <VerifiedBadge kind={v.verification_kind ?? "business"} />
-            </div>
-          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <KnotlyScore score={trust.score} parts={trust.parts} reviewCount={trust.reviewCount} />
+            {v.verified_at && <VerifiedBadge kind={v.verification_kind ?? "business"} />}
+          </div>
+          <div className="mt-2 space-y-1">
+            {trust.hasGoogle && <GoogleRating vendorId={v.id} />}
+            <ConnectedAccounts platforms={trust.confirmed} />
+          </div>
           {clientRating(v.testimonials).count > 0 && (
             <a href="#reviews" className="mt-2 inline-block hover:opacity-80">
               <RatingBadge {...clientRating(v.testimonials)} />

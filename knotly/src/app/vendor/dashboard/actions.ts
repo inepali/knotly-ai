@@ -21,6 +21,7 @@ import {
   type SetPageLeadStatusInput,
 } from "@/lib/page-leads";
 import { placeDetails } from "@/lib/places";
+import { addSocialLink, removeSocialLink, type AddSocialLinkInput } from "@/lib/actions/social-links";
 import { randomUUID } from "node:crypto";
 import { markCallBooked, submitBusinessIdentity, verificationDocPath } from "@/lib/actions/verification";
 import { applyReferralCode, setReferralCode } from "@/lib/referrals";
@@ -127,6 +128,10 @@ export async function saveBusinessAction(i: SaveBusinessProfileInput) {
 }
 export const saveServiceAreaAction = async (i: SaveServiceAreaInput) =>
   run((sb, u) => saveServiceArea(sb, u, i, { lookupPlace: placeDetails }));
+// Social links (vendor-social-links-knotly-score-spec.md). Google is looked up again on the server.
+export const addSocialLinkAction = async (i: AddSocialLinkInput) =>
+  run((sb, u) => addSocialLink(sb, u, i, { lookupPlace: placeDetails }));
+export const removeSocialLinkAction = async (id: string) => run((sb, u) => removeSocialLink(sb, u, { id }));
 export const publishAction = async (i: PublishProfileInput) => run((sb, u) => publishProfile(sb, u, i));
 export const deleteReviewAction = async (i: DeleteItemInput) => run((sb, u) => deleteTestimonial(sb, u, i));
 
