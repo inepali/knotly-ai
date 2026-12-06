@@ -34,6 +34,12 @@ export type QueueRow = {
   ein_last4: string | null;
   submitted_at: string | null;
   verified_at: string | null;
+  /** Phased launch: false = based outside NC/SC (coverage reaches in). Verify their Carolinas work. */
+  in_launch_area?: boolean | null;
+  home_city_label?: string | null;
+  reach_miles?: number | null;
+  /** Locked post leads + held page leads that wait for this vendor's verification. */
+  waiting_leads?: number | null;
 };
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -70,6 +76,16 @@ export default function VerificationAdminCard({ row: r, docUrl }: { row: QueueRo
           <span className="text-xs text-gray-500">Updated {day(r.submitted_at ?? r.call_booked_at)}</span>
         )}
       </div>
+
+      {r.in_launch_area === false && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-950">
+          <span className="mr-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-semibold">Outside NC/SC</span>
+          Based in {r.home_city_label ?? "another state"}, covers {r.reach_miles ?? "?"} mi.
+          {r.waiting_leads ? ` ${r.waiting_leads} lead${r.waiting_leads === 1 ? "" : "s"} waiting.` : ""} On the owner call, confirm
+          recent weddings in North or South Carolina (venues, dates). Until Verified they&apos;re unlisted and can&apos;t answer
+          couples.
+        </p>
+      )}
 
       <ul className="space-y-1">
         <Check

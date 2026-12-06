@@ -38,6 +38,8 @@ type Row = {
   vendor_addons: AddOn[];
   testimonials: { id: string; author_name: string; rating: number | null; body: string; verified: boolean; source: string | null }[];
   verified_at: string | null;
+  /** False for a vendor based outside NC/SC who isn't Verified yet: reachable by link, not indexed. */
+  launch_area_ok: boolean | null;
   verification_kind: "business" | "sole_prop" | null;
   vendor_agent_settings: AgentRow | AgentRow[] | null;
   vendor_knowledge: { id: string }[];
@@ -50,7 +52,7 @@ const getVendor = cache(async (slug: string) => {
   const { data } = await supabaseAdmin
     .from("vendors")
     .select(
-      "id, business_name, category, bio, verified_at, verification_kind, metro_slug, website, slug, service_radius_miles, published, metros(name, state), vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
+      "id, business_name, category, bio, verified_at, launch_area_ok, verification_kind, metro_slug, website, slug, service_radius_miles, published, metros(name, state), vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
     )
     .eq("slug", slug)
     .eq("published", true)
@@ -105,6 +107,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: c.title,
     description: c.description,
+    // Phased launch: out-of-area vendors stay out of search until Verified (phased-launch-spec.md §6a).
+    ...(v.launch_area_ok === false ? { robots: { index: false, follow: true } } : {}),
     alternates: url ? { canonical: url } : undefined,
     openGraph: { ...OG_BASE, title: c.title, description: c.description, url, images },
     twitter: { card: cover ? "summary_large_image" : "summary", title: c.title, description: c.description, images: cover ? [cover.full] : undefined },

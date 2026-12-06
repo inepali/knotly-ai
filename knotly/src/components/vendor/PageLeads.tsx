@@ -12,6 +12,7 @@ import type { PageLead } from "@/lib/page-leads";
 
 const STATUS: Record<PageLead["status"], { label: string; tone: string }> = {
   locked: { label: "Locked", tone: "bg-amber-100 text-amber-900" },
+  held: { label: "Waiting for verification · not charged", tone: "bg-amber-100 text-amber-900" },
   flagged: { label: "Unverified · free", tone: "bg-gray-100 text-gray-700" },
   new: { label: "New", tone: "bg-cyan-100 text-cyan-900" },
   contacted: { label: "Contacted", tone: "bg-violet-100 text-violet-900" },
@@ -31,6 +32,7 @@ export default function PageLeads({ leads: all, agentName }: { leads: PageLead[]
   if (!all.length) return null;
   const locked = all.filter((l) => l.status === "locked").length;
   const waiting = all.filter((l) => l.status === "out_of_area").length;
+  const held = all.filter((l) => l.status === "held").length;
   const leads = all.filter((l) => filter === "all" || (filter === "out" ? l.in_area === false : l.in_area !== false));
   return (
     <section id="page-leads" className="mt-10">
@@ -41,6 +43,14 @@ export default function PageLeads({ leads: all, agentName }: { leads: PageLead[]
           {locked} lead{locked === 1 ? " is" : "s are"} waiting: your balance is under the lead fee.{" "}
           <Link href="/vendor/dashboard/account" className="font-semibold underline">
             Reload to see {locked === 1 ? "it" : "them"} →
+          </Link>
+        </p>
+      )}
+      {held > 0 && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          {held} lead{held === 1 ? " is" : "s are"} waiting for your verification. Nothing is charged until you&apos;re Verified.{" "}
+          <Link href="/vendor/dashboard/account#verification" className="font-semibold underline">
+            Finish verification →
           </Link>
         </p>
       )}
@@ -88,7 +98,8 @@ function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) 
   const s = STATUS[l.status];
   const isLocked = l.status === "locked";
   const outOfArea = l.status === "out_of_area";
-  const hidden = isLocked || outOfArea || l.status === "passed";
+  const isHeld = l.status === "held";
+  const hidden = isLocked || isHeld || outOfArea || l.status === "passed";
 
   async function toggleChat() {
     if (chat) return setChat(null);
@@ -155,6 +166,8 @@ function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) 
         </div>
       ) : l.status === "passed" ? (
         <p className="mt-2 text-gray-500">You passed on this one. It wasn&apos;t charged.</p>
+      ) : isHeld ? (
+        <p className="mt-2 text-gray-600">Finish verification to see their name, email and phone. Nothing has been charged yet.</p>
       ) : isLocked ? (
         <p className="mt-2 text-gray-600">Reload your balance to see their name, email and phone.</p>
       ) : (

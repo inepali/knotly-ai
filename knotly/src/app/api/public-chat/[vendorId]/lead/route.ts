@@ -74,6 +74,7 @@ export async function POST(req: Request, { params }: Ctx) {
       weddingDate: lead.weddingDate ?? null,
       need: lead.need,
       locked: row.lead_status === "locked",
+      held: row.lead_status === "held",
       link: `${siteUrl()}/vendor/dashboard/leads#page-leads`,
       outOfArea: row.lead_status === "out_of_area" ? await leadDistance(row.lead_id) : null,
     });

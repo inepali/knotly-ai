@@ -5,7 +5,7 @@ import { fail, ok, parseInput, type Sb } from "@/lib/actions/result";
 
 export type PageLead = {
   id: string;
-  status: "locked" | "flagged" | "new" | "contacted" | "converted" | "spam" | "out_of_area" | "passed";
+  status: "locked" | "held" | "flagged" | "new" | "contacted" | "converted" | "spam" | "out_of_area" | "passed";
   created_at: string;
   wedding_date: string | null;
   need: string;
@@ -79,6 +79,8 @@ export function leadEmail(o: {
   weddingDate: string | null;
   need: string;
   locked: boolean;
+  /** The vendor is based outside NC/SC and not Verified yet: kept, not charged (phased launch). */
+  held?: boolean;
   link: string;
   /** Past primary coverage: not charged until the vendor unlocks it. */
   outOfArea?: { miles: number; place: string | null } | null;
@@ -88,7 +90,9 @@ export function leadEmail(o: {
     : "date not set";
   const need = o.need.length > 300 ? `${o.need.slice(0, 299)}…` : o.need;
   const far = o.outOfArea ? `${Math.round(o.outOfArea.miles)} mi${o.outOfArea.place ? `, ${o.outOfArea.place}` : ""}` : null;
-  const action = far
+  const action = o.held
+    ? "Finish verification to see their details. Nothing has been charged; the lead waits for you."
+    : far
     ? `This wedding is outside your primary area (${far}). Nothing has been charged: unlock it for the lead fee, or pass for free.`
     : o.locked
       ? "Your balance is under the lead fee, so their contact details are locked. Reload to see them."
@@ -100,6 +104,6 @@ export function leadEmail(o: {
   const html = `<p>${esc(o.businessName)}, a couple left their details on your Knotly page.</p>
 <p><strong>${esc(o.firstName)}</strong> · ${esc(date)}<br>&ldquo;${esc(need)}&rdquo;</p>
 <p>${esc(action)}</p>
-<p><a href="${esc(o.link)}">${far ? "Unlock or pass" : o.locked ? "Reload and see the lead" : "See the lead"}</a></p>`;
+<p><a href="${esc(o.link)}">${o.held ? "Finish verification" : far ? "Unlock or pass" : o.locked ? "Reload and see the lead" : "See the lead"}</a></p>`;
   return { subject, text, html };
 }
