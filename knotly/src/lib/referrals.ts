@@ -14,7 +14,7 @@ export const ReferralCode = z
   .string()
   .trim()
   .transform((s) => s.toUpperCase())
-  .pipe(z.string().regex(/^[A-HJ-NP-Z2-9]{4,10}$/, "That doesn't look like a Knotly referral code."));
+  .pipe(z.string().regex(/^[A-Z2-9]{4,10}$/, "That doesn't look like a Knotly referral code."));
 
 export type ReferralRow = {
   my_code: string | null;
@@ -79,6 +79,27 @@ export async function applyReferralCode(sb: Sb, input: unknown) {
   const { data, error } = await sb.rpc("vendor_apply_referral_code", { p_code: p.data });
   if (error) return fail(error.message);
   return data === "ok" ? ok(true) : fail(String(data));
+}
+
+/** Days between a vendor's own code changes (vendor_set_referral_code enforces it). */
+export const REFERRAL_CODE_CHANGE_DAYS = 30;
+
+const CODE_RULES = "Use 4 to 10 capital letters and numbers 2–9 (no 0 or 1).";
+
+/** "Edit code": the vendor picks their own code. Old codes keep working (referral_code_aliases). */
+export async function setReferralCode(sb: Sb, input: unknown) {
+  const p = ReferralCode.safeParse(input);
+  if (!p.success) return fail(CODE_RULES);
+  const { data, error } = await sb.rpc("vendor_set_referral_code", { p_code: p.data });
+  if (error) return fail(error.message);
+  return data === "ok" ? ok(p.data) : fail(String(data));
+}
+
+/** When the vendor may change their code again, or null when they can now. */
+export function nextCodeChange(changedAt: string | null, now = new Date()): Date | null {
+  if (!changedAt) return null;
+  const next = new Date(new Date(changedAt).getTime() + REFERRAL_CODE_CHANGE_DAYS * 86_400_000);
+  return next > now ? next : null;
 }
 
 export function joinUrl(base: string, code: string) {

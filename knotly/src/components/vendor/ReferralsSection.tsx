@@ -2,7 +2,7 @@
 // their link and code, the vendors they referred, and what they've earned.
 // Spec: vendor-referrals-verification-spec.md (part 2).
 import { requireVendor } from "@/lib/vendor-session";
-import { getReferralOverview, joinUrl, shareMessage, REFERRAL_CAP_PER_YEAR, REFERRAL_DAYS } from "@/lib/referrals";
+import { getReferralOverview, joinUrl, nextCodeChange, shareMessage, REFERRAL_CAP_PER_YEAR, REFERRAL_DAYS } from "@/lib/referrals";
 import { requestSiteUrl } from "@/lib/site";
 import ReferralsPanel from "@/components/vendor/ReferralsPanel";
 
@@ -11,7 +11,7 @@ export default async function ReferralsSection() {
   const [overview, base, { data: me }] = await Promise.all([
     getReferralOverview(sb),
     requestSiteUrl(),
-    sb.from("vendors").select("business_name, profiles(created_at)").eq("id", userId).maybeSingle(),
+    sb.from("vendors").select("business_name, referral_code_changed_at, profiles(created_at)").eq("id", userId).maybeSingle(),
   ]);
   const heading = (
     <h2 id="referrals-heading" className="text-xl font-semibold tracking-tight">
@@ -33,6 +33,7 @@ export default async function ReferralsSection() {
   // The vendor id is the profile id; vendors has no created_at of its own.
   const prof = me?.profiles as { created_at: string } | { created_at: string }[] | null | undefined;
   const joined = Array.isArray(prof) ? prof[0]?.created_at : prof?.created_at;
+  const nextChange = nextCodeChange((me?.referral_code_changed_at as string | null | undefined) ?? null);
   const canAddCode = !o.referredBy && !!joined && joinedWithinDays(joined, 14);
   return (
     <section id="referrals" aria-labelledby="referrals-heading" className="scroll-mt-6">
@@ -52,6 +53,7 @@ export default async function ReferralsSection() {
         capReached={o.capReached}
         referredBy={o.referredBy}
         canAddCode={canAddCode}
+        nextCodeChange={nextChange ? nextChange.toISOString() : null}
       />
     </section>
   );

@@ -23,7 +23,7 @@ import {
 import { placeDetails } from "@/lib/places";
 import { randomUUID } from "node:crypto";
 import { markCallBooked, submitBusinessIdentity, verificationDocPath } from "@/lib/actions/verification";
-import { applyReferralCode } from "@/lib/referrals";
+import { applyReferralCode, setReferralCode } from "@/lib/referrals";
 import { uploadProblem, uploadTicket, verifyUpload } from "@/lib/storage";
 import type { BusinessIdentityForm } from "@/lib/verification";
 import { cancelReviewRequest, sendReviewRequest } from "@/lib/actions/review-requests";
@@ -261,6 +261,11 @@ export async function pageLeadTranscriptAction(leadId: string) {
 /** "Have a referral code?" — link this vendor to the vendor who referred them. */
 export async function applyReferralCodeAction(code: string) {
   return run((sb) => applyReferralCode(sb, code));
+}
+
+/** "Edit code" on Refer a Friend: the vendor's own referral code. The old one keeps working. */
+export async function setReferralCodeAction(code: string) {
+  return run((sb) => setReferralCode(sb, code));
 }
 
 export async function markCallBookedAction() {
