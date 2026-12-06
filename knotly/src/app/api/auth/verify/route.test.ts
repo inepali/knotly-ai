@@ -36,6 +36,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.updates.length = 0;
   h.role = "couple";
+  process.env.PUBLIC_RELEASE = "true";
+  delete process.env.PUBLIC_RELEASE_BETA_EMAILS;
   h.auth.verifyOtp.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
   h.auth.updateUser.mockResolvedValue({ error: null });
 });
@@ -81,5 +83,35 @@ describe("POST /api/auth/verify", () => {
     expect(await res.json()).toEqual({ ok: true, role: "admin", claimedChats: 0 });
     expect(h.updates[0]).not.toHaveProperty("role");
     expect(h.grant).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/auth/verify before the public release (Phase 1)", () => {
+  beforeEach(() => {
+    process.env.PUBLIC_RELEASE = "false";
+  });
+
+  it("refuses a new couple without touching the account", async () => {
+    const res = await post({ method: "email", identifier: "a@b.com", role: "couple" });
+    expect(res.status).toBe(403);
+    expect((await res.json()).closed).toBe(true);
+    expect(h.auth.verifyOtp).not.toHaveBeenCalled();
+    expect(h.updates).toHaveLength(0);
+  });
+
+  it("refuses a couple when no role is sent (the old default)", async () => {
+    const res = await post({ method: "phone", identifier: "+17045551234" });
+    expect(res.status).toBe(403);
+  });
+
+  it("still lets vendors in", async () => {
+    const res = await post({ method: "email", identifier: "shop@b.com", role: "vendor" });
+    expect(await res.json()).toMatchObject({ ok: true, role: "vendor" });
+  });
+
+  it("lets a beta email in as a couple", async () => {
+    process.env.PUBLIC_RELEASE_BETA_EMAILS = "tester@b.com";
+    const res = await post({ method: "email", identifier: "Tester@B.com", role: "couple" });
+    expect(await res.json()).toMatchObject({ ok: true, role: "couple" });
   });
 });

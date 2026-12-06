@@ -2,11 +2,19 @@
 // Step 1 of turning a guest into an account: attach an email/phone and send a code.
 // The guest keeps the same user id, so their saved wedding comes along.
 import { supabaseServer } from "@/lib/supabase/server";
-import { Identifier, credential, fail, firstIssue } from "@/lib/auth";
+import { z } from "zod";
+import { Identifier, SignupRole, credential, fail, firstIssue } from "@/lib/auth";
+import { COUPLES_NOT_OPEN, canCreateCouple } from "@/lib/release";
+
+// The role is optional here (older clients don't send it); /api/auth/verify checks it again.
+const Body = z.intersection(Identifier, z.object({ role: SignupRole.optional() }));
 
 export async function POST(req: Request) {
-  const parsed = Identifier.safeParse(await req.json());
+  const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return fail(firstIssue(parsed.error));
+  // Phase 1 (phased-launch-spec.md): no code is sent for a new couple account while couples are closed.
+  if (parsed.data.role === "couple" && !canCreateCouple(parsed.data.method === "email" ? parsed.data.identifier : null))
+    return Response.json({ ok: false, closed: true, error: COUPLES_NOT_OPEN }, { status: 403 });
 
   const sb = await supabaseServer();
   let {

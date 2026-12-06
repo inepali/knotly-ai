@@ -28,16 +28,19 @@ const SUBMIT: Record<Mode, string> = {
 export default function AccountForm({
   initialMode,
   initialRole = "couple",
+  couplesOpen = true,
   reason,
   onDone,
 }: {
   initialMode: "signup" | "signin";
   initialRole?: "couple" | "vendor";
+  /** False during Phase 1 (PUBLIC_RELEASE off): new accounts are vendor accounts only. */
+  couplesOpen?: boolean;
   reason: string;
   onDone: (role: Role) => void;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [role, setRole] = useState<"couple" | "vendor">(initialRole);
+  const [role, setRole] = useState<"couple" | "vendor">(couplesOpen ? initialRole : "vendor");
   const [method, setMethod] = useState<Method>("email");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -92,7 +95,7 @@ export default function AccountForm({
     if (mode === "signup") {
       if (password.length < 8) return setError("Use at least 8 characters for your password.");
       if (!terms) return setError("Please accept the terms.");
-      const r = await post("/api/auth/signup", {});
+      const r = await post("/api/auth/signup", { role });
       if (r.ok) setMode("code");
       else if (r.exists) go("signin", "Looks like you already have an account. Sign in to continue.");
     } else if (mode === "code") {
@@ -135,7 +138,17 @@ export default function AccountForm({
               : reason)}
       </p>
 
-      {mode === "signup" && (
+      {mode === "signup" && !couplesOpen && (
+        <p className="rounded-lg bg-cyan-50 px-3 py-2 text-sm text-cyan-900">
+          Knotly is open to wedding vendors in the Carolinas first. Planning a wedding?{" "}
+          <a href="/coming-soon" className="font-semibold underline">
+            Join the couple waitlist
+          </a>
+          .
+        </p>
+      )}
+
+      {mode === "signup" && couplesOpen && (
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
           {(
             [

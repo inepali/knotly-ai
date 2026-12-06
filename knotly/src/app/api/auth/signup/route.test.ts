@@ -15,6 +15,8 @@ const email = { method: "email", identifier: "a@b.com" };
 beforeEach(() => {
   vi.clearAllMocks();
   auth.updateUser.mockResolvedValue({ error: null });
+  process.env.PUBLIC_RELEASE = "true";
+  delete process.env.PUBLIC_RELEASE_BETA_EMAILS;
 });
 
 describe("POST /api/auth/signup", () => {
@@ -62,5 +64,23 @@ describe("POST /api/auth/signup", () => {
     const res = await post(email);
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ ok: false, exists: true });
+  });
+});
+
+describe("POST /api/auth/signup before the public release (Phase 1)", () => {
+  beforeEach(() => {
+    process.env.PUBLIC_RELEASE = "false";
+    auth.getUser.mockResolvedValue({ data: { user: { id: "g1", is_anonymous: true } } });
+  });
+
+  it("sends no code for a new couple", async () => {
+    const res = await post({ ...email, role: "couple" });
+    expect(res.status).toBe(403);
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("sends the code for a vendor, or when no role is given", async () => {
+    expect((await post({ ...email, role: "vendor" })).status).toBe(200);
+    expect((await post(email)).status).toBe(200);
   });
 });

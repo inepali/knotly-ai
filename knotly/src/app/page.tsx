@@ -11,6 +11,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatUsd, type CatalogItem } from "@/lib/addons";
 import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, organizationNode, websiteNode } from "@/lib/vendor-seo";
+import { isPublicRelease } from "@/lib/release";
 
 export const revalidate = 3600;
 
@@ -48,6 +49,9 @@ export default async function Home() {
   const catalog = await loadAddons();
   const addons = catalog.filter((c) => c.kind === "one_time");
   const bundles = catalog.filter((c) => c.kind === "bundle");
+  // Phase 1 (phased-launch-spec.md): vendors join now; couples get the waitlist. Read per render
+  // (the page revalidates hourly, and a flag change ships with a redeploy anyway).
+  const couplesOpen = isPublicRelease();
   const price = addons[0] && addons.every((a) => a.price_cents === addons[0].price_cents) ? formatUsd(addons[0].price_cents) : null;
 
   return (
@@ -74,10 +78,26 @@ export default async function Home() {
                   Vendors who are free on your day and fit your budget send you estimates. Then plan the rest (guests,
                   website, RSVPs) in the same place.
                 </p>
+                {!couplesOpen && (
+                  <p className="mt-6 rounded-xl bg-white px-4 py-3 text-sm text-gray-700 shadow-sm ring-1 ring-cyan-100">
+                    <strong>Opening soon for couples.</strong> Carolinas wedding vendors can set up their free page now.
+                  </p>
+                )}
                 <div className="mt-8 flex flex-wrap justify-center gap-4 lg:justify-start">
-                  <Button href="/signup" color="cyan">
-                    Post your wedding, free
-                  </Button>
+                  {couplesOpen ? (
+                    <Button href="/signup" color="cyan">
+                      Post your wedding, free
+                    </Button>
+                  ) : (
+                    <>
+                      <Button href="/signup?role=vendor" color="cyan">
+                        Join as a vendor, free
+                      </Button>
+                      <Button href="/coming-soon" variant="outline">
+                        Couples: join the waitlist
+                      </Button>
+                    </>
+                  )}
                   <Button href="/wedding-vendors" variant="outline">
                     Browse vendors
                   </Button>

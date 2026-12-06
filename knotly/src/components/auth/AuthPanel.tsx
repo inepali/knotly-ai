@@ -9,9 +9,12 @@ export function AuthPanel({
   mode,
   role,
   coupleNext,
+  couplesOpen = true,
 }: {
   mode: "signup" | "signin";
   role?: "couple" | "vendor";
+  /** False during Phase 1: sign-up is for vendors only (src/lib/release.ts). */
+  couplesOpen?: boolean;
   /** Where a couple goes instead of their usual home (e.g. Our Wedding prefilled from a listing page). */
   coupleNext?: string;
 }) {
@@ -20,9 +23,12 @@ export function AuthPanel({
     <AccountForm
       initialMode={mode}
       initialRole={role}
+      couplesOpen={couplesOpen}
       reason={
         mode === "signup"
-          ? "Choose what you're here to do, then add your email or phone."
+          ? couplesOpen
+            ? "Choose what you're here to do, then add your email or phone."
+            : "Create your free vendor account with your email or phone."
           : "Welcome back. Sign in to pick up where you left off."
       }
       onDone={(signedInAs) => {
