@@ -31,7 +31,7 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
     sb
       .from("vendors")
       .select(
-        "id, business_name, category, bio, metro_slug, website, vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source)"
+        "id, business_name, category, bio, metro_slug, vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source)"
       )
       .eq("id", id)
       .maybeSingle(),
@@ -58,11 +58,6 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
           {city(vendor.metro_slug) && ` · ${city(vendor.metro_slug)}`}
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{vendor.business_name}</h1>
-        {vendor.website && (
-          <a href={vendor.website} target="_blank" rel="noreferrer" className="text-sm text-gray-500 underline-offset-2 hover:underline">
-            {vendor.website}
-          </a>
-        )}
         {vendor.bio && <p className="mt-3 text-gray-700">{vendor.bio}</p>}
         {thread && (
           <Link
