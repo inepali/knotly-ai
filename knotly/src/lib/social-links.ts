@@ -89,11 +89,11 @@ export type CleanLink = { platform: Platform; url: string; handle: string | null
  * string or fragment (tracking junk). Returns an error message for the form instead of throwing.
  */
 export function cleanLink(raw: string, chosen?: Platform | null): CleanLink | { error: string } {
+  if (chosen === "google") return { error: "Pick your Google Business Profile with the search box instead." };
   const url = parseLink(raw);
   if (!url) return { error: "That doesn't look like a web address." };
   const detected = detectPlatform(url);
-  const platform = chosen && chosen !== "google" ? chosen : detected;
-  if (platform === "google") return { error: "Pick your Google Business Profile with the search box instead." };
+  const platform = chosen ?? detected;
   if (platform !== "other" && detected !== platform)
     return { error: `That isn't ${/^[AEIOU]/.test(platformLabel(platform)) ? "an" : "a"} ${platformLabel(platform)} address.` };
   if (platform === "other" && detected !== "other") {
