@@ -12,8 +12,17 @@ import {
   updatePackageAction,
 } from "@/app/vendor/dashboard/actions";
 import { useAction, wholeNumber } from "./useAction";
+import PackageAvatarField, { type PortfolioThumb } from "./PackageAvatarField";
 
-type Item = { id: string; name: string; description: string | null; price: number; inclusions?: string[] | null };
+type Item = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  inclusions?: string[] | null;
+  avatar_path?: string | null;
+  avatar_updated_at?: string | null;
+};
 type Kind = "package" | "addon";
 
 const COPY = {
@@ -21,7 +30,8 @@ const COPY = {
   addon: { title: "Add-ons", noun: "add-on", empty: "No add-ons. These are optional extras sold on top of a package." },
 } as const;
 
-export default function OfferEditor({ kind, items }: { kind: Kind; items: Item[] }) {
+// `photos`: the vendor's portfolio thumbnails, offered as package images (packages only).
+export default function OfferEditor({ kind, items, photos = [] }: { kind: Kind; items: Item[]; photos?: PortfolioThumb[] }) {
   const copy = COPY[kind];
   return (
     <section>
@@ -32,18 +42,18 @@ export default function OfferEditor({ kind, items }: { kind: Kind; items: Item[]
           .toSorted((a, b) => a.price - b.price)
           .map((it) => (
             <li key={it.id}>
-              <Row kind={kind} item={it} />
+              <Row kind={kind} item={it} photos={photos} />
             </li>
           ))}
         <li>
-          <Row kind={kind} item={null} />
+          <Row kind={kind} item={null} photos={photos} />
         </li>
       </ul>
     </section>
   );
 }
 
-function Row({ kind, item }: { kind: Kind; item: Item | null }) {
+function Row({ kind, item, photos }: { kind: Kind; item: Item | null; photos: PortfolioThumb[] }) {
   const noun = COPY[kind].noun;
   const [f, setF] = useState({
     name: item?.name ?? "",
@@ -90,6 +100,8 @@ function Row({ kind, item }: { kind: Kind; item: Item | null }) {
 
   return (
     <form onSubmit={submit} className={`${panelClasses} grid gap-3 p-4 sm:grid-cols-[1fr_8rem]`}>
+      {/* The image saves on its own, so it's only offered once the package exists. */}
+      {kind === "package" && item && <PackageAvatarField pkg={item} photos={photos} />}
       <input aria-label={`${noun} name`} className={fieldClasses} placeholder={item ? "Name" : `New ${noun} name`} value={f.name} onChange={set("name")} required maxLength={80} />
       <input aria-label={`${noun} price`} className={fieldClasses} inputMode="numeric" placeholder="Price (USD)" value={f.price} onChange={set("price")} required />
       <textarea aria-label={`${noun} description`} className={`${fieldClasses} sm:col-span-2`} rows={2} placeholder="Description (optional)" value={f.description} onChange={set("description")} maxLength={kind === "package" ? 800 : 400} />

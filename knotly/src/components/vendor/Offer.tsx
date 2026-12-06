@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { Button } from "@/components/ui/Button";
 import { Logomark } from "@/components/ui/Logo";
+import { packageAvatarAlt, packageAvatarUrl } from "@/lib/package-avatar";
 
 export type Package = {
   id: string;
@@ -10,18 +11,40 @@ export type Package = {
   description?: string | null;
   price: number;
   inclusions?: string[] | null;
+  avatar_path?: string | null; // the vendor's image for this package; none → the Knotly mark
+  avatar_updated_at?: string | null;
 };
 export type AddOn = { id: string; name: string; description?: string | null; price: number };
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 // Styled after Pocket's pricing cards: the featured package is the dark card.
+/** The vendor's image for this package, or the Knotly mark when there isn't one. */
+export function PackageAvatar({ pkg, business }: { pkg: Package; business?: string | null }) {
+  const src = packageAvatarUrl(pkg);
+  if (!src) return <Logomark className="h-5 w-auto flex-none" />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- /media redirects to storage; next/image can't optimize it
+    <img
+      src={src}
+      alt={packageAvatarAlt(pkg.name, business)}
+      width={32}
+      height={32}
+      loading="lazy"
+      decoding="async"
+      className="h-8 w-8 flex-none rounded-full object-cover"
+    />
+  );
+}
+
 export function PackageCard({
   pkg,
   featured,
   onRequest,
+  business,
 }: {
   pkg: Package;
+  business?: string | null; // for the image's alt text
   featured?: boolean; // e.g. the middle tier
   onRequest?: () => void; // couples only
 }) {
@@ -33,7 +56,7 @@ export function PackageCard({
       )}
     >
       <h4 className={clsx("flex items-center text-sm font-semibold", featured ? "text-white" : "text-gray-900")}>
-        <Logomark className="h-5 w-auto flex-none" />
+        <PackageAvatar pkg={pkg} business={business} />
         <span className="ml-3">{pkg.name}</span>
         {featured && (
           <span className="ml-auto rounded-full bg-cyan-500 px-2 py-0.5 text-xs font-semibold text-white">Popular</span>
@@ -98,8 +121,10 @@ export function VendorOffer({
   addOns,
   onRequest,
   empty,
+  business,
 }: {
   packages: Package[];
+  business?: string | null;
   addOns: AddOn[];
   onRequest?: (pkg: Package) => void;
   empty?: string;
@@ -121,6 +146,7 @@ export function VendorOffer({
                 key={p.id}
                 pkg={p}
                 featured={p.id === featured}
+                business={business}
                 onRequest={onRequest ? () => onRequest(p) : undefined}
               />
             ))}

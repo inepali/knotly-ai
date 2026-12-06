@@ -31,7 +31,7 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
     sb
       .from("vendors")
       .select(
-        "id, business_name, category, bio, metro_slug, website, vendor_packages(id, name, description, price, inclusions), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source)"
+        "id, business_name, category, bio, metro_slug, website, vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source)"
       )
       .eq("id", id)
       .maybeSingle(),
@@ -94,6 +94,7 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
           packages={vendor.vendor_packages as Package[]}
           addOns={vendor.vendor_addons as AddOn[]}
           empty="No packages listed."
+          business={vendor.business_name}
         />
       </section>
 

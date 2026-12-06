@@ -27,10 +27,18 @@ import { applyReferralCode } from "@/lib/referrals";
 import { uploadProblem, uploadTicket, verifyUpload } from "@/lib/storage";
 import type { BusinessIdentityForm } from "@/lib/verification";
 import { cancelReviewRequest, sendReviewRequest } from "@/lib/actions/review-requests";
+import {
+  deletePackageAndAvatar,
+  removePackageAvatar,
+  requestPackageAvatarUpload,
+  setPackageAvatar,
+  type PackageIdInput,
+  type RequestPackageAvatarUploadInput,
+  type SetPackageAvatarInput,
+} from "@/lib/actions/vendor-package-avatar";
 import type { CancelReviewRequestInput, SendReviewRequestInput } from "@/lib/review-requests";
 import {
   deleteAddOn,
-  deletePackage,
   deleteTestimonial,
   publishProfile,
   saveAddOns,
@@ -124,7 +132,16 @@ export const deleteReviewAction = async (i: DeleteItemInput) => run((sb, u) => d
 
 export const addPackagesAction = async (i: SavePackagesInput) => run((sb, u) => savePackages(sb, u, i));
 export const updatePackageAction = async (i: UpdatePackageInput) => run((sb, u) => updatePackage(sb, u, i));
-export const deletePackageAction = async (i: DeleteItemInput) => run((sb, u) => deletePackage(sb, u, i));
+export const deletePackageAction = async (i: DeleteItemInput) => run((sb, u) => deletePackageAndAvatar(sb, u, i));
+
+// Package images: the browser gets an upload ticket, sends the file to storage, then sets it here.
+export async function requestPackageAvatarUploadAction(i: RequestPackageAvatarUploadInput) {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  return requestPackageAvatarUpload(me.sb, me.userId, i);
+}
+export const setPackageAvatarAction = async (i: SetPackageAvatarInput) => run((sb, u) => setPackageAvatar(sb, u, i));
+export const removePackageAvatarAction = async (i: PackageIdInput) => run((sb, u) => removePackageAvatar(sb, u, i));
 export const addAddOnsAction = async (i: SaveAddOnsInput) => run((sb, u) => saveAddOns(sb, u, i));
 export const updateAddOnAction = async (i: UpdateAddOnInput) => run((sb, u) => updateAddOn(sb, u, i));
 export const deleteAddOnAction = async (i: DeleteItemInput) => run((sb, u) => deleteAddOn(sb, u, i));
