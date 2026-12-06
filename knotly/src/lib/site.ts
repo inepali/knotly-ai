@@ -1,6 +1,9 @@
 // src/lib/site.ts — the public address of the app, for links, canonical URLs, sitemaps and emails.
 export const SITE_NAME = "Knotly";
 
+/** Open Graph fields every public page shares. A page's own openGraph replaces the root one, so spread this in. */
+export const OG_BASE = { siteName: SITE_NAME, locale: "en_US", type: "website" } as const;
+
 const clean = (u: string) => u.replace(/\/$/, "");
 const https = (host?: string) => (host ? `https://${host}` : "");
 

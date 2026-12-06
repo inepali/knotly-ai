@@ -7,9 +7,9 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { categoryLabel } from "@/lib/categories";
-import { SITE_NAME, siteUrl } from "@/lib/site";
+import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { reviewBadge } from "@/lib/review-requests";
-import { jsonLdString, metaDescription, vendorJsonLd, vendorPath } from "@/lib/vendor-seo";
+import { jsonLdString, vendorDescription, vendorJsonLd, vendorPath, vendorTitle } from "@/lib/vendor-seo";
 import { cityPath, listingNoun, listingPath, lowerNoun } from "@/lib/listing";
 import { isPublicVendor } from "@/lib/public-listing";
 import { Breadcrumbs, RatingBadge, VerifiedBadge } from "@/components/listing/ListingParts";
@@ -77,14 +77,19 @@ const getGallery = cache(async (v: { id: string; business_name: string; category
 function copy(v: NonNullable<Awaited<ReturnType<typeof getVendor>>>) {
   const kind = categoryLabel(v.category);
   const place = v.city ? `${v.city.name}, ${v.city.state}` : "the Carolinas";
+  const prices = v.vendor_packages.map((p) => p.price);
   return {
     kind,
     place,
-    title: `${v.business_name} | ${kind} in ${place}`,
-    description: metaDescription(
-      v.bio,
-      `${v.business_name} is a wedding ${kind.toLowerCase()} serving ${place}. See packages, pricing and reviews on ${SITE_NAME}.`
-    ),
+    title: vendorTitle(v.business_name, kind, place, SITE_NAME),
+    description: vendorDescription({
+      bio: v.bio,
+      name: v.business_name,
+      label: kind,
+      place,
+      fromPrice: prices.length ? Math.min(...prices) : null,
+      site: SITE_NAME,
+    }),
   };
 }
 
@@ -101,7 +106,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: c.title,
     description: c.description,
     alternates: url ? { canonical: url } : undefined,
-    openGraph: { type: "website", siteName: SITE_NAME, title: c.title, description: c.description, url, images },
+    openGraph: { ...OG_BASE, title: c.title, description: c.description, url, images },
     twitter: { card: cover ? "summary_large_image" : "summary", title: c.title, description: c.description, images: cover ? [cover.full] : undefined },
   };
 }
@@ -126,6 +131,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
     website: v.website,
     url,
     homeUrl: siteUrl(),
+    siteName: SITE_NAME,
     images: gallery.photos.map((p) => p.full),
     cityUrl: v.metro_slug ? `${siteUrl()}${cityPath(v.metro_slug)}` : undefined,
     listingUrl: v.metro_slug ? `${siteUrl()}${listingPath(v.metro_slug, v.category)}` : undefined,

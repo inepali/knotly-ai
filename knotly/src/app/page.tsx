@@ -9,7 +9,8 @@ import { SiteHeader } from "@/components/ui/SiteHeader";
 import HeroShowcase from "@/components/home/HeroShowcase";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatUsd, type CatalogItem } from "@/lib/addons";
-import { SITE_NAME, siteUrl } from "@/lib/site";
+import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
+import { jsonLdString, organizationNode, websiteNode } from "@/lib/vendor-seo";
 
 export const revalidate = 3600;
 
@@ -18,6 +19,12 @@ export const metadata: Metadata = {
   description:
     "Tell Knotly your date, city, budget and the vendors you need. Vendors who are free on your day and fit your budget send estimates. Free for couples in the Carolinas.",
   alternates: { canonical: siteUrl() },
+  openGraph: {
+    ...OG_BASE,
+    url: siteUrl(),
+    title: `${SITE_NAME}: post your wedding once, get estimates from vendors who are free`,
+    description: "Vendors who are free on your day and fit your budget send estimates. Free for couples in the Carolinas.",
+  },
 };
 
 const STEPS = [
@@ -210,6 +217,16 @@ export default async function Home() {
         </section>
       </main>
       <SiteFooter />
+      {/* Who runs the site, so search engines tie every Knotly page to one site and organization. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdString({
+            "@context": "https://schema.org",
+            "@graph": [websiteNode(siteUrl(), SITE_NAME), organizationNode(siteUrl(), SITE_NAME, `${siteUrl()}/apple-icon.png`)],
+          }),
+        }}
+      />
     </div>
   );
 }

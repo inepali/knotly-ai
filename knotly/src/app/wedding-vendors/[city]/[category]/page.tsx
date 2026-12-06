@@ -5,7 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { SITE_NAME, siteUrl } from "@/lib/site";
+import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { categoryFromParam, categoryParam, jsonLdString, vendorPath } from "@/lib/vendor-seo";
 import { VENDOR_CATEGORIES } from "@/lib/categories";
 import {
@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: d.copy.description,
     alternates: { canonical: url },
     robots: isIndexable(d.vendors.length) ? undefined : { index: false, follow: true },
-    openGraph: { type: "website", siteName: SITE_NAME, title: d.copy.h1, description: d.copy.description, url },
+    openGraph: { ...OG_BASE, title: d.copy.h1, description: d.copy.description, url },
     twitter: { card: "summary", title: d.copy.h1, description: d.copy.description },
   };
 }

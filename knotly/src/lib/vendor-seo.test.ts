@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { categoryFromParam, categoryParam, jsonLdString, metaDescription, vendorJsonLd, vendorPath, type SeoVendor } from "./vendor-seo";
+import {
+  categoryFromParam,
+  categoryParam,
+  jsonLdString,
+  metaDescription,
+  organizationNode,
+  vendorDescription,
+  vendorJsonLd,
+  vendorPath,
+  vendorTitle,
+  weddingKind,
+  websiteNode,
+  type SeoVendor,
+} from "./vendor-seo";
 
 describe("vendor URLs", () => {
   it("builds the path from city, category and slug", () => {
@@ -97,5 +110,50 @@ describe("vendorJsonLd", () => {
   });
   it("escapes < so text can't close the script tag", () => {
     expect(jsonLdString({ a: "</script><b>" })).not.toContain("</script>");
+  });
+});
+
+describe("vendor search title and snippet", () => {
+  it("says 'wedding' once in the kind", () => {
+    expect(weddingKind("Photographer")).toBe("Wedding Photographer");
+    expect(weddingKind("Wedding Planner")).toBe("Wedding Planner");
+  });
+  it("adds the site name only when the title still fits", () => {
+    expect(vendorTitle("Golden Hour", "Photographer", "Charlotte, NC", "Knotly")).toBe(
+      "Golden Hour | Wedding Photographer in Charlotte, NC | Knotly"
+    );
+    expect(vendorTitle("Golden Hour Photography", "Photographer", "Charlotte, NC", "Knotly")).toBe(
+      "Golden Hour Photography | Wedding Photographer in Charlotte, NC"
+    );
+  });
+  it("adds what, where and price after a short bio", () => {
+    const d = vendorDescription({ bio: "Candid, documentary photos", name: "Golden Hour", label: "Photographer", place: "Charlotte, NC", fromPrice: 2600, site: "Knotly" });
+    expect(d).toBe("Candid, documentary photos. Wedding Photographer in Charlotte, NC. Packages from $2,600.");
+    expect(d.length).toBeLessThanOrEqual(155);
+  });
+  it("uses a long bio as it is, and a sentence about the vendor when there's no bio", () => {
+    const long = "We photograph weddings across the Carolinas with a calm, documentary approach and a warm film look that ages well.";
+    expect(vendorDescription({ bio: long, name: "G", label: "Photographer", place: "Charlotte, NC", site: "Knotly" })).toBe(long);
+    expect(vendorDescription({ bio: null, name: "Golden Hour", label: "DJ", place: "Raleigh, NC", site: "Knotly" })).toBe(
+      "Golden Hour is a wedding DJ serving Raleigh, NC. See packages, photos and reviews on Knotly."
+    );
+  });
+});
+
+describe("page, site and organization nodes", () => {
+  const graph = vendorJsonLd({ ...vendor, images: ["https://cdn/a.webp"] })["@graph"] as Record<string, any>[]; // eslint-disable-line @typescript-eslint/no-explicit-any
+  it("ties the profile page to the business, breadcrumbs and site", () => {
+    const page = graph.find((n) => n["@type"] === "ProfilePage")!;
+    expect(page.mainEntity).toEqual({ "@id": `${vendor.url}#business` });
+    expect(page.breadcrumb).toEqual({ "@id": `${vendor.url}#breadcrumbs` });
+    expect(page.isPartOf).toEqual({ "@id": "https://knotly.test/#website" });
+    expect(page.primaryImageOfPage.url).toBe("https://cdn/a.webp");
+  });
+  it("offers are services", () => {
+    expect(graph[0].makesOffer[0].itemOffered).toMatchObject({ "@type": "Service", serviceType: "Wedding Photographer" });
+  });
+  it("uses one id for the site and the organization", () => {
+    expect(websiteNode("https://knotly.test", "Knotly")).toMatchObject({ "@id": "https://knotly.test/#website", publisher: { "@id": "https://knotly.test/#organization" } });
+    expect(organizationNode("https://knotly.test", "Knotly", "https://knotly.test/icon.png")["@id"]).toBe("https://knotly.test/#organization");
   });
 });

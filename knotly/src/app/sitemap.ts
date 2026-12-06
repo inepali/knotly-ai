@@ -1,10 +1,37 @@
 // src/app/sitemap.ts — /sitemap.xml: the home page, the listing pages that have enough vendors to
-// be indexed (see MIN_INDEXABLE_VENDORS), and every public vendor's page.
+// be indexed (see MIN_INDEXABLE_VENDORS), and every public vendor's page with its portfolio photos
+// (image entries help the photos show in Google Images).
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/site";
 import { vendorPath } from "@/lib/vendor-seo";
 import { cityPath, isIndexable, listingPath } from "@/lib/listing";
 import { listedVendors } from "@/lib/public-listing";
+import { portfolioUrl } from "@/lib/portfolio";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+
+/** Photos listed per vendor page (cover first). Google reads up to 1,000 per URL; a few is plenty. */
+const IMAGES_PER_VENDOR = 10;
+
+/** Portfolio photo paths by vendor, cover first then the vendor's order. Empty if the read fails. */
+async function photosByVendor(vendorIds: string[]) {
+  const out = new Map<string, string[]>();
+  if (!vendorIds.length) return out;
+  const { data, error } = await supabaseAdmin
+    .from("vendor_portfolio_images")
+    .select("vendor_id, storage_path, is_cover, sort_order")
+    .in("vendor_id", vendorIds)
+    .order("is_cover", { ascending: false })
+    .order("sort_order");
+  if (error) {
+    console.error("[sitemap] portfolio images", error.message);
+    return out;
+  }
+  for (const row of (data ?? []) as { vendor_id: string; storage_path: string }[]) {
+    const list = out.get(row.vendor_id) ?? [];
+    if (list.length < IMAGES_PER_VENDOR) out.set(row.vendor_id, [...list, row.storage_path]);
+  }
+  return out;
+}
 
 export const dynamic = "force-dynamic"; // read the current vendors on each request
 
@@ -37,17 +64,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // City pages: any city with at least one indexable category page.
   const cities = [...new Set(indexable.map((group) => group[0].listing_metro))];
-  const cityPages: Entry[] = cities.map((slug) => ({ url: `${base}${cityPath(slug)}`, changeFrequency: "daily", priority: 0.8 }));
-  const index: Entry[] = cities.length ? [{ url: `${base}/wedding-vendors`, changeFrequency: "weekly", priority: 0.6 }] : [];
+  const cityPages: Entry[] = cities.map((slug) => ({
+    url: `${base}${cityPath(slug)}`,
+    lastModified: latest(rows.filter((r) => r.listing_metro === slug).map((r) => r.updated_at)),
+    changeFrequency: "daily",
+    priority: 0.8,
+  }));
+  const index: Entry[] = cities.length
+    ? [{ url: `${base}/wedding-vendors`, lastModified: latest(rows.map((r) => r.updated_at)), changeFrequency: "weekly", priority: 0.6 }]
+    : [];
 
   // Vendor pages: each public vendor once (they appear in several cities' listings).
+  const photos = await photosByVendor([...new Set(rows.map((r) => r.vendor_id))]);
   const seen = new Set<string>();
   const vendorPages: Entry[] = rows.flatMap((r) => {
     if (seen.has(r.vendor_id)) return [];
     seen.add(r.vendor_id);
     const path = vendorPath({ slug: r.slug, metro_slug: r.home_metro, category: r.category });
     return path
-      ? [{ url: `${base}${path}`, lastModified: r.updated_at ? new Date(r.updated_at) : undefined, changeFrequency: "weekly" as const, priority: 0.7 }]
+      ? [
+          {
+            url: `${base}${path}`,
+            lastModified: r.updated_at ? new Date(r.updated_at) : undefined,
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+            ...(photos.get(r.vendor_id)?.length && { images: photos.get(r.vendor_id)!.map((p) => portfolioUrl(p, base)) }),
+          },
+        ]
       : [];
   });
 
