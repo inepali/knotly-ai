@@ -101,8 +101,9 @@ export type Plan = {
 export async function planReply(threadId: string, guidance?: string): Promise<Plan | null> {
   const loaded = await loadVendorCtx(threadId);
   if (!loaded || loaded.paused) return null;
-  // Launch period: every assistant drafts for approval, whatever level the vendor picked.
-  const ctx = draftOnlyNow() ? { ...loaded, settings: { ...loaded.settings, autonomy_level: 0 } } : loaded;
+  // A vendor's first 14 days: their assistant drafts for approval, whatever level they picked.
+  const until = (loaded.settings as { draft_only_until?: string | null }).draft_only_until;
+  const ctx = draftOnlyNow(until) ? { ...loaded, settings: { ...loaded.settings, autonomy_level: 0 } } : loaded;
   const raw = await decide(ctx, guidance, {
     onCall: (call) => recordAiUsage({ feature: "vendor_agent", vendorId: ctx.vendorId, threadId }, call),
   });

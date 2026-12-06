@@ -50,10 +50,13 @@ export async function setAutonomy(sb: Sb, userId: string, input: unknown) {
   if (!p.ok) return p;
   const { level } = p.data;
 
-  // Anything above Shadow (drafts only) waits for the launch lock and 10 approved drafts.
+  // Anything above Shadow (drafts only) waits for the vendor's first 14 days and 10 approved drafts.
   if (level > 0) {
-    const { data: s } = await sb.from("vendor_agent_stats").select("approved_as_is, changed_by_human").eq("vendor_id", userId).maybeSingle();
-    const why = autonomyLockReason((s?.approved_as_is ?? 0) + (s?.changed_by_human ?? 0));
+    const [{ data: s }, { data: st }] = await Promise.all([
+      sb.from("vendor_agent_stats").select("approved_as_is, changed_by_human").eq("vendor_id", userId).maybeSingle(),
+      sb.from("vendor_agent_settings").select("draft_only_until").eq("vendor_id", userId).maybeSingle(),
+    ]);
+    const why = autonomyLockReason((s?.approved_as_is ?? 0) + (s?.changed_by_human ?? 0), st?.draft_only_until ?? null);
     if (why) return fail(why);
   }
   const { error } = await sb.from("vendor_agent_settings").update({ autonomy_level: level }).eq("vendor_id", userId);
@@ -88,8 +91,9 @@ export async function saveCustomInstructions(sb: Sb, userId: string, input: unkn
 export async function getAgentStats(sb: Sb, userId: string) {
   const [{ data: s }, { data: st }] = await Promise.all([
     sb.from("vendor_agent_stats").select("*").eq("vendor_id", userId).maybeSingle(),
-    sb.from("vendor_agent_settings").select("autonomy_level").eq("vendor_id", userId).single(),
+    sb.from("vendor_agent_settings").select("autonomy_level, draft_only_until").eq("vendor_id", userId).single(),
   ]);
+  const until = (st?.draft_only_until as string | null | undefined) ?? null;
   const approved = s?.approved_as_is ?? 0,
     changed = s?.changed_by_human ?? 0;
   const approvalRate = approved + changed ? approved / (approved + changed) : null;
@@ -97,10 +101,10 @@ export async function getAgentStats(sb: Sb, userId: string) {
     ...s,
     level: st?.autonomy_level,
     approvalRate,
-    autonomyLock: autonomyLockReason(approved + changed),
-    draftOnlyNow: draftOnlyNow(),
+    autonomyLock: autonomyLockReason(approved + changed, until),
+    draftOnlyNow: draftOnlyNow(until),
     suggestion:
-      !draftOnlyNow() && approved >= 20 && (approvalRate ?? 0) >= 0.9 && (st?.autonomy_level ?? 0) < 2
+      !draftOnlyNow(until) && approved >= 20 && (approvalRate ?? 0) >= 0.9 && (st?.autonomy_level ?? 0) < 2
         ? "You approved 90%+ of drafts unchanged. Consider Autopilot (level 2)."
         : null,
   });

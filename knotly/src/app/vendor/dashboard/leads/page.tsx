@@ -8,6 +8,8 @@ import { panelClasses } from "@/components/ui/fields";
 import PageLeads from "@/components/vendor/PageLeads";
 import { listPageLeads } from "@/lib/page-leads";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import ReadinessCard from "@/components/vendor/ReadinessCard";
+import { isPublicRelease } from "@/lib/release";
 
 type LeadThread = {
   id: string;
@@ -33,7 +35,8 @@ export default async function NeedsYouPage() {
     .order("created_at");
 
   // Leads: posts where the agent isn't replying (paused), so the vendor answers by hand.
-  const [{ data: msgs }, { data: leads }] = await Promise.all([
+  // Locked: posts for a vendor based outside NC/SC who isn't Verified yet (phased launch): view only.
+  const [{ data: msgs }, { data: leads }, { data: lockedRows }] = await Promise.all([
     // The couple's latest message for each escalation
     (items ?? []).length
       ? sb
@@ -48,6 +51,13 @@ export default async function NeedsYouPage() {
       .select("id, created_at, messages(body, sender, payload, created_at)")
       .eq("origin", "post")
       .eq("vendor_agent_paused", true)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    sb
+      .from("threads")
+      .select("id, created_at, messages(body, sender, payload, created_at)")
+      .eq("origin", "post")
+      .eq("status", "locked")
       .order("created_at", { ascending: false })
       .limit(50),
   ]);
@@ -104,13 +114,48 @@ export default async function NeedsYouPage() {
     at: t.created_at,
   }));
 
+  const lockedLeads = ((lockedRows ?? []) as unknown as LeadThread[]).map((t) => ({
+    id: t.id,
+    request: t.messages.find((m) => m.payload?.type === "project_post")?.body ?? "A couple posted their wedding.",
+    at: t.created_at,
+  }));
+
   return (
     <div>
+      <ReadinessCard sb={sb} userId={userId} couplesOpen={isPublicRelease()} />
+      {lockedLeads.length > 0 && (
+        <section className="mb-8 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
+          <h2 className="text-lg font-semibold text-amber-950">
+            {lockedLeads.length} couple{lockedLeads.length === 1 ? " is" : "s are"} looking for you. Finish verification to respond.
+          </h2>
+          <p className="mt-1 text-sm text-amber-950">
+            Your business is based outside North and South Carolina, so Knotly confirms your Carolinas work before you can send
+            estimates or messages. Nothing is charged while you wait.{" "}
+            <Link href="/vendor/dashboard/account#verification" className="font-semibold underline">
+              Finish verification →
+            </Link>
+          </p>
+          <ul className="mt-3 space-y-3">
+            {lockedLeads.map((l) => (
+              <li key={l.id} className={`${panelClasses} p-4 text-sm`}>
+                <p className="text-xs font-medium text-amber-800">🔒 Verify to respond</p>
+                <p className="mt-1 max-w-2xl text-gray-700">{l.request}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <h1 className="text-2xl font-semibold tracking-tight">Leads ({items?.length ?? 0})</h1>
       <p className="mt-1 text-sm text-gray-600">Things your agent wants you to decide.</p>
 
       <div className="mt-6 space-y-4">
-        {!items?.length && <p className={`${panelClasses} p-6 text-sm text-gray-600`}>All clear. Your agent is handling everything.</p>}
+        {!items?.length && (
+          <p className={`${panelClasses} p-6 text-sm text-gray-600`}>
+            {isPublicRelease()
+              ? "All clear. Your agent is handling everything."
+              : "No leads from couples yet. Couples join Knotly at public launch; chats from your public page show up below."}
+          </p>
+        )}
         {items?.map((e) => (
           <EscalationCard
             key={e.id}
