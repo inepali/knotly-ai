@@ -26,6 +26,18 @@ describe("setAutonomy", () => {
     });
     expect((await setAutonomy(few.sb, "v1", { level: 0 })).ok).toBe(true);
   });
+
+  it("keeps a new vendor on drafts for their first 14 days, whatever they've approved", async () => {
+    const until = new Date(Date.now() + 5 * 86_400_000).toISOString();
+    const fresh = mockSb({
+      vendor_agent_stats: { data: { approved_as_is: 30, changed_by_human: 0 } },
+      vendor_agent_settings: { data: { draft_only_until: until } },
+    });
+    const r = await setAutonomy(fresh.sb, "v1", { level: 2 });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/first two weeks/);
+    expect(fresh.called("vendor_agent_settings", "update")).toHaveLength(0);
+  });
 });
 
 describe("saveRule", () => {

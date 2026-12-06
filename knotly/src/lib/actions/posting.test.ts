@@ -308,3 +308,53 @@ describe("orderMatches (service area)", () => {
     expect(queued.at(-1)!.vendor_id).toBe("v2"); // the out-of-area vendor waits until the end
   });
 });
+
+describe("postProject with vendors who can't connect yet (phased launch)", () => {
+  it("gives them a view-only locked thread with the post, outside the queue", async () => {
+    const { sb } = mockSb({
+      couple_projects: { data: project },
+      project_needs: { data: [need("photographer")] },
+    });
+    const admin = mockSb(
+      {
+        vendors: { data: [{ id: "v1", launch_area_ok: true }, { id: "v2", launch_area_ok: false }] },
+        threads: [
+          { data: null }, // last queue rank
+          { data: null }, // queue v1
+          { data: null }, // lock v2
+          { data: [{ id: "t2", status: "locked" }] }, // the locked thread
+        ],
+        project_needs: { data: need("photographer") },
+        messages: { data: null },
+      },
+      { data: [{ vendor_id: "v1" }, { vendor_id: "v2" }] }
+    );
+    h.admin = admin.sb;
+
+    const r = await postProject(sb, "u1");
+    expect(r).toEqual({ ok: true, data: { firstPost: true, matched: { photographer: 1 } } });
+    const [queued, locked] = admin.called("threads", "upsert").map((c) => c.args[0]) as {
+      vendor_id: string;
+      status: string;
+      queue_rank: number | null;
+    }[][];
+    expect(queued.map((x) => [x.vendor_id, x.status])).toEqual([["v1", "queued"]]);
+    expect(locked.map((x) => [x.vendor_id, x.status, x.queue_rank])).toEqual([["v2", "locked", null]]);
+    const posts = admin.called("messages", "insert")[0].args[0] as { thread_id: string; payload: { type: string } }[];
+    expect(posts).toEqual([expect.objectContaining({ thread_id: "t2", sender: "system", payload: expect.objectContaining({ type: "project_post" }) })]);
+  });
+});
+
+describe("advanceWaves after a vendor is released from locked", () => {
+  it("doesn't post the wedding twice", async () => {
+    const admin = mockSb({
+      couple_projects: { data: { ...project, posted_at: "x" } },
+      project_needs: { data: [need("photographer", { estimate_cap: 1 })] },
+      threads: [{ data: [thread("t1", "queued", 1)] }, { data: [{ id: "t1" }] }, { data: [thread("t1", "open", 1)] }],
+      messages: { data: [{ id: "m-post" }] }, // the post from when it was locked
+    });
+    h.admin = admin.sb;
+    expect(await advanceWaves("p1")).toEqual({ asked: 1 });
+    expect(admin.called("messages", "insert")).toHaveLength(0);
+  });
+});

@@ -92,7 +92,25 @@ export function orderMatches(matches: Match[], shuffle: (ids: string[]) => strin
   return [...shuffle(local.map((m) => m.vendor_id)), ...far.map((m) => m.vendor_id)].map((id) => byId.get(id)!);
 }
 
-/** Match vendors for one category and queue them (in area first). Returns how many. */
+/**
+ * Vendors who can't answer couples yet (based outside NC/SC and not Verified: phased-launch-spec.md
+ * D14). Unknown (not found, read failed) counts as able: the database refuses their estimates and
+ * messages anyway (guard_vendor_can_connect), this only keeps them out of the couple's slots.
+ */
+async function lockedVendors(vendorIds: string[]) {
+  if (!vendorIds.length) return new Set<string>();
+  const { data } = await supabaseAdmin.from("vendors").select("id, launch_area_ok").in("id", vendorIds);
+  return new Set(
+    ((data ?? []) as { id: string; launch_area_ok: boolean | null }[]).filter((v) => v.launch_area_ok === false).map((v) => v.id)
+  );
+}
+
+/**
+ * Match vendors for one category and queue them (in area first). Returns how many were queued.
+ * Vendors who can't connect yet get a view-only 'locked' thread with the post (so they see the
+ * lead in Leads) but no queue spot: they never take one of the couple's estimate slots. They join
+ * the end of the queue once Verified (release_launch_area_leads).
+ */
 async function queueMatches(project: ProjectRow, category: string) {
   const db = supabaseAdmin;
   const { data: matches, error } = await db.rpc("match_project_vendors", {
@@ -100,35 +118,45 @@ async function queueMatches(project: ProjectRow, category: string) {
     p_category: category,
   });
   if (error) return { error: error.message, queued: 0 };
-  const list = (matches ?? []) as Match[];
-  if (!list.length) return { error: null, queued: 0 };
-
-  const { data: last } = await db
-    .from("threads")
-    .select("queue_rank")
-    .eq("project_id", project.id)
-    .eq("origin", "post")
-    .order("queue_rank", { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
-  const start = (last?.queue_rank ?? 0) + 1;
+  const all = (matches ?? []) as Match[];
+  if (!all.length) return { error: null, queued: 0 };
+  const blocked = await lockedVendors(all.map((m) => m.vendor_id));
+  const list = all.filter((m) => !blocked.has(m.vendor_id));
+  const locked = all.filter((m) => blocked.has(m.vendor_id));
 
   // Equal weights until billing exists; then pass a weight that gives Pro vendors PRO_WEIGHT.
   const ordered = orderMatches(list);
-  const { error: insertError } = await db.from("threads").upsert(
-    ordered.map((m, i) => ({
-      project_id: project.id,
-      vendor_id: m.vendor_id,
-      status: "queued",
-      origin: "post",
-      queue_rank: start + i,
-    })),
-    { onConflict: "project_id,vendor_id", ignoreDuplicates: true }
-  );
-  if (insertError) return { error: insertError.message, queued: 0 };
+  if (ordered.length) {
+    const { data: last } = await db
+      .from("threads")
+      .select("queue_rank")
+      .eq("project_id", project.id)
+      .eq("origin", "post")
+      .order("queue_rank", { ascending: false, nullsFirst: false })
+      .limit(1)
+      .maybeSingle();
+    const start = (last?.queue_rank ?? 0) + 1;
+
+    const { error: insertError } = await db.from("threads").upsert(
+      ordered.map((m, i) => ({
+        project_id: project.id,
+        vendor_id: m.vendor_id,
+        status: "queued",
+        origin: "post",
+        queue_rank: start + i,
+      })),
+      { onConflict: "project_id,vendor_id", ignoreDuplicates: true }
+    );
+    if (insertError) return { error: insertError.message, queued: 0 };
+  }
+
+  if (locked.length) {
+    const lockError = await lockThreads(project, category, locked.map((m) => m.vendor_id));
+    if (lockError) return { error: lockError, queued: 0 };
+  }
 
   // How far each vendor is (vendors only; couples can't read thread_distances).
-  const measured = ordered.filter((m) => m.distance_miles != null && m.in_area != null);
+  const measured = all.filter((m) => m.distance_miles != null && m.in_area != null);
   if (measured.length) {
     const { data: rows } = await db
       .from("threads")
@@ -145,6 +173,54 @@ async function queueMatches(project: ProjectRow, category: string) {
     if (distError) console.error("[posting] thread distances", distError.message);
   }
   return { error: null, queued: ordered.length };
+}
+
+/** View-only threads for vendors who can't connect yet, each with the post so Leads can show it. */
+async function lockThreads(project: ProjectRow, category: string, vendorIds: string[]) {
+  const db = supabaseAdmin;
+  const { error } = await db.from("threads").upsert(
+    vendorIds.map((vendor_id) => ({ project_id: project.id, vendor_id, status: "locked", origin: "post", queue_rank: null })),
+    { onConflict: "project_id,vendor_id", ignoreDuplicates: true }
+  );
+  if (error) return error.message;
+  const [{ data: rows }, { data: need }] = await Promise.all([
+    db.from("threads").select("id, status").eq("project_id", project.id).in("vendor_id", vendorIds),
+    db.from("project_needs").select("category, budget, estimate_cap, service_hours").eq("project_id", project.id).eq("category", category).maybeSingle(),
+  ]);
+  const fresh = ((rows ?? []) as { id: string; status: string }[]).filter((r) => r.status === "locked");
+  if (!fresh.length) return null;
+  const n = (need as NeedRow | null) ?? { category, budget: null, estimate_cap: 0 };
+  const { error: msgError } = await db.from("messages").insert(
+    fresh.map((t) => ({
+      thread_id: t.id,
+      sender: "system",
+      status: "sent",
+      body: projectPostBody(project, n),
+      payload: postPayload(project, n),
+    }))
+  );
+  return msgError?.message ?? null;
+}
+
+const postPayload = (project: ProjectRow, need: NeedRow) => ({
+  type: "project_post",
+  category: need.category,
+  weddingDate: project.wedding_date,
+  metro: project.metro_slug,
+  guestCount: project.guest_count,
+  style: project.style,
+  budget: need.budget ?? project.budget_total,
+});
+
+/** True when a thread already carries the post (a vendor released from 'locked' after verification). */
+async function hasPost(threadId: string) {
+  const { data } = await supabaseAdmin
+    .from("messages")
+    .select("id")
+    .eq("thread_id", threadId)
+    .eq("payload->>type", "project_post")
+    .limit(1);
+  return Array.isArray(data) && data.length > 0;
 }
 
 export async function postProject(sb: Sb, userId: string) {
@@ -297,21 +373,14 @@ export async function advanceWaves(projectId: string) {
           .eq("status", "queued")
           .select("id");
         if (!data?.length) continue; // someone else got it
-        await db.from("messages").insert({
-          thread_id: t.id,
-          sender: "system",
-          status: "sent",
-          body: projectPostBody(project as ProjectRow, s.need),
-          payload: {
-            type: "project_post",
-            category: s.need.category,
-            weddingDate: project.wedding_date,
-            metro: project.metro_slug,
-            guestCount: project.guest_count,
-            style: project.style,
-            budget: s.need.budget ?? project.budget_total,
-          },
-        });
+        if (!(await hasPost(t.id)))
+          await db.from("messages").insert({
+            thread_id: t.id,
+            sender: "system",
+            status: "sent",
+            body: projectPostBody(project as ProjectRow, s.need),
+            payload: postPayload(project as ProjectRow, s.need),
+          });
         claimed.push({ id: t.id, need: s.need });
       }
     }

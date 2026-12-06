@@ -3,10 +3,17 @@
 import type { Metadata } from "next";
 import { AuthPanel } from "@/components/auth/AuthPanel";
 import { safeReturnPath } from "@/lib/public-chat";
+import { isPublicRelease } from "@/lib/release";
 
 export const metadata: Metadata = { title: "Sign in · Knotly" };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const { next } = await searchParams;
-  return <AuthPanel mode="signin" coupleNext={safeReturnPath(Array.isArray(next) ? next[0] : next) ?? undefined} />;
+  return (
+    <AuthPanel
+      mode="signin"
+      couplesOpen={isPublicRelease()}
+      coupleNext={safeReturnPath(Array.isArray(next) ? next[0] : next) ?? undefined}
+    />
+  );
 }

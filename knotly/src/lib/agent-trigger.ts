@@ -11,6 +11,18 @@ import { supabaseAdmin as db } from "./supabase/admin";
 
 export const agentWorkflowOn = () => process.env.AGENT_WORKFLOW === "1";
 
+/**
+ * False when the thread's vendor can't answer couples yet (based outside NC/SC, not Verified:
+ * phased-launch-spec.md D14). The database refuses their messages anyway; skipping here saves the
+ * model call. Unknown → true.
+ */
+export async function vendorCanConnect(threadId: string) {
+  const { data } = await db.from("threads").select("vendors(launch_area_ok)").eq("id", threadId).maybeSingle();
+  const v = (data as { vendors?: { launch_area_ok?: boolean | null } | { launch_area_ok?: boolean | null }[] | null } | null)?.vendors;
+  const ok = Array.isArray(v) ? v[0]?.launch_area_ok : v?.launch_area_ok;
+  return ok !== false;
+}
+
 /** A couple message arrived (triggerMessageId), or the vendor sent guidance for a fresh reply. */
 export function triggerVendorAgent(
   threadId: string,
@@ -18,10 +30,13 @@ export function triggerVendorAgent(
 ) {
   const triggerMessageId = opts.triggerMessageId ?? null;
   if (!agentWorkflowOn()) {
-    after(() => runVendorAgent(threadId, opts.guidance, triggerMessageId));
+    after(async () => {
+      if (await vendorCanConnect(threadId)) await runVendorAgent(threadId, opts.guidance, triggerMessageId);
+    });
     return;
   }
   after(async () => {
+    if (!(await vendorCanConnect(threadId))) return;
     try {
       await start(vendorReply, [{ threadId, triggerMessageId, guidance: opts.guidance }]);
     } catch (e) {

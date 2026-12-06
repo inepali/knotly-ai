@@ -68,6 +68,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/threads/[id
     .insert({ thread_id: id, sender: side, status: "sent", subject, body: parsed.data.body, author_id: user.id })
     .select("id")
     .single();
+  // KN403: a vendor based outside NC/SC who isn't Verified yet (phased-launch-spec.md D14).
+  if (error?.code === "KN403") return fail("Finish verification to answer couples. Open Get Verified on your Account page.", 403);
   if (error) return fail(error.message, 500);
 
   // Replying means they've read the conversation.

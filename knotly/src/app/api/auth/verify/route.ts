@@ -8,6 +8,7 @@ import { Identifier, Password, SignupRole, TERMS_VERSION, fail, firstIssue } fro
 import { grantSignupCredit } from "@/lib/signup-credit";
 import { claimChatsFromCookies } from "@/lib/public-chat-session";
 import { captureReferralFromCookie } from "@/lib/referral-cookie";
+import { COUPLES_NOT_OPEN, canCreateCouple } from "@/lib/release";
 
 const Body = z.intersection(
   Identifier,
@@ -23,6 +24,9 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return fail(firstIssue(parsed.error));
   const { method, identifier, code, password, role } = parsed.data;
+  // Phase 1 (phased-launch-spec.md): the real gate. An existing admin keeps their role below.
+  if (role === "couple" && !canCreateCouple(method === "email" ? identifier : null))
+    return Response.json({ ok: false, closed: true, error: COUPLES_NOT_OPEN }, { status: 403 });
 
   const sb = await supabaseServer();
   const { data, error } =
@@ -38,7 +42,7 @@ export async function POST(req: Request) {
   }
 
   // role, is_guest and email aren't user-editable (column grants), so the admin client
-  // writes them. Guests start as 'couple'; an admin is never downgraded here.
+  // writes them. Guests start as 'guest'; an admin is never downgraded here.
   const { data: current } = await supabaseAdmin
     .from("profiles")
     .select("role")

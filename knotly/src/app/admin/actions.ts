@@ -20,6 +20,7 @@ import {
   type WebsiteAssistantPricingInput,
 } from "@/lib/actions/ai-pricing";
 import { adminMarkCallDone, adminReviewIdentity, adminRevokeVerification, adminSetBookingUrl } from "@/lib/actions/verification";
+import { releaseLaunchAreaLeads } from "@/lib/launch-area";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -97,11 +98,17 @@ export async function removeMetroPricingAction(metroSlug: string): Promise<Resul
 }
 
 // Vendor verification (vendor-referrals-verification-spec.md).
-async function verificationAction(fn: (adminId: string) => Promise<{ ok: true } | { ok: false; error: string }>): Promise<Result> {
+async function verificationAction(
+  fn: (adminId: string) => Promise<{ ok: true; data?: unknown } | { ok: false; error: string }>,
+  vendorId?: string
+): Promise<Result> {
   const me = await adminOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await fn(me.userId);
   if (!r.ok) return { ok: false, error: r.error };
+  // Verified now: leads that waited for a vendor based outside NC/SC are released (phased launch).
+  if (vendorId && (r.data as { verified?: boolean } | undefined)?.verified)
+    await releaseLaunchAreaLeads(vendorId).catch((e) => console.error("[launch-area] release", e));
   revalidatePath("/admin/verifications");
   // A vendor who just became Verified may have paid out a referral: send those emails now
   // (the nightly cron catches anything missed).
@@ -109,9 +116,9 @@ async function verificationAction(fn: (adminId: string) => Promise<{ ok: true } 
   return { ok: true };
 }
 export const markCallDoneAction = async (i: { vendorId: string; spokeWith: string; notes?: string }) =>
-  verificationAction((a) => adminMarkCallDone(supabaseAdmin, a, i));
+  verificationAction((a) => adminMarkCallDone(supabaseAdmin, a, i), i.vendorId);
 export const reviewIdentityAction = async (i: { vendorId: string; approve: boolean; note?: string }) =>
-  verificationAction((a) => adminReviewIdentity(supabaseAdmin, a, i));
+  verificationAction((a) => adminReviewIdentity(supabaseAdmin, a, i), i.vendorId);
 export const revokeVerificationAction = async (i: { vendorId: string; reason: string }) =>
   verificationAction((a) => adminRevokeVerification(supabaseAdmin, a, i));
 export const setBookingUrlAction = async (url: string) => verificationAction((a) => adminSetBookingUrl(supabaseAdmin, a, url));

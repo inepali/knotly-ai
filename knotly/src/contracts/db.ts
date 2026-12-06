@@ -1,5 +1,8 @@
 // src/contracts/db.ts — database shapes shared by the db, ai and ui agents.
-// CONTRACT_VERSION: 6 (2026-12-04) — service area: vendor_leads statuses out_of_area + passed,
+// CONTRACT_VERSION: 7 (2026-12-06) — phased launch: profiles.role 'guest', vendor_leads status held,
+//   threads status locked, vendors.in_launch_area/launch_area_ok, waitlist, launch_regions.
+//   See 20261206130000_phased_launch.sql.
+// v6 (2026-12-04) — service area: vendor_leads statuses out_of_area + passed,
 //   escalation resolution passed, thread_distances. See 20261204170000_vendor_service_area.sql.
 // v5 (2026-11-28) — public-page chat: usage/wallet kind page_lead, vendor_leads,
 //   vendor_chat_sessions/messages. See 20261128200000_public_page_chat.sql.
@@ -81,7 +84,7 @@ export const PLANS = ["basic", "pro", "payg"] as const;
 export type Plan = (typeof PLANS)[number];
 export const USAGE_KINDS = ["estimate_view", "sms", "page_lead"] as const; // vendor_usage.ref_id is text: quote uuid, outbox id or lead uuid
 export const WALLET_KINDS = ["topup", "estimate_view", "sms", "refund", "adjust", "promo", "lead_credit", "page_lead"] as const;
-export const PAGE_LEAD_STATUSES = ["locked", "flagged", "new", "contacted", "converted", "spam", "out_of_area", "passed"] as const;
+export const PAGE_LEAD_STATUSES = ["locked", "held", "flagged", "new", "contacted", "converted", "spam", "out_of_area", "passed"] as const;
 export type PageLeadStatus = (typeof PAGE_LEAD_STATUSES)[number];
 export type WalletKind = (typeof WALLET_KINDS)[number];
 export const HOLD_STATUSES = ["held", "captured", "released"] as const;
