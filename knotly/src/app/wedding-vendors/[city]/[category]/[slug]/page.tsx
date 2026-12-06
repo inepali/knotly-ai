@@ -188,12 +188,9 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
                 estimateHref="/signup"
               />
             )}
-            {v.website && (
-              // The vendor typed this address, so we don't vouch for it to search engines.
-              <a href={v.website} target="_blank" rel="nofollow noopener noreferrer" className="text-sm text-gray-600 underline-offset-2 hover:underline">
-                Visit their website
-              </a>
-            )}
+            {/* No "Visit their website" link: couples contact vendors through Knotly (the chat or an
+                estimate), so leads and the lead fee stay on the platform. The website is still used by
+                the knowledge base and in structured data (sameAs). */}
           </div>
         </header>
 
