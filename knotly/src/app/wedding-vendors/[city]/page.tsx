@@ -4,7 +4,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SITE_NAME, siteUrl } from "@/lib/site";
+import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { VENDOR_CATEGORIES } from "@/lib/categories";
 import { jsonLdString } from "@/lib/vendor-seo";
 import { cityPath, countByCategory, isIndexable, listingJsonLd, listingNoun, listingPath, lowerNoun, nearbyCities, placeName } from "@/lib/listing";
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: d.description,
     alternates: { canonical: url },
     robots: d.indexable ? undefined : { index: false, follow: true },
-    openGraph: { type: "website", siteName: SITE_NAME, title: d.title, description: d.description, url },
+    openGraph: { ...OG_BASE, title: d.title, description: d.description, url },
   };
 }
 

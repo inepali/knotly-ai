@@ -104,3 +104,11 @@ Server-rendered on each request (`dynamic = "force-dynamic"`), like the sitemap,
 
 - `vendor-portfolio-spec.md`: public vs. pay-per-use vendors, cover photos
 - `form-first-migration-spec.md`: `match_project_vendors`, signup, My Wedding
+
+## SEO audit fixes (Dec 2026)
+- **Root metadata:** `metadataBase` is `siteUrl()`; shared Open Graph defaults (`OG_BASE`: site name, `en_US`, `website`) are spread into every public page's `openGraph`.
+- **Vendor page:** title is `{Business} | Wedding {Kind} in {City, ST}`, plus ` | Knotly` when it fits in 60 characters (`vendorTitle`). Bios under 110 characters get kind, city and starting price added to the snippet (`vendorDescription`). JSON-LD adds a `ProfilePage` (main entity = the business) and a `WebSite` node, and each `Offer` names its `Service`.
+- **/wedding-vendors:** dynamic description with real counts; each city card links to its top 5 vendor types (internal links to the category pages); a short "how it works" section; Open Graph/Twitter tags; `BreadcrumbList` + `ItemList` JSON-LD. Only cities with vendors are shown, busiest first.
+- **Home:** `WebSite` + `Organization` JSON-LD, sharing `@id`s with the vendor pages.
+- **Sitemap:** `lastmod` on the index and city pages; vendor pages list up to 10 portfolio photos as image entries.
+- **Config, not code:** canonical URLs come from `APP_URL`. It must be the host that serves pages (no redirect). See the PR for the www/apex decision.

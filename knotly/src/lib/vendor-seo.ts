@@ -25,6 +25,40 @@ export function metaDescription(text: string | null | undefined, fallback: strin
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 40)).replace(/[\s,.;:–-]+$/, "")}…`;
 }
 
+/** "Photographer" -> "Wedding Photographer"; "Wedding Planner" stays as is. */
+export const weddingKind = (label: string) => (/^wedding\b/i.test(label) ? label : `Wedding ${label}`);
+
+/** "Wedding DJ" -> "wedding DJ": lower-case for mid-sentence use, keeping acronyms. */
+const lowerKind = (label: string) =>
+  weddingKind(label)
+    .split(" ")
+    .map((w) => (/[A-Z]{2}/.test(w) ? w : w.toLowerCase()))
+    .join(" ");
+
+/**
+ * Search title: "{Business} | Wedding Photographer in Charlotte, NC", plus " | Knotly" when it
+ * still fits in about 60 characters (Google cuts longer titles).
+ */
+export function vendorTitle(name: string, label: string, place: string, site: string, max = 60) {
+  const title = `${name} | ${weddingKind(label)} in ${place}`;
+  return title.length + site.length + 3 <= max ? `${title} | ${site}` : title;
+}
+
+/**
+ * Search snippet for a vendor page. A short bio says little to a searcher on its own, so it gets
+ * what, where and the starting price after it. Long bios are used as they are (cut to fit).
+ */
+export function vendorDescription(o: { bio: string | null | undefined; name: string; label: string; place: string; fromPrice?: number | null; site: string }) {
+  const kind = lowerKind(o.label);
+  const from = o.fromPrice ? ` Packages from $${o.fromPrice.toLocaleString("en-US")}.` : "";
+  const context = `${o.name} is a ${kind} serving ${o.place}.${from}`;
+  const bio = (o.bio ?? "").replace(/\s+/g, " ").trim();
+  if (!bio) return metaDescription(`${context} See packages, photos and reviews on ${o.site}.`, context);
+  if (bio.length >= 110) return metaDescription(bio, context);
+  const end = /[.!?]$/.test(bio) ? "" : ".";
+  return metaDescription(`${bio}${end} ${weddingKind(o.label)} in ${o.place}.${from}`, context);
+}
+
 export type SeoVendor = {
   name: string;
   category: string;
@@ -32,6 +66,7 @@ export type SeoVendor = {
   website: string | null;
   url: string; // absolute URL of the public page
   homeUrl: string;
+  siteName?: string;
   cityUrl?: string; // absolute URL of the city's listing page, e.g. /wedding-vendors/charlotte-nc
   listingUrl?: string; // absolute URL of the category + city listing page
   images?: string[]; // absolute URLs of portfolio photos, cover first
@@ -72,6 +107,7 @@ export function vendorJsonLd(v: SeoVendor) {
         ...(p.description && { description: p.description }),
         price: p.price,
         priceCurrency: "USD",
+        itemOffered: { "@type": "Service", name: `${p.name} (${categoryLabel(v.category).toLowerCase()})`, serviceType: weddingKind(categoryLabel(v.category)) },
       })),
     }),
     ...(verified.length && {
@@ -99,11 +135,34 @@ export function vendorJsonLd(v: SeoVendor) {
   ];
   const breadcrumbs = {
     "@type": "BreadcrumbList",
+    "@id": `${v.url}#breadcrumbs`,
     itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })),
   };
+  // The page itself, tied to the business it's about and to the site it belongs to.
+  const page = {
+    "@type": "ProfilePage",
+    "@id": `${v.url}#page`,
+    url: v.url,
+    name: `${v.name}, ${lowerKind(categoryLabel(v.category))}${place ? ` in ${place}` : ""}`,
+    inLanguage: "en-US",
+    isPartOf: { "@id": `${v.homeUrl}/#website` },
+    mainEntity: { "@id": `${v.url}#business` },
+    breadcrumb: { "@id": `${v.url}#breadcrumbs` },
+    ...(v.images?.length && { primaryImageOfPage: { "@type": "ImageObject", url: v.images[0] } }),
+  };
 
-  return { "@context": "https://schema.org", "@graph": [business, breadcrumbs] };
+  return { "@context": "https://schema.org", "@graph": [business, breadcrumbs, page, websiteNode(v.homeUrl, v.siteName ?? "Knotly")] };
 }
 
 /** JSON for a <script type="application/ld+json">: "<" is escaped so text can't close the tag early. */
 export const jsonLdString = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
+
+/** The site as a whole (one @id everywhere, so search engines join the pages to one site). */
+export function websiteNode(homeUrl: string, name: string) {
+  return { "@type": "WebSite", "@id": `${homeUrl}/#website`, url: `${homeUrl}/`, name, inLanguage: "en-US", publisher: { "@id": `${homeUrl}/#organization` } };
+}
+
+/** Knotly itself, for the home page. */
+export function organizationNode(homeUrl: string, name: string, logoUrl: string) {
+  return { "@type": "Organization", "@id": `${homeUrl}/#organization`, name, url: `${homeUrl}/`, logo: { "@type": "ImageObject", url: logoUrl } };
+}
