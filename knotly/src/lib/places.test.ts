@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { cityLabel, isPlaceId, parseDetails, parseSuggestions } from "./places";
+import { cityLabel, isPlaceId, parseDetails, parseRating, parseSuggestions } from "./places";
 
 describe("places parsing", () => {
   it("keeps up to five suggestions with a valid place id", () => {
@@ -56,5 +56,16 @@ describe("places parsing", () => {
     expect(cityLabel("Paris, France")).toBeNull();
     expect(isPlaceId("ChIJ_abc-123")).toBe(true);
     expect(isPlaceId("../../etc")).toBe(false);
+  });
+});
+
+describe("parseRating", () => {
+  it("keeps a real rating, rounded to one decimal", () => {
+    expect(parseRating({ rating: 4.86, userRatingCount: 132 })).toEqual({ rating: 4.9, count: 132 });
+  });
+  it("is null when unrated or malformed", () => {
+    expect(parseRating({})).toBeNull();
+    expect(parseRating({ rating: 4.5, userRatingCount: 0 })).toBeNull();
+    expect(parseRating({ rating: 7, userRatingCount: 3 })).toBeNull();
   });
 });

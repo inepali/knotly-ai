@@ -121,6 +121,17 @@ export const reviewIdentityAction = async (i: { vendorId: string; approve: boole
   verificationAction((a) => adminReviewIdentity(supabaseAdmin, a, i), i.vendorId);
 export const revokeVerificationAction = async (i: { vendorId: string; reason: string }) =>
   verificationAction((a) => adminRevokeVerification(supabaseAdmin, a, i));
+// Social accounts confirmed on the owner call (vendor-social-links-knotly-score-spec.md).
+export const setSocialLinkStatusAction = async (i: { linkId: string; confirmed: boolean }) =>
+  verificationAction(async (a) => {
+    if (!/^[0-9a-f-]{36}$/i.test(i.linkId)) return { ok: false as const, error: "Link not found." };
+    const { error } = await supabaseAdmin.rpc("admin_set_social_link_status", {
+      p_admin: a,
+      p_link: i.linkId,
+      p_confirmed: i.confirmed,
+    });
+    return error ? { ok: false as const, error: error.message } : { ok: true as const };
+  });
 export const setBookingUrlAction = async (url: string) => verificationAction((a) => adminSetBookingUrl(supabaseAdmin, a, url));
 
 // Account block in the admin sidebar.

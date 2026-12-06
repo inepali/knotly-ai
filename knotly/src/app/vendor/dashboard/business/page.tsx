@@ -2,6 +2,10 @@
 import { requireVendor } from "@/lib/vendor-session";
 import BusinessForm from "@/components/dashboard/BusinessForm";
 import ServiceAreaForm from "@/components/dashboard/ServiceAreaForm";
+import SocialLinksForm from "@/components/dashboard/SocialLinksForm";
+import { listSocialLinks } from "@/lib/actions/social-links";
+import VendorScoreCard from "@/components/vendor/VendorScoreCard";
+import type { ScoreParts } from "@/lib/knotly-score";
 import { requestSiteUrl } from "@/lib/site";
 import { vendorPath } from "@/lib/vendor-seo";
 import { listConnectedClients, listReviewRequests } from "@/lib/actions/review-requests";
@@ -31,7 +35,12 @@ export default async function BusinessPage() {
     | { name: string; state: string }
     | undefined;
   const dollars = (c: number | null) => (c == null ? null : Math.round(c / 100));
-  const [clients, reviewRequests] = await Promise.all([listConnectedClients(sb, userId), listReviewRequests(sb, userId)]);
+  const [clients, reviewRequests, socialLinks, { data: score }] = await Promise.all([
+    listConnectedClients(sb, userId),
+    listReviewRequests(sb, userId),
+    listSocialLinks(sb, userId),
+    sb.from("vendor_scores").select("score, parts, review_count").eq("vendor_id", userId).maybeSingle(),
+  ]);
   const publicPath = vendor ? vendorPath({ slug: slugRow?.slug, metro_slug: vendor.metro_slug, category: vendor.category }) : null;
 
   return (
@@ -71,6 +80,14 @@ export default async function BusinessPage() {
             accommodationFee: dollars(area.accommodation_fee_cents),
             accommodationAfterMiles: area.accommodation_after_miles ?? null,
           }}
+        />
+      )}
+      {vendor && <SocialLinksForm links={socialLinks} />}
+      {vendor && (
+        <VendorScoreCard
+          score={(score?.score as number | undefined) ?? null}
+          parts={(score?.parts as ScoreParts | undefined) ?? null}
+          reviewCount={(score?.review_count as number | undefined) ?? 0}
         />
       )}
     </div>

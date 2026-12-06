@@ -145,7 +145,14 @@ export function VendorCard({ v, cityName, homeCityName }: { v: ListedVendor; cit
             {v.business_name}
             <VerifiedBadge kind={v.verification_kind} compact />
           </h3>
-          <RatingBadge avg={v.rating_avg} count={v.rating_count} className="mt-0.5" />
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2">
+            <RatingBadge avg={v.rating_avg} count={v.rating_count} />
+            {v.knotly_score != null && (
+              <span title="Knotly Score, out of 100" className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-900 ring-1 ring-violet-200">
+                Knotly Score {v.knotly_score}
+              </span>
+            )}
+          </div>
           <p className="text-sm text-gray-600">
             {v.min_price ? `From ${usd(v.min_price)}` : categoryLabel(v.category)}
             {" · "}

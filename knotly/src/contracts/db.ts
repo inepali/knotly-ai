@@ -1,5 +1,7 @@
 // src/contracts/db.ts — database shapes shared by the db, ai and ui agents.
-// CONTRACT_VERSION: 7 (2026-12-06) — phased launch: profiles.role 'guest', vendor_leads status held,
+// CONTRACT_VERSION: 8 (2026-12-06) — social links + Knotly Score: vendor_social_links, vendor_scores,
+//   list_public_vendors.knotly_score. See 20261206150000_social_links_knotly_score.sql.
+// v7 (2026-12-06) — phased launch: profiles.role 'guest', vendor_leads status held,
 //   threads status locked, vendors.in_launch_area/launch_area_ok, waitlist, launch_regions.
 //   See 20261206130000_phased_launch.sql.
 // v6 (2026-12-04) — service area: vendor_leads statuses out_of_area + passed,
