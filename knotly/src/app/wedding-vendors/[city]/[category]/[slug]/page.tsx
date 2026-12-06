@@ -50,7 +50,7 @@ const getVendor = cache(async (slug: string) => {
   const { data } = await supabaseAdmin
     .from("vendors")
     .select(
-      "id, business_name, category, bio, verified_at, verification_kind, metro_slug, website, slug, service_radius_miles, published, metros(name, state), vendor_packages(id, name, description, price, inclusions), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
+      "id, business_name, category, bio, verified_at, verification_kind, metro_slug, website, slug, service_radius_miles, published, metros(name, state), vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
     )
     .eq("slug", slug)
     .eq("published", true)
@@ -203,7 +203,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
             </p>
           )}
           <div className="mt-4">
-            <VendorOffer packages={v.vendor_packages} addOns={v.vendor_addons} empty="Packages are coming soon. Ask for an estimate." />
+            <VendorOffer packages={v.vendor_packages} addOns={v.vendor_addons} business={v.business_name} empty="Packages are coming soon. Ask for an estimate." />
           </div>
         </section>
 
