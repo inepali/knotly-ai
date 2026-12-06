@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mockSb } from "@/lib/actions/test-utils";
-import { applyReferralCode, joinUrl, ReferralCode, rewardEmails, shapeOverview, type ReferralRow } from "@/lib/referrals";
+import { applyReferralCode, joinUrl, nextCodeChange, setReferralCode, ReferralCode, rewardEmails, shapeOverview, type ReferralRow } from "@/lib/referrals";
 
 const row = (o: Partial<ReferralRow>): ReferralRow => ({
   my_code: "GOLDEN7", referred_by: null, referred_by_status: null, referred_vendor: null, status: null,
@@ -63,5 +63,33 @@ describe("links and emails", () => {
     expect(rewardEmails({ ...base, referredCents: 0 }).toReferred).toBeNull();
     expect(rewardEmails({ ...base, referredCents: 0 }).toReferrer.subject).toContain("$20");
     expect(rewardEmails({ ...base, referredCents: 0, capped: true }).toReferrer.text).toContain("limit");
+  });
+});
+
+describe("setReferralCode", () => {
+  it("checks the format before calling the database", async () => {
+    const { sb, calls } = mockSb({});
+    for (const bad of ["BIG", "BIGDAYS12345", "B1GDAY", "GOLDO", "big day"]) expect((await setReferralCode(sb, bad)).ok).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+  it("uppercases and saves", async () => {
+    const { sb, calls } = mockSb({}, { data: "ok" });
+    expect(await setReferralCode(sb, " bigday ")).toEqual({ ok: true, data: "BIGDAY" });
+    expect(calls[0].args[0]).toEqual({ p_code: "BIGDAY" });
+  });
+  it("passes the database's message through (taken, too soon, reserved)", async () => {
+    const { sb } = mockSb({}, { data: "That code is taken. Try another." });
+    expect(await setReferralCode(sb, "BIGDAY")).toEqual({ ok: false, error: "That code is taken. Try another." });
+  });
+});
+
+describe("nextCodeChange", () => {
+  const now = new Date("2027-01-31T12:00:00Z");
+  it("is null when never changed or 30+ days ago", () => {
+    expect(nextCodeChange(null, now)).toBeNull();
+    expect(nextCodeChange("2026-12-31T00:00:00Z", now)).toBeNull();
+  });
+  it("is the date 30 days after the last change", () => {
+    expect(nextCodeChange("2027-01-20T12:00:00Z", now)?.toISOString()).toBe("2027-02-19T12:00:00.000Z");
   });
 });
