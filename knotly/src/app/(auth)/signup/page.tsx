@@ -9,6 +9,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthPanel } from "@/components/auth/AuthPanel";
+import { redirectUnfinishedAccount } from "@/lib/unfinished-account";
 import { weddingPrefillPath } from "@/lib/listing";
 import { safeReturnPath } from "@/lib/public-chat";
 import { isPublicRelease, smsCodesEnabled } from "@/lib/release";
@@ -25,6 +26,7 @@ export default async function SignUpPage({
   searchParams: Promise<{ role?: Param; metro?: Param; need?: Param; next?: Param }>;
 }) {
   const { role, metro, need, next } = await searchParams;
+  await redirectUnfinishedAccount();
   // Couple links (listing pages, "Save this conversation") go to the waitlist while couples are closed.
   if (!isPublicRelease() && one(role) === "couple") redirect("/coming-soon");
   return (
