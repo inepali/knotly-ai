@@ -8,7 +8,7 @@ import { SignupRole, TERMS_VERSION, fail, firstIssue } from "@/lib/auth";
 import { OAUTH_COOKIE, googleSignInEnabled, oauthCookieOptions, oauthSecret, signState } from "@/lib/oauth-state";
 import { safeReturnPath } from "@/lib/public-chat";
 import { COUPLES_NOT_OPEN, betaCoupleEmails, isPublicRelease } from "@/lib/release";
-import { requestSiteUrl } from "@/lib/site";
+import { returnOrigin } from "@/lib/site";
 
 const Body = z
   .object({
@@ -52,11 +52,12 @@ export async function POST(req: Request) {
     oauthCookieOptions
   );
 
-  // requestSiteUrl(): production is pinned to the real domain, never taken from the Host header.
+  // Come back to the same host (knotly.net vs www.knotly.net) or the PKCE verifier cookie is missing.
+  // Production allows only its own domain and the www twin, never any Host header.
   const { data, error } = await sb.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${await requestSiteUrl()}/auth/callback`,
+      redirectTo: `${await returnOrigin(req.url)}/auth/callback`,
       queryParams: { prompt: "select_account" },
       skipBrowserRedirect: true,
     },

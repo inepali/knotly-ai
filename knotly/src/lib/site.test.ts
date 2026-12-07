@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { siteUrl } from "./site";
+import { returnOrigin, siteUrl } from "./site";
 
 const KEYS = ["APP_URL", "VERCEL_ENV", "VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -27,5 +27,18 @@ describe("siteUrl", () => {
   it("falls back to localhost on your machine", () => {
     set({});
     expect(siteUrl()).toBe("http://localhost:3000");
+  });
+});
+
+describe("returnOrigin", () => {
+  const prod = () => set({ APP_URL: "https://www.knotly.net", VERCEL_ENV: "production" });
+  it("keeps the host the request came in on, www or bare", async () => {
+    prod();
+    expect(await returnOrigin("https://knotly.net/api/auth/google")).toBe("https://knotly.net");
+    expect(await returnOrigin("https://www.knotly.net/api/auth/google")).toBe("https://www.knotly.net");
+  });
+  it("never follows another host in production", async () => {
+    prod();
+    expect(await returnOrigin("https://evil.example/api/auth/google")).toBe("https://www.knotly.net");
   });
 });

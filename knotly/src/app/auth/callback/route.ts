@@ -11,12 +11,12 @@ import { completeSignIn } from "@/lib/auth-session";
 import { claimChatsFromCookies } from "@/lib/public-chat-session";
 import { OAUTH_COOKIE, oauthCookieOptions, oauthSecret, readState, signState } from "@/lib/oauth-state";
 import { canCreateCouple } from "@/lib/release";
-import { requestSiteUrl } from "@/lib/site";
+import { returnOrigin } from "@/lib/site";
 import { landingFor } from "@/lib/google-landing";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const origin = await requestSiteUrl();
+  const origin = await returnOrigin(req.url);
   const to = (path: string) => NextResponse.redirect(new URL(path, origin));
 
   const store = await cookies();

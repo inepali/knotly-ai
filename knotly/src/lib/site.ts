@@ -38,3 +38,21 @@ export async function requestSiteUrl() {
     return siteUrl(); // outside a request
   }
 }
+
+/**
+ * The origin to send someone back to after a trip to another site (Google sign-in): the host they
+ * started on, so cookies saved at the start are there on return. Production allows only the
+ * production host and its www/bare twin (knotly.net ⇄ www.knotly.net); elsewhere requestSiteUrl().
+ */
+export async function returnOrigin(reqUrl: string) {
+  const base = siteUrl();
+  if (process.env.VERCEL_ENV !== "production") return requestSiteUrl();
+  try {
+    const { host } = new URL(reqUrl);
+    const main = new URL(base).host;
+    const twin = main.startsWith("www.") ? main.slice(4) : `www.${main}`;
+    return host === main || host === twin ? `https://${host}` : base;
+  } catch {
+    return base;
+  }
+}
