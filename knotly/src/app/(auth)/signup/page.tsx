@@ -11,7 +11,7 @@ import { redirect } from "next/navigation";
 import { AuthPanel } from "@/components/auth/AuthPanel";
 import { weddingPrefillPath } from "@/lib/listing";
 import { safeReturnPath } from "@/lib/public-chat";
-import { isPublicRelease } from "@/lib/release";
+import { isPublicRelease, smsCodesEnabled } from "@/lib/release";
 
 export const metadata: Metadata = { title: "Create your account · Knotly" };
 
@@ -30,6 +30,7 @@ export default async function SignUpPage({
     <AuthPanel
       mode="signup"
       couplesOpen={isPublicRelease()}
+      phoneEnabled={smsCodesEnabled()}
       role={one(role) === "vendor" ? "vendor" : "couple"}
       coupleNext={safeReturnPath(one(next)) ?? weddingPrefillPath(one(metro), one(need)) ?? undefined}
     />

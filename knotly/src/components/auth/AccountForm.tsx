@@ -29,6 +29,7 @@ export default function AccountForm({
   initialMode,
   initialRole = "couple",
   couplesOpen = true,
+  phoneEnabled = false,
   reason,
   onDone,
 }: {
@@ -36,6 +37,8 @@ export default function AccountForm({
   initialRole?: "couple" | "vendor";
   /** False during Phase 1 (PUBLIC_RELEASE off): new accounts are vendor accounts only. */
   couplesOpen?: boolean;
+  /** Text-message codes work (Twilio set up). Off: email only. */
+  phoneEnabled?: boolean;
   reason: string;
   onDone: (role: Role) => void;
 }) {
@@ -132,7 +135,9 @@ export default function AccountForm({
       <p className="text-sm text-gray-600">
         {notice ||
           (mode === "forgot"
-            ? "Enter the email or phone on your account and we'll send you a code."
+            ? phoneEnabled
+              ? "Enter the email or phone on your account and we'll send you a code."
+              : "Enter the email on your account and we'll send you a code."
             : mode === "code"
               ? `Enter the code we sent to ${identifier.trim()}.`
               : reason)}
@@ -176,14 +181,16 @@ export default function AccountForm({
 
       {askIdentifier && (
         <>
-          <div className="flex gap-1 rounded-lg bg-gray-100 p-1">
-            <button type="button" className={tab("email")} onClick={() => setMethod("email")}>
-              Email
-            </button>
-            <button type="button" className={tab("phone")} onClick={() => setMethod("phone")}>
-              Phone
-            </button>
-          </div>
+          {phoneEnabled && (
+            <div className="flex gap-1 rounded-lg bg-gray-100 p-1">
+              <button type="button" className={tab("email")} onClick={() => setMethod("email")}>
+                Email
+              </button>
+              <button type="button" className={tab("phone")} onClick={() => setMethod("phone")}>
+                Phone
+              </button>
+            </div>
+          )}
           <input
             type={method === "email" ? "email" : "tel"}
             autoComplete={method === "email" ? "email" : "tel"}

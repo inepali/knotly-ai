@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import { AuthPanel } from "@/components/auth/AuthPanel";
 import { safeReturnPath } from "@/lib/public-chat";
-import { isPublicRelease } from "@/lib/release";
+import { isPublicRelease, smsCodesEnabled } from "@/lib/release";
 
 export const metadata: Metadata = { title: "Sign in · Knotly" };
 
@@ -13,6 +13,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     <AuthPanel
       mode="signin"
       couplesOpen={isPublicRelease()}
+      phoneEnabled={smsCodesEnabled()}
       coupleNext={safeReturnPath(Array.isArray(next) ? next[0] : next) ?? undefined}
     />
   );
