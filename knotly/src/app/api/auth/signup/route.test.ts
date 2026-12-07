@@ -6,7 +6,7 @@ const auth = {
   updateUser: vi.fn(),
   signOut: vi.fn(),
 };
-const deleteUser = vi.fn(async () => ({ error: null }));
+const { deleteUser } = vi.hoisted(() => ({ deleteUser: vi.fn(async (_id: string) => ({ error: null })) }));
 vi.mock("@/lib/supabase/server", () => ({ supabaseServer: async () => ({ auth }) }));
 vi.mock("@/lib/supabase/admin", () => ({ supabaseAdmin: { auth: { admin: { deleteUser } } } }));
 import { POST } from "./route";
