@@ -9,7 +9,7 @@ export function taskReminderEmail(o: { to: string; name: string | null; tasks: R
   const overdue = o.tasks.filter((t) => t.due < o.today);
   const shown = o.tasks.slice(0, max);
   const more = o.tasks.length - shown.length;
-  const line = (t: ReminderTask) => `${t.title} (${t.due < o.today ? "overdue, was due" : "due"} ${shortDate(t.due)})${t.mine ? " · yours" : ""}`;
+  const line = (t: ReminderTask) => `${t.title} (${t.due < o.today ? "overdue, was due" : "due"} ${shortDate(t.due, +o.today.slice(0, 4))})${t.mine ? " · yours" : ""}`;
   const subject = overdue.length
     ? `${overdue.length} wedding task${overdue.length === 1 ? " is" : "s are"} overdue`
     : `${o.tasks.length} wedding task${o.tasks.length === 1 ? "" : "s"} coming up`;
