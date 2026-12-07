@@ -29,3 +29,11 @@ export function canCreateCouple(email?: string | null, env: Env = process.env): 
 }
 
 export const COUPLES_NOT_OPEN = "Knotly opens for couples soon. Join the waitlist and we'll email you.";
+
+/**
+ * Text-message codes for sign-up and sign-in. Off until Twilio is set up in Supabase Auth
+ * (SMS_CODES_ENABLED=true); until then the forms offer email only.
+ */
+export function smsCodesEnabled(env: Env = process.env): boolean {
+  return (env.SMS_CODES_ENABLED ?? "").trim().toLowerCase() === "true";
+}

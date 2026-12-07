@@ -4,8 +4,11 @@ const auth = {
   getUser: vi.fn(),
   signInAnonymously: vi.fn(),
   updateUser: vi.fn(),
+  signOut: vi.fn(),
 };
+const deleteUser = vi.fn(async () => ({ error: null }));
 vi.mock("@/lib/supabase/server", () => ({ supabaseServer: async () => ({ auth }) }));
+vi.mock("@/lib/supabase/admin", () => ({ supabaseAdmin: { auth: { admin: { deleteUser } } } }));
 import { POST } from "./route";
 
 const post = (body: unknown) =>
@@ -17,6 +20,7 @@ beforeEach(() => {
   auth.updateUser.mockResolvedValue({ error: null });
   process.env.PUBLIC_RELEASE = "true";
   delete process.env.PUBLIC_RELEASE_BETA_EMAILS;
+  delete process.env.SMS_CODES_ENABLED;
 });
 
 describe("POST /api/auth/signup", () => {
@@ -82,5 +86,41 @@ describe("POST /api/auth/signup before the public release (Phase 1)", () => {
   it("sends the code for a vendor, or when no role is given", async () => {
     expect((await post({ ...email, role: "vendor" })).status).toBe(200);
     expect((await post(email)).status).toBe(200);
+  });
+});
+
+describe("POST /api/auth/signup when no code goes out", () => {
+  beforeEach(() => {
+    auth.getUser.mockResolvedValue({ data: { user: { id: "g1", is_anonymous: true } } });
+  });
+
+  it("undoes the account when Supabase attaches the email without a code (Confirm email off)", async () => {
+    auth.updateUser.mockResolvedValue({ data: { user: { id: "g1", email: "a@b.com" } }, error: null });
+    const res = await post(email);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/couldn't send your code/);
+    expect(auth.signOut).toHaveBeenCalled();
+    expect(deleteUser).toHaveBeenCalledWith("g1");
+  });
+
+  it("is fine when the email is waiting for its code", async () => {
+    auth.updateUser.mockResolvedValue({ data: { user: { id: "g1", email: "", new_email: "a@b.com" } }, error: null });
+    expect(await (await post(email)).json()).toEqual({ ok: true });
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("refuses phone sign-up until text codes are set up", async () => {
+    const res = await post({ method: "phone", identifier: "+17045551234" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/use your email|sign up with your email/i);
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("explains a missing SMS provider instead of showing the raw error", async () => {
+    process.env.SMS_CODES_ENABLED = "true";
+    auth.updateUser.mockResolvedValue({ data: {}, error: { code: "unexpected_failure", message: "missing Twilio account SID" } });
+    const res = await post({ method: "phone", identifier: "+17045551234" });
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/couldn't send your code/);
   });
 });

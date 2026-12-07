@@ -10,11 +10,14 @@ export function AuthPanel({
   role,
   coupleNext,
   couplesOpen = true,
+  phoneEnabled = false,
 }: {
   mode: "signup" | "signin";
   role?: "couple" | "vendor";
   /** False during Phase 1: sign-up is for vendors only (src/lib/release.ts). */
   couplesOpen?: boolean;
+  /** Text-message codes available (src/lib/release.ts smsCodesEnabled). */
+  phoneEnabled?: boolean;
   /** Where a couple goes instead of their usual home (e.g. Our Wedding prefilled from a listing page). */
   coupleNext?: string;
 }) {
@@ -24,6 +27,7 @@ export function AuthPanel({
       initialMode={mode}
       initialRole={role}
       couplesOpen={couplesOpen}
+      phoneEnabled={phoneEnabled}
       reason={
         mode === "signup"
           ? couplesOpen
