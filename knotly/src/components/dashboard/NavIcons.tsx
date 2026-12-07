@@ -152,6 +152,14 @@ const PATHS = {
       <path d="m9 12 2 2 4-4" />
     </>
   ),
+  list: (
+    <>
+      <path d="m3 6 1.5 1.5L7 5" />
+      <path d="m3 12 1.5 1.5L7 11" />
+      <path d="m3 18 1.5 1.5L7 17" />
+      <path d="M11 6h10M11 12h10M11 18h10" />
+    </>
+  ),
   grid: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1" />

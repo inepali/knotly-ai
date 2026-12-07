@@ -41,6 +41,16 @@ import {
   type SitePhotoRef,
   type SiteUploadInput,
 } from "@/lib/actions/website";
+import {
+  addSubtask,
+  addTask,
+  removeTask,
+  setSubtask,
+  setTaskReminders,
+  updateTask,
+  type AddTaskInput,
+  type UpdateTaskInput,
+} from "@/lib/actions/checklist";
 import { saveRsvpSettings, sendRsvpReminders, type SaveRsvpSettingsInput } from "@/lib/actions/rsvp";
 import { notify, sendEmailBatch, sendPartnerInviteEmail, sendRsvpReminder } from "@/lib/email";
 import { saveDesign, sendInvitations, type SaveDesignInput, type SendInvitationsInput } from "@/lib/actions/invitations";
@@ -218,6 +228,14 @@ export const importHouseholdsAction = async (i: ImportHouseholdsInput) => asCoup
 export const applyGuestCountAction = async () => asCouple((sb, u) => setGuestCountFromList(sb, u), undefined);
 export const saveEventAction = async (i: SaveEventInput) => asCouple(saveEvent, i);
 export const deleteEventAction = async (i: DeleteHouseholdInput) => asCouple(deleteEvent, i);
+
+// Tasks & Checklist (free). RLS keeps tasks to the couple's own wedding.
+export const addTaskAction = async (i: AddTaskInput) => asCouple(addTask, i);
+export const updateTaskAction = async (i: UpdateTaskInput) => asCouple(updateTask, i);
+export const removeTaskAction = async (id: string) => asCouple(removeTask, { id });
+export const addSubtaskAction = async (itemId: string, title: string) => asCouple(addSubtask, { itemId, title });
+export const setSubtaskAction = async (id: string, change: { done?: boolean; remove?: boolean }) => asCouple(setSubtask, { id, ...change });
+export const setTaskRemindersAction = async (on: boolean) => asCouple(setTaskReminders, { on });
 
 // Wedding Website (add-on). RLS also refuses writes without an active add-on.
 export const saveSiteAction = async (i: SaveSiteInput) => asCouple(saveSite, i);

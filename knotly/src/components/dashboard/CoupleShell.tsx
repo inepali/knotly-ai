@@ -18,6 +18,7 @@ const PLANNING = [
   { href: "/inbox", label: "Messages", icon: "message" as const },
   { href: "/client/dashboard/budget", label: "Budget", icon: "wallet" as const },
   { href: "/client/dashboard/guests", label: "Guest List", icon: "users" as const },
+  { href: "/client/dashboard/checklist", label: "Checklist", icon: "list" as const },
 ];
 // Paid add-ons (one-time, per wedding). Locked ones open their preview page.
 const ADDON_LINKS: { href: string; label: string; icon: NavIconName; key: string }[] = [
