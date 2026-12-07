@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { addDays, groupTasks, isOverdue, progress, taskLink, timeframeFor, type ChecklistTask } from "./checklist";
+import { addDays, assigneeKey, matchesWho, parseAssignee, groupTasks, isOverdue, progress, taskLink, timeframeFor, type ChecklistTask } from "./checklist";
 
 const task = (o: Partial<ChecklistTask>): ChecklistTask => ({
   id: o.id ?? "t", title: "Task", dueDate: null, status: "open", category: null, templateId: null, templateHref: null,
-  notes: null, assigneeId: null, snoozedUntil: null, monthsBefore: null, subtasks: [], ...o,
+  notes: null, assigneeId: null, assigneeGuestId: null, snoozedUntil: null, monthsBefore: null, subtasks: [], ...o,
 });
 
 describe("timeframeFor", () => {
@@ -51,3 +51,22 @@ describe("taskLink", () => {
 });
 
 it("adds days", () => expect(addDays("2026-12-30", 7)).toBe("2027-01-06"));
+
+describe("assignees", () => {
+  const g = task({ assigneeGuestId: "g1" });
+  const m = task({ assigneeId: "u1" });
+  it("keys and parses", () => {
+    expect(assigneeKey(g)).toBe("g:g1");
+    expect(assigneeKey(m)).toBe("m:u1");
+    expect(assigneeKey(task({}))).toBe("");
+    expect(parseAssignee("g:g1")).toEqual({ assigneeId: null, assigneeGuestId: "g1" });
+    expect(parseAssignee("")).toEqual({ assigneeId: null, assigneeGuestId: null });
+  });
+  it("filters by person", () => {
+    expect(matchesWho(g, "guests")).toBe(true);
+    expect(matchesWho(m, "guests")).toBe(false);
+    expect(matchesWho(g, "g:g1")).toBe(true);
+    expect(matchesWho(task({}), "unassigned")).toBe(true);
+    expect(matchesWho(g, "unassigned")).toBe(false);
+  });
+});

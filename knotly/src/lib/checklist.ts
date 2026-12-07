@@ -12,12 +12,36 @@ export type ChecklistTask = {
   templateId: number | null;
   templateHref: string | null;
   notes: string | null;
-  assigneeId: string | null;
+  assigneeId: string | null; // a couple member (owner/partner)
+  assigneeGuestId: string | null; // or someone from the Guest List
   snoozedUntil: string | null;
   monthsBefore: number | null;
   subtasks: Subtask[];
 };
 export type Member = { id: string; name: string; isMe: boolean };
+/** Someone on the Guest List a task can be handed to (maid of honor, a parent…). */
+export type Helper = { id: string; name: string; household: string; isChild: boolean };
+
+/** One value for "who does this": "m:<member id>", "g:<guest id>" or "" (anyone). */
+export type AssigneeKey = "" | `m:${string}` | `g:${string}`;
+export const assigneeKey = (t: Pick<ChecklistTask, "assigneeId" | "assigneeGuestId">): AssigneeKey =>
+  t.assigneeId ? `m:${t.assigneeId}` : t.assigneeGuestId ? `g:${t.assigneeGuestId}` : "";
+export function parseAssignee(key: string | null | undefined): { assigneeId: string | null; assigneeGuestId: string | null } {
+  const m = /^([mg]):(.+)$/.exec(key ?? "");
+  if (!m) return { assigneeId: null, assigneeGuestId: null };
+  return m[1] === "m" ? { assigneeId: m[2], assigneeGuestId: null } : { assigneeId: null, assigneeGuestId: m[2] };
+}
+
+/** Filter by person: "everyone", "unassigned", "guests" (any guest), or one AssigneeKey. */
+export type WhoFilter = "everyone" | "unassigned" | "guests" | AssigneeKey;
+export function matchesWho(t: Pick<ChecklistTask, "assigneeId" | "assigneeGuestId">, who: WhoFilter): boolean {
+  if (who === "everyone") return true;
+  if (who === "unassigned") return !t.assigneeId && !t.assigneeGuestId;
+  if (who === "guests") return !!t.assigneeGuestId;
+  return assigneeKey(t) === who;
+}
+
+export const guestName = (first: string, last: string) => `${first} ${last}`.trim();
 
 export const TIMEFRAMES = [
   { key: "12+", label: "12+ months before" },

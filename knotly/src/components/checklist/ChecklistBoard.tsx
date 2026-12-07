@@ -13,11 +13,24 @@ import {
   updateTaskAction,
 } from "@/app/client/dashboard/actions";
 import { fieldClasses, panelClasses } from "@/components/ui/fields";
-import { addDays, groupTasks, isOverdue, isSnoozed, progress, shortDate, taskLink, type ChecklistTask, type Member } from "@/lib/checklist";
+import {
+  addDays,
+  assigneeKey,
+  groupTasks,
+  isOverdue,
+  isSnoozed,
+  matchesWho,
+  progress,
+  shortDate,
+  taskLink,
+  type ChecklistTask,
+  type Helper,
+  type Member,
+  type WhoFilter,
+} from "@/lib/checklist";
 import type { ChecklistData } from "@/lib/actions/checklist";
 
 type Show = "todo" | "done" | "all";
-type Who = "everyone" | "unassigned" | string; // or a member id
 
 const initials = (name: string) =>
   name
@@ -31,7 +44,7 @@ export default function ChecklistBoard({ data, today }: { data: ChecklistData; t
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [show, setShow] = useState<Show>("todo");
-  const [who, setWho] = useState<Who>("everyone");
+  const [who, setWho] = useState<WhoFilter>("everyone");
   const [showHidden, setShowHidden] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -42,16 +55,16 @@ export default function ChecklistBoard({ data, today }: { data: ChecklistData; t
       if (!r.ok) setError(r.error ?? "Something went wrong.");
     });
 
-  const { tasks, members, weddingDate, metro } = data;
+  const { tasks, members, helpers, weddingDate, metro } = data;
+  // Guests who have a task, for the filter (the full Guest List would be too long there).
+  const helpersWithTasks = helpers.filter((h) => tasks.some((t) => t.assigneeGuestId === h.id));
   const visible = useMemo(
     () =>
       tasks.filter((t) => {
         if (t.status === "hidden") return showHidden;
         if (show === "todo" && t.status !== "open") return false;
         if (show === "done" && t.status !== "done") return false;
-        if (who === "unassigned") return !t.assigneeId;
-        if (who !== "everyone") return t.assigneeId === who;
-        return true;
+        return matchesWho(t, who);
       }),
     [tasks, show, who, showHidden]
   );
@@ -90,7 +103,7 @@ export default function ChecklistBoard({ data, today }: { data: ChecklistData; t
         </label>
       </section>
 
-      <AddTask members={members} onAdd={(i) => run(() => addTaskAction(i))} disabled={pending} />
+      <AddTask members={members} helpers={helpers} onAdd={(i) => run(() => addTaskAction(i))} disabled={pending} />
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {(
@@ -104,14 +117,24 @@ export default function ChecklistBoard({ data, today }: { data: ChecklistData; t
             {label}
           </button>
         ))}
-        <select value={who} onChange={(e) => setWho(e.target.value)} className="rounded-full border-gray-200 py-1 text-sm" aria-label="Whose tasks">
+        <select value={who} onChange={(e) => setWho(e.target.value as WhoFilter)} className="rounded-full border-gray-200 py-1 text-sm" aria-label="Whose tasks">
           <option value="everyone">Everyone&apos;s tasks</option>
           {members.map((m) => (
-            <option key={m.id} value={m.id}>
+            <option key={m.id} value={`m:${m.id}`}>
               {m.isMe ? "Mine" : m.name}
             </option>
           ))}
           <option value="unassigned">Not assigned</option>
+          {helpersWithTasks.length > 0 && (
+            <optgroup label="Guests">
+              <option value="guests">Any guest</option>
+              {helpersWithTasks.map((h) => (
+                <option key={h.id} value={`g:${h.id}`}>
+                  {h.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
         {hiddenCount > 0 && (
           <label className="ml-auto flex items-center gap-1 text-gray-600">
@@ -136,6 +159,7 @@ export default function ChecklistBoard({ data, today }: { data: ChecklistData; t
                   key={t.id}
                   task={t}
                   members={members}
+                  helpers={helpers}
                   metro={metro}
                   today={today}
                   open={open === t.id}
@@ -152,7 +176,17 @@ export default function ChecklistBoard({ data, today }: { data: ChecklistData; t
   );
 }
 
-function AddTask({ members, onAdd, disabled }: { members: Member[]; onAdd: (i: { title: string; dueDate: string | null; assigneeId: string | null }) => void; disabled: boolean }) {
+function AddTask({
+  members,
+  helpers,
+  onAdd,
+  disabled,
+}: {
+  members: Member[];
+  helpers: Helper[];
+  onAdd: (i: { title: string; dueDate: string | null; assignee: string | null }) => void;
+  disabled: boolean;
+}) {
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
   const [assignee, setAssignee] = useState("");
@@ -162,23 +196,14 @@ function AddTask({ members, onAdd, disabled }: { members: Member[]; onAdd: (i: {
       onSubmit={(e) => {
         e.preventDefault();
         if (!title.trim()) return;
-        onAdd({ title: title.trim(), dueDate: due || null, assigneeId: assignee || null });
+        onAdd({ title: title.trim(), dueDate: due || null, assignee: assignee || null });
         setTitle("");
         setDue("");
       }}
     >
       <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="Add a task, e.g. Book a cake tasting" className={`${fieldClasses} min-w-0 flex-1`} aria-label="New task" />
       <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={`${fieldClasses} w-auto`} aria-label="Due date" />
-      {members.length > 1 && (
-        <select value={assignee} onChange={(e) => setAssignee(e.target.value)} className={`${fieldClasses} w-auto`} aria-label="Assign to">
-          <option value="">Anyone</option>
-          {members.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.isMe ? "Me" : m.name}
-            </option>
-          ))}
-        </select>
-      )}
+      <AssigneeSelect value={assignee} members={members} helpers={helpers} onChange={setAssignee} className={`${fieldClasses} w-auto max-w-[14rem]`} />
       <button disabled={disabled || !title.trim()} className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-50">
         Add
       </button>
@@ -189,6 +214,7 @@ function AddTask({ members, onAdd, disabled }: { members: Member[]; onAdd: (i: {
 function TaskRow({
   task: t,
   members,
+  helpers,
   metro,
   today,
   open,
@@ -198,6 +224,7 @@ function TaskRow({
 }: {
   task: ChecklistTask;
   members: Member[];
+  helpers: Helper[];
   metro: string | null;
   today: string;
   open: boolean;
@@ -207,7 +234,8 @@ function TaskRow({
 }) {
   const [step, setStep] = useState("");
   const link = taskLink(t, metro);
-  const assignee = members.find((m) => m.id === t.assigneeId);
+  const member = members.find((m) => m.id === t.assigneeId);
+  const helper = helpers.find((h) => h.id === t.assigneeGuestId);
   const late = isOverdue(t, today);
   const snoozed = isSnoozed(t, today);
   const stepsDone = t.subtasks.filter((s) => s.done).length;
@@ -240,9 +268,14 @@ function TaskRow({
             )}
           </div>
         </div>
-        {assignee && (
-          <span title={assignee.isMe ? "You" : assignee.name} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-800">
-            {initials(assignee.name)}
+        {member && (
+          <span title={member.isMe ? "You" : member.name} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-800">
+            {initials(member.name)}
+          </span>
+        )}
+        {helper && (
+          <span title={`${helper.name} (guest)`} className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
+            {helper.name.split(" ")[0]}
           </span>
         )}
       </div>
@@ -287,16 +320,13 @@ function TaskRow({
               Due
               <input type="date" defaultValue={t.dueDate ?? ""} className="rounded-md border-gray-300 py-1 text-sm" onChange={(e) => update({ dueDate: e.target.value || null })} />
             </label>
-            {members.length > 1 && (
-              <select value={t.assigneeId ?? ""} onChange={(e) => update({ assigneeId: e.target.value || null })} className="rounded-md border-gray-300 py-1 text-sm" aria-label="Assign to">
-                <option value="">Anyone</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.isMe ? "Me" : m.name}
-                  </option>
-                ))}
-              </select>
-            )}
+            <AssigneeSelect
+              value={assigneeKey(t)}
+              members={members}
+              helpers={helpers}
+              onChange={(v) => update({ assignee: v || null })}
+              className="max-w-[14rem] rounded-md border-gray-300 py-1 text-sm"
+            />
             {t.status === "open" && (
               <button type="button" className="rounded-md px-2 py-1 text-gray-700 ring-1 ring-gray-200" onClick={() => update({ snoozedUntil: snoozed ? null : addDays(today, 7) })}>
                 {snoozed ? "Unsnooze" : "Snooze a week"}
@@ -315,5 +345,46 @@ function TaskRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** Who a task is for: anyone, one of the two of you, or someone from the Guest List (adults). */
+function AssigneeSelect({
+  value,
+  members,
+  helpers,
+  onChange,
+  className,
+}: {
+  value: string;
+  members: Member[];
+  helpers: Helper[];
+  onChange: (v: string) => void;
+  className: string;
+}) {
+  const guests = helpers.filter((h) => !h.isChild || value === `g:${h.id}`);
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={className} aria-label="Assign to">
+      <option value="">Anyone</option>
+      <optgroup label="You two">
+        {members.map((m) => (
+          <option key={m.id} value={`m:${m.id}`}>
+            {m.isMe ? "Me" : m.name}
+          </option>
+        ))}
+      </optgroup>
+      {guests.length > 0 ? (
+        <optgroup label="Guests">
+          {guests.map((h) => (
+            <option key={h.id} value={`g:${h.id}`}>
+              {h.name}
+              {h.household && !h.household.toLowerCase().includes(h.name.split(" ")[0].toLowerCase()) ? ` (${h.household})` : ""}
+            </option>
+          ))}
+        </optgroup>
+      ) : (
+        <option disabled>Add guests on Guest List to assign them</option>
+      )}
+    </select>
   );
 }
