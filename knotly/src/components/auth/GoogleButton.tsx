@@ -3,6 +3,7 @@
 // Google refuses sign-in inside Facebook/Instagram/TikTok in-app browsers, so there we explain instead.
 "use client";
 import { useState, useSyncExternalStore } from "react";
+import { supabaseBrowser } from "@/lib/supabase/browser";
 
 const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Line\/|Snapchat/i;
 const noSubscribe = () => () => {};
@@ -56,8 +57,16 @@ export default function GoogleButton({
         body: JSON.stringify({ intent, role, acceptedTerms: acceptedTerms || undefined, next }),
       });
       const json = await res.json().catch(() => ({ ok: false }));
-      if (json.ok && json.url) return window.location.assign(json.url);
-      setError(json.error ?? "We couldn't reach Google. Please try again or use your email.");
+      if (json.ok && json.redirectTo) {
+        // Started in the browser so the PKCE verifier cookie is saved here (see /api/auth/google).
+        const { error: oauthError } = await supabaseBrowser().auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: json.redirectTo, queryParams: { prompt: "select_account" } },
+        });
+        if (!oauthError) return; // the browser is on its way to Google
+        console.error("[google]", oauthError.message);
+        setError("We couldn't reach Google. Please try again or use your email.");
+      } else setError(json.error ?? "We couldn't reach Google. Please try again or use your email.");
     } catch {
       setError("We couldn't reach Google. Please try again or use your email.");
     }

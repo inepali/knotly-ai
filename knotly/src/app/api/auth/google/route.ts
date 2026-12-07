@@ -1,6 +1,7 @@
 // src/app/api/auth/google/route.ts — start "Continue with Google" (google-sso-spec.md §3).
 // Remembers Knotly's choices (role, terms, where to return, the guest session) in a signed cookie,
-// then asks Supabase for Google's address. /auth/callback finishes the job.
+// and says where Google should send them back. The browser then starts the Google sign-in and
+// /auth/callback finishes the job.
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -52,19 +53,8 @@ export async function POST(req: Request) {
     oauthCookieOptions
   );
 
-  // Come back to the same host (knotly.net vs www.knotly.net) or the PKCE verifier cookie is missing.
-  // Production allows only its own domain and the www twin, never any Host header.
-  const { data, error } = await sb.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${await returnOrigin(req.url)}/auth/callback`,
-      queryParams: { prompt: "select_account" },
-      skipBrowserRedirect: true,
-    },
-  });
-  if (error || !data.url) {
-    console.error("[auth/google]", error?.message);
-    return fail("We couldn't reach Google. Please try again or use your email.", 502);
-  }
-  return Response.json({ ok: true, url: data.url });
+  // The browser starts the Google trip itself (supabaseBrowser().auth.signInWithOAuth): @supabase/ssr's
+  // server client doesn't write the PKCE verifier cookie for this step, so a server start loses it.
+  // Come back to the same host (knotly.net vs www.knotly.net); production allows only its own domain.
+  return Response.json({ ok: true, redirectTo: `${await returnOrigin(req.url)}/auth/callback` });
 }
