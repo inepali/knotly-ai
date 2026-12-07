@@ -1,7 +1,7 @@
 // src/lib/checklist-email.ts — the weekly "coming up" email for Tasks & Checklist (no I/O here).
 import { shortDate } from "@/lib/checklist";
 
-export type ReminderTask = { title: string; due: string; mine: boolean };
+export type ReminderTask = { title: string; due: string; mine: boolean; helper?: string | null };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 export function taskReminderEmail(o: { to: string; name: string | null; tasks: ReminderTask[]; today: string; link: string; max?: number }) {
@@ -9,7 +9,7 @@ export function taskReminderEmail(o: { to: string; name: string | null; tasks: R
   const overdue = o.tasks.filter((t) => t.due < o.today);
   const shown = o.tasks.slice(0, max);
   const more = o.tasks.length - shown.length;
-  const line = (t: ReminderTask) => `${t.title} (${t.due < o.today ? "overdue, was due" : "due"} ${shortDate(t.due, +o.today.slice(0, 4))})${t.mine ? " · yours" : ""}`;
+  const line = (t: ReminderTask) => `${t.title} (${t.due < o.today ? "overdue, was due" : "due"} ${shortDate(t.due, +o.today.slice(0, 4))})${t.mine ? " · yours" : t.helper ? ` · for ${t.helper}` : ""}`;
   const subject = overdue.length
     ? `${overdue.length} wedding task${overdue.length === 1 ? " is" : "s are"} overdue`
     : `${o.tasks.length} wedding task${o.tasks.length === 1 ? "" : "s"} coming up`;
