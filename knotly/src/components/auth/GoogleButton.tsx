@@ -2,9 +2,10 @@
 // Follows Google's branding: white button, the standard "G" mark, the words "Continue with Google".
 // Google refuses sign-in inside Facebook/Instagram/TikTok in-app browsers, so there we explain instead.
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Line\/|Snapchat/i;
+const noSubscribe = () => () => {};
 
 export default function GoogleButton({
   intent,
@@ -20,11 +21,11 @@ export default function GoogleButton({
   /** Shown (and the button disabled) until the form is ready, e.g. terms not ticked. */
   disabledHint?: string;
 }) {
-  const [inApp, setInApp] = useState(false);
+  // The user agent never changes; false on the server so the first render matches.
+  const inApp = useSyncExternalStore(noSubscribe, () => IN_APP.test(navigator.userAgent), () => false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  useEffect(() => setInApp(IN_APP.test(navigator.userAgent)), []);
 
   if (inApp)
     return (
