@@ -13,6 +13,7 @@ export async function requireVendor() {
   } = await sb.auth.getUser();
   if (!user || user.is_anonymous) redirect("/signin");
   const { data: profile } = await sb.from("profiles").select("role").eq("id", user.id).single();
+  if (profile?.role === "guest") redirect("/signup/finish?role=vendor");
   if (profile?.role !== "vendor") redirect(homeFor(profile?.role));
   return { sb, userId: user.id };
 }

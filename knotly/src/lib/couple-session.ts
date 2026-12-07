@@ -14,6 +14,8 @@ export async function requireCouple() {
   if (!user || user.is_anonymous) redirect("/signin");
   const { data: profile } = await sb.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role === "vendor") redirect(homeFor("vendor"));
+  // Signed in with Google but hasn't chosen a role or accepted the terms yet.
+  if (profile?.role === "guest") redirect("/signup/finish");
   return { sb, userId: user.id };
 }
 

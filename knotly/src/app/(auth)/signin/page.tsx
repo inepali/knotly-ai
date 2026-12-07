@@ -4,16 +4,19 @@ import type { Metadata } from "next";
 import { AuthPanel } from "@/components/auth/AuthPanel";
 import { safeReturnPath } from "@/lib/public-chat";
 import { isPublicRelease, smsCodesEnabled } from "@/lib/release";
+import { googleSignInEnabled } from "@/lib/oauth-state";
 
 export const metadata: Metadata = { title: "Sign in · Knotly" };
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
-  const { next } = await searchParams;
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string | string[]; error?: string | string[] }> }) {
+  const { next, error } = await searchParams;
   return (
     <AuthPanel
       mode="signin"
       couplesOpen={isPublicRelease()}
       phoneEnabled={smsCodesEnabled()}
+      googleEnabled={googleSignInEnabled()}
+      notice={error === "google" ? "Google sign-in was cancelled or didn't finish. Try again or use your email." : undefined}
       coupleNext={safeReturnPath(Array.isArray(next) ? next[0] : next) ?? undefined}
     />
   );

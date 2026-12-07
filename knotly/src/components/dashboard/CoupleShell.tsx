@@ -1,5 +1,7 @@
 // src/components/dashboard/CoupleShell.tsx — the couple's dashboard frame (sidebar + account block).
 // Used by the dashboard pages and by /inbox, so Messages opens inside the same layout.
+import { Suspense } from "react";
+import RoleNotice from "@/components/auth/RoleNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import AccountBlock from "@/components/dashboard/AccountBlock";
 import { removeAvatarAction, signOutAction, uploadAvatarAction } from "@/app/client/dashboard/actions";
@@ -75,6 +77,9 @@ export default async function CoupleShell({ children }: { children: React.ReactN
         />
       }
     >
+      <Suspense>
+        <RoleNotice role="couple" />
+      </Suspense>
       {children}
     </DashboardShell>
   );

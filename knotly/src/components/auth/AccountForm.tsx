@@ -3,6 +3,7 @@
 "use client";
 import { useState } from "react";
 import { fieldClasses } from "@/components/ui/fields";
+import GoogleButton from "./GoogleButton";
 
 // signup → code: create an account.  signin: password sign-in.
 // forgot → reset: email/phone a code, then set a new password (which also signs in).
@@ -30,6 +31,9 @@ export default function AccountForm({
   initialRole = "couple",
   couplesOpen = true,
   phoneEnabled = false,
+  googleEnabled = false,
+  next,
+  initialNotice = "",
   reason,
   onDone,
 }: {
@@ -39,6 +43,12 @@ export default function AccountForm({
   couplesOpen?: boolean;
   /** Text-message codes work (Twilio set up). Off: email only. */
   phoneEnabled?: boolean;
+  /** "Continue with Google" is set up (src/lib/oauth-state.ts googleSignInEnabled). */
+  googleEnabled?: boolean;
+  /** Where a couple returns after Google (already cleaned by safeReturnPath). */
+  next?: string;
+  /** A message to show first, e.g. after a cancelled Google sign-in. */
+  initialNotice?: string;
   reason: string;
   onDone: (role: Role) => void;
 }) {
@@ -51,7 +61,7 @@ export default function AccountForm({
   const [code, setCode] = useState("");
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(initialNotice);
   const [busy, setBusy] = useState(false);
   // Signed in: the form stays put (disabled) while the dashboard opens, with no extra screen.
   const [leaving, setLeaving] = useState(false);
@@ -177,6 +187,23 @@ export default function AccountForm({
             </button>
           ))}
         </div>
+      )}
+
+      {googleEnabled && (mode === "signup" || mode === "signin") && (
+        <>
+          <GoogleButton
+            intent={mode}
+            role={mode === "signup" ? role : undefined}
+            acceptedTerms={mode === "signup" ? terms : undefined}
+            next={next}
+            disabledHint={mode === "signup" && !terms ? "Tick the terms box below first." : undefined}
+          />
+          <div className="flex items-center gap-3 text-xs text-gray-400">
+            <span className="h-px flex-1 bg-gray-200" />
+            or
+            <span className="h-px flex-1 bg-gray-200" />
+          </div>
+        </>
       )}
 
       {askIdentifier && (

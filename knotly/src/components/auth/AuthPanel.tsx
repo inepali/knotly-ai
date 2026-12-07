@@ -11,6 +11,8 @@ export function AuthPanel({
   coupleNext,
   couplesOpen = true,
   phoneEnabled = false,
+  googleEnabled = false,
+  notice,
 }: {
   mode: "signup" | "signin";
   role?: "couple" | "vendor";
@@ -18,6 +20,10 @@ export function AuthPanel({
   couplesOpen?: boolean;
   /** Text-message codes available (src/lib/release.ts smsCodesEnabled). */
   phoneEnabled?: boolean;
+  /** "Continue with Google" available (src/lib/oauth-state.ts). */
+  googleEnabled?: boolean;
+  /** A message to show first (e.g. Google sign-in cancelled). */
+  notice?: string;
   /** Where a couple goes instead of their usual home (e.g. Our Wedding prefilled from a listing page). */
   coupleNext?: string;
 }) {
@@ -28,6 +34,9 @@ export function AuthPanel({
       initialRole={role}
       couplesOpen={couplesOpen}
       phoneEnabled={phoneEnabled}
+      googleEnabled={googleEnabled}
+      next={coupleNext}
+      initialNotice={notice}
       reason={
         mode === "signup"
           ? couplesOpen
