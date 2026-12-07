@@ -1,5 +1,7 @@
 // src/app/(auth)/layout.tsx — shell for /signup and /signin. Someone who is already
-// signed in (not a guest) has no business here, so send them home.
+// signed in (not a guest) has no business here, so send them home. A new Google account that hasn't
+// chosen a role yet (role 'guest', not anonymous) stays: /signup/finish lives here, and the
+// sign-in/up pages send it there.
 import { redirect } from "next/navigation";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
@@ -14,7 +16,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   } = await sb.auth.getUser();
   if (user && !user.is_anonymous) {
     const { data: profile } = await sb.from("profiles").select("role").eq("id", user.id).single();
-    redirect(homeFor(profile?.role));
+    if (profile?.role !== "guest") redirect(homeFor(profile?.role));
   }
 
   return (
