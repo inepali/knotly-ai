@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ supabaseServer: async () => ({ auth: h.auth }) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ set: h.set }) }));
-vi.mock("@/lib/site", () => ({ requestSiteUrl: async () => "https://knotly.net" }));
+vi.mock("@/lib/site", () => ({ returnOrigin: async () => "https://knotly.net" }));
 import { POST } from "./route";
 import { readState } from "@/lib/oauth-state";
 
