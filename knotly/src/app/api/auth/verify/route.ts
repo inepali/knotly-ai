@@ -3,11 +3,8 @@
 // Supabase only lets an anonymous user set a password after the email/phone is verified.
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseAdmin } from "@/lib/supabase/admin";
-import { Identifier, Password, SignupRole, TERMS_VERSION, fail, firstIssue } from "@/lib/auth";
-import { grantSignupCredit } from "@/lib/signup-credit";
-import { claimChatsFromCookies } from "@/lib/public-chat-session";
-import { captureReferralFromCookie } from "@/lib/referral-cookie";
+import { Identifier, Password, SignupRole, fail, firstIssue } from "@/lib/auth";
+import { finishAccount } from "@/lib/auth-finish";
 import { COUPLES_NOT_OPEN, canCreateCouple } from "@/lib/release";
 
 const Body = z.intersection(
@@ -41,33 +38,6 @@ export async function POST(req: Request) {
     return fail(pwError.message);
   }
 
-  // role, is_guest and email aren't user-editable (column grants), so the admin client
-  // writes them. Guests start as 'guest'; an admin is never downgraded here.
-  const { data: current } = await supabaseAdmin
-    .from("profiles")
-    .select("role")
-    .eq("id", data.user.id)
-    .single();
-  await supabaseAdmin
-    .from("profiles")
-    .update({
-      ...(current?.role === "admin" ? {} : { role }),
-      is_guest: false,
-      // The code proved they own the phone (phone_verified gates the signup credit and texts).
-      ...(method === "email" ? { email: identifier.toLowerCase() } : { phone: identifier, phone_verified: true }),
-      terms_version: TERMS_VERSION,
-      terms_accepted_at: new Date().toISOString(),
-    })
-    .eq("id", data.user.id);
-
-  const finalRole = current?.role === "admin" ? "admin" : role;
-  // Vendors: the verified code unlocks the $10 signup credit. It usually waits for the first
-  // business save (it needs the business row); trying here covers a row that already exists.
-  if (finalRole === "vendor") await grantSignupCredit(supabaseAdmin, data.user.id);
-  // Vendors who came through a referral link (/join?ref=CODE): save the code to their account.
-  if (finalRole === "vendor") await captureReferralFromCookie(data.user.id);
-  // Couples: chats from vendors' public pages on this device move into Messages.
-  const claimedChats = finalRole === "couple" ? await claimChatsFromCookies(data.user.id) : 0;
-
+  const { role: finalRole, claimedChats } = await finishAccount(data.user.id, { role, method, identifier });
   return Response.json({ ok: true, role: finalRole, claimedChats });
 }

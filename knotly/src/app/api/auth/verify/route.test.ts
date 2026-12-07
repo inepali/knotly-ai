@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   grant: vi.fn<(admin: unknown, vendorId: string) => Promise<number>>(async () => 1000),
   claim: vi.fn<(userId: string) => Promise<number>>(async () => 0),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ supabaseServer: async () => ({ auth: h.auth }) }));
 vi.mock("@/lib/supabase/admin", () => ({
   supabaseAdmin: {

@@ -1,6 +1,8 @@
 // src/components/dashboard/VendorShell.tsx — the vendor's dashboard frame (sidebar with the
 // "Leads" count, and the account block with photo and Sign out). Used by the dashboard
 // pages and by /inbox, so Messages opens inside it.
+import { Suspense } from "react";
+import RoleNotice from "@/components/auth/RoleNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import AccountBlock from "@/components/dashboard/AccountBlock";
 import { removeAvatarAction, signOutAction, uploadAvatarAction } from "@/app/vendor/dashboard/actions";
@@ -52,6 +54,9 @@ export default async function VendorShell({ children }: { children: React.ReactN
         />
       }
     >
+      <Suspense>
+        <RoleNotice role="vendor" />
+      </Suspense>
       {children}
     </DashboardShell>
   );
