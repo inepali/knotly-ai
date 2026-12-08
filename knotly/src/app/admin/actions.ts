@@ -24,6 +24,14 @@ import { releaseLaunchAreaLeads } from "@/lib/launch-area";
 
 type Result = { ok: true } | { ok: false; error: string };
 
+// Settings and revoking verification are owner-only (admin-dashboard-spec.md A10).
+async function ownerOrError() {
+  const me = await adminOrError();
+  if (me.error !== undefined) return me;
+  if (me.level !== "owner") return { error: "Only a Knotly owner can change this." as const };
+  return me;
+}
+
 export async function resolveSpamReportAction(reportId: string, approve: boolean): Promise<Result> {
   const me = await adminOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
@@ -51,7 +59,7 @@ export async function banSpamCoupleAction(coupleId: string): Promise<Result> {
 
 // Pricing (pricing_config). Applies to new estimates, texts and reloads.
 export async function savePricingAction(input: PricingInput): Promise<Result> {
-  const me = await adminOrError();
+  const me = await ownerOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await savePricing(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
@@ -61,7 +69,7 @@ export async function savePricingAction(input: PricingInput): Promise<Result> {
 
 // AI allowance (vendor-ai-allowance-spec.md). Applies to the next AI reply.
 export async function saveAiPricingAction(input: AiPricingInput): Promise<Result> {
-  const me = await adminOrError();
+  const me = await ownerOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await saveAiPricing(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
@@ -70,7 +78,7 @@ export async function saveAiPricingAction(input: AiPricingInput): Promise<Result
 }
 
 export async function saveWebsiteAssistantPricingAction(input: WebsiteAssistantPricingInput): Promise<Result> {
-  const me = await adminOrError();
+  const me = await ownerOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await saveWebsiteAssistantPricing(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
@@ -80,7 +88,7 @@ export async function saveWebsiteAssistantPricingAction(input: WebsiteAssistantP
 }
 
 export async function saveVendorAiOverrideAction(input: VendorAiOverrideInput): Promise<Result> {
-  const me = await adminOrError();
+  const me = await ownerOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await saveVendorAiOverride(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
@@ -89,7 +97,7 @@ export async function saveVendorAiOverrideAction(input: VendorAiOverrideInput): 
 }
 
 export async function removeMetroPricingAction(metroSlug: string): Promise<Result> {
-  const me = await adminOrError();
+  const me = await ownerOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await removeMetroPricing(supabaseAdmin, { metroSlug });
   if (!r.ok) return { ok: false, error: r.error };
@@ -100,9 +108,10 @@ export async function removeMetroPricingAction(metroSlug: string): Promise<Resul
 // Vendor verification (vendor-referrals-verification-spec.md).
 async function verificationAction(
   fn: (adminId: string) => Promise<{ ok: true; data?: unknown } | { ok: false; error: string }>,
-  vendorId?: string
+  vendorId?: string,
+  ownerOnly = false
 ): Promise<Result> {
-  const me = await adminOrError();
+  const me = ownerOnly ? await ownerOrError() : await adminOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await fn(me.userId);
   if (!r.ok) return { ok: false, error: r.error };
@@ -119,8 +128,9 @@ export const markCallDoneAction = async (i: { vendorId: string; spokeWith: strin
   verificationAction((a) => adminMarkCallDone(supabaseAdmin, a, i), i.vendorId);
 export const reviewIdentityAction = async (i: { vendorId: string; approve: boolean; note?: string }) =>
   verificationAction((a) => adminReviewIdentity(supabaseAdmin, a, i), i.vendorId);
+// Owner only; admins use "Request owner approval" on the vendor page.
 export const revokeVerificationAction = async (i: { vendorId: string; reason: string }) =>
-  verificationAction((a) => adminRevokeVerification(supabaseAdmin, a, i));
+  verificationAction((a) => adminRevokeVerification(supabaseAdmin, a, i), undefined, true);
 // Social accounts confirmed on the owner call (vendor-social-links-knotly-score-spec.md).
 export const setSocialLinkStatusAction = async (i: { linkId: string; confirmed: boolean }) =>
   verificationAction(async (a) => {
@@ -132,7 +142,8 @@ export const setSocialLinkStatusAction = async (i: { linkId: string; confirmed: 
     });
     return error ? { ok: false as const, error: error.message } : { ok: true as const };
   });
-export const setBookingUrlAction = async (url: string) => verificationAction((a) => adminSetBookingUrl(supabaseAdmin, a, url));
+export const setBookingUrlAction = async (url: string) =>
+  verificationAction((a) => adminSetBookingUrl(supabaseAdmin, a, url), undefined, true);
 
 // Account block in the admin sidebar.
 export async function signOutAction() {

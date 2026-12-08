@@ -62,3 +62,27 @@ Statuses: [OPEN] · [ANSWERED] · [DONE]. Secrets go in .env.local, never here.
 - **Blocking?** no — without it the pickers are plain text boxes, posting doesn't require a
   venue/area, and distance falls back to the metro center (today's behaviour)
 - **Answer:**
+
+### [OPEN] DB-007 · Admin dashboard: apply the migration to knotly-dev
+- **Needed for:** admin-dashboard-spec.md steps 1–8 (`20261208160000_admin_dashboard.sql`)
+- **What exactly:** Run `pnpm migrate` against the **dev** Supabase project (the "knotly develop" project is paused in Supabase — resume it first, or point at whichever project is dev now). The migration was tested on a local Postgres 16 with a stub of the tables it touches, not on a real Supabase copy.
+- **Where to put it:** reply here when done
+- **Blocking?** yes — the new admin pages read the new tables and functions
+- **Answer:**
+
+### [OPEN] DB-008 · Who is the first owner
+- **Needed for:** admin levels (A10)
+- **What exactly:** The migration makes today's admin an **owner** only if there is exactly one admin. If there are several, nobody is promoted: run `update profiles set admin_level = 'owner' where email = '<your email>';` once in the SQL editor (dev, then prod at release).
+- **Where to put it:** SQL editor
+- **Blocking?** only if there's more than one admin today — Team, Settings and approvals need an owner
+- **Answer:**
+
+### [OPEN] DB-009 · Nudge and support email settings
+- **Needed for:** onboarding nudges (spec §5a, A8) and replies going to Help Scout (A5)
+- **What exactly:**
+  1. `EMAIL_LINK_SECRET` — a long random string (e.g. `openssl rand -base64 32`). Signs the "Stop onboarding emails" link. **Nudges refuse to send without it.**
+  2. `SUPPORT_EMAIL` — the Help Scout mailbox address that nudge replies should go to (Reply-To). Optional; without it replies go to the From address.
+  3. Sender: nudges come from `Knotly <team@knotly.net>`. Confirm `team@knotly.net` is allowed on the verified Resend domain, or set `NUDGE_EMAIL_FROM` to another address on it.
+- **Where to put it:** Vercel → Settings → Environment Variables (Production + Preview, mark `EMAIL_LINK_SECRET` Sensitive) and `.env.local`
+- **Blocking?** no — everything else works; the nudge buttons show an error until 1 is set
+- **Answer:**

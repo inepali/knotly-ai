@@ -267,3 +267,18 @@ Spec: `vendor-service-area-spec.md` (Knotly project docs). Migration `2026120417
 - Deviations from the spec: Google is called only from the server (one key, no browser key);
   fees are estimate lines instead of new `quotes` columns (reuses the existing price hiding).
 - CONTRACT_VERSION 6. Waiting on DB-006 (Google Places key).
+
+## Admin dashboard, steps 1–8 (admin-dashboard-spec.md) — Dec 8, 2026
+- Migration `20261208160000_admin_dashboard.sql` (additive): `profiles.admin_level` (admin/owner),
+  `assert_owner()`, insert-only `admin_audit_log`, `admin_assignments` (Take it / Assign to;
+  taking a call makes you host), `owner_approval_requests` (decided once), `admin_wallet_adjust`
+  ($20 limit for admins), `owner_set_test_vendor`, `admin_meetings` (kept in step with
+  `vendor_verifications` by a trigger; backfilled), `vendor_onboarding_events` (exact times where
+  known, else first seen; pre-migration steps marked `backfill`), `admin_notes`, `nudge_sends`
+  (caps in `admin_reserve_nudge`), onboarding email opt-out, and read functions
+  `admin_vendor_facts`, `admin_queue_counts`, `admin_money_summary`, `admin_meeting_list`, `admin_team`.
+- Tested on local Postgres 16 against a stub schema (owner/admin limits, last-owner guard,
+  collisions, approvals, meetings no-show → re-book, nudge caps, test-vendor exclusion, audit
+  immutability). Not yet applied to dev: DB-007. First owner: DB-008. Email settings: DB-009.
+- Deviation from the spec: the launch-area review is `vendors.in_launch_area` / `verified_at`
+  (as built in #65), not a `launch_area_review` column.
