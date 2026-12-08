@@ -5,6 +5,7 @@ import WeddingForm, { type WeddingFormInitial } from "@/components/dashboard/Wed
 import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
 import PartnerCard from "@/components/dashboard/PartnerCard";
+import { effectiveStatus, type VenueStatus } from "@/lib/venue";
 
 // Posting starts the vendor agents in the background (after the response); allow them time.
 export const maxDuration = 300;
@@ -25,15 +26,18 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
   const { data: needs } = project
     ? await sb.from("project_needs").select("category, budget, service_hours").eq("project_id", project.id)
     : { data: [] };
+  const { data: venueDetails } = project
+    ? await sb.from("couple_venue_details").select("status").eq("project_id", project.id).maybeSingle()
+    : { data: null };
 
   const initial: WeddingFormInitial = {
     partnerNames: project?.partner_names ?? "",
     weddingDate: project?.wedding_date ?? "",
     metro: project?.metro_slug ?? "",
     venue: project?.venue ?? "",
-    venuePlaceId: project?.venue_place_id ?? null,
+    venueAddress: project?.venue_address ?? null,
+    venueStatus: effectiveStatus((venueDetails as { status: VenueStatus } | null)?.status, !!project?.venue),
     area: project?.area_label ?? "",
-    areaPlaceId: project?.area_place_id ?? null,
     guestCount: project?.guest_count ?? null,
     budgetTotal: project?.budget_total ?? null,
     style: project?.style ?? "",
