@@ -1,5 +1,5 @@
-// src/components/dashboard/avatar-upload.ts — shared by the sidebar AccountBlock and the couple
-// dashboard header: square-crop and shrink a picked photo before it's uploaded.
+// src/components/dashboard/avatar-upload.ts — shared by the admin sidebar AccountBlock and the
+// couple/vendor dashboard header: square-crop and shrink a picked photo before it's uploaded.
 
 const SIZE = 512; // photos are cropped square and shrunk here, so uploads stay small
 
