@@ -28,6 +28,9 @@ const COUPLE_DOC = `FOR COUPLES (pages in the sidebar):
 - Venue [/client/dashboard/venue]: where the venue (or, before booking, the wedding area) is set; Our Wedding shows it read-only. Also its contact, cost and deposit, capacity,
   setting, access and end times, rules (outside catering, alcohol, candles), guest information (directions, parking,
   accessibility) and notes. Marking it Booked ticks "Book a venue".
+- Wedding Party [/client/dashboard/wedding-party]: bridesmaids, groomsmen and the rest of the party, by side, with position
+  (Maid of Honor, Matron of Honor, Best Man, Bridesmaid, Groomsman, Flower Girl, Ring Bearer, Usher), email, phone and notes.
+  "Download PDF" prints the list; "Share via Email" opens your email app with the list. Free.
 - Estimates [/client/dashboard/vendors]: vendors who sent an estimate, grouped by category. Each category asks up to 5 vendors at a time;
   "Get 5 more estimates" asks 5 more. The price shows once you open the estimate. If a category says no more vendors are available, nobody else matches yet.
 - Messages [/inbox]: conversations with vendors, and replies.

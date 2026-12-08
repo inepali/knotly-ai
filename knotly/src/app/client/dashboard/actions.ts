@@ -99,6 +99,8 @@ import { requestSiteUrl, siteUrl } from "@/lib/site";
 import { getProject, saveWeddingForm, type SaveWeddingFormInput } from "@/lib/actions/wedding";
 import { postProject, requestMoreEstimates } from "@/lib/actions/posting";
 import { saveVenueDetails, type SaveVenueDetailsInput } from "@/lib/actions/venue";
+import { deletePartyMember, savePartyMember, type DeletePartyMemberInput, type SavePartyMemberInput } from "@/lib/actions/wedding-party";
+import type { PartyMember } from "@/lib/wedding-party";
 import {
   applyDefaultBudgetSplit,
   planBudget,
@@ -180,6 +182,25 @@ export async function saveVenueAction(location: VenueLocationInput, details: Sav
   if (!r.ok) return r;
   refresh();
   return { ok: true, needBooked: r.data.needBooked };
+}
+
+/** Wedding Party: add or edit a member. Returns the saved row so the board updates in place. */
+export async function savePartyMemberAction(input: SavePartyMemberInput): Promise<Result & { member?: PartyMember }> {
+  const me = await coupleOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await savePartyMember(me.sb, me.userId, input);
+  if (!r.ok) return r;
+  revalidatePath(`${DASH}/wedding-party`);
+  return { ok: true, member: r.data.member };
+}
+
+export async function deletePartyMemberAction(input: DeletePartyMemberInput): Promise<Result> {
+  const me = await coupleOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await deletePartyMember(me.sb, me.userId, input);
+  if (!r.ok) return r;
+  revalidatePath(`${DASH}/wedding-party`);
+  return { ok: true };
 }
 
 /** Save the form, then post it, so "Post to vendors" always posts what's on screen. */

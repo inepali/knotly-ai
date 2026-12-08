@@ -54,6 +54,7 @@ describe("prompts", () => {
   const ROUTES = [
     "/client/dashboard/our-wedding",
     "/client/dashboard/venue",
+    "/client/dashboard/wedding-party",
     "/client/dashboard/vendors",
     "/client/dashboard/budget",
     "/client/dashboard/reviews",
