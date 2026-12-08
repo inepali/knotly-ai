@@ -1,13 +1,14 @@
 // src/components/dashboard/VendorShell.tsx — the vendor's dashboard frame (sidebar with the
-// "Leads" count, and the account block with photo and Sign out). Used by the dashboard
+// "Leads" count, and the header bar with photo, Messages and Sign out). Used by the dashboard
 // pages and by /inbox, so Messages opens inside it.
 import { Suspense } from "react";
 import RoleNotice from "@/components/auth/RoleNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import AccountBlock from "@/components/dashboard/AccountBlock";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { removeAvatarAction, signOutAction, uploadAvatarAction } from "@/app/vendor/dashboard/actions";
 import { avatarUrl } from "@/lib/actions/avatar";
 import { requireVendor } from "@/lib/vendor-session";
+import { countUnread } from "@/lib/mailbox";
 import { needsReload, type WalletSummary } from "@/lib/wallet-view";
 
 export default async function VendorShell({ children }: { children: React.ReactNode }) {
@@ -21,11 +22,10 @@ export default async function VendorShell({ children }: { children: React.ReactN
     // Low-balance dot on Account (Pay as you go under the reload threshold).
     sb.rpc("wallet_summary"),
   ]);
-  const photo = await avatarUrl(sb, profile?.avatar_path);
+  const [photo, unread] = await Promise.all([avatarUrl(sb, profile?.avatar_path), countUnread(sb, "vendor")]);
 
   const links = [
     { href: "/vendor/dashboard/leads", label: "Leads", icon: "inbox" as const, badge: count ?? 0 },
-    { href: "/inbox", label: "Messages", icon: "message" as const },
     { href: "/vendor/dashboard/business", label: "Business", icon: "store" as const },
     { href: "/vendor/dashboard/portfolio", label: "Portfolio", icon: "image" as const },
     { href: "/vendor/dashboard/packages", label: "Packages", icon: "package" as const },
@@ -44,10 +44,12 @@ export default async function VendorShell({ children }: { children: React.ReactN
     <DashboardShell
       links={links}
       help="vendor"
-      footer={
-        <AccountBlock
-          name={vendor?.business_name || profile?.full_name || profile?.email || "Your account"}
+      header={
+        <DashboardHeader
+          name={vendor?.business_name || profile?.full_name || null}
+          email={profile?.email ?? null}
           avatarUrl={photo}
+          unread={unread}
           uploadAvatarAction={uploadAvatarAction}
           removeAvatarAction={removeAvatarAction}
           signOutAction={signOutAction}

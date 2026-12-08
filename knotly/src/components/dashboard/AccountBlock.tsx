@@ -2,31 +2,7 @@
 // (click to change), name, and Sign out.
 "use client";
 import { useRef, useState, useTransition } from "react";
-
-const SIZE = 512; // photos are cropped square and shrunk here, so uploads stay small
-
-/** Square-crop and shrink an image file to a JPEG blob. Throws if the browser can't read it. */
-async function shrink(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = Math.min(SIZE, side);
-  canvas.getContext("2d")!.drawImage(
-    bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
-  bitmap.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", 0.85)
-  );
-}
+import { AVATAR_ACCEPT, AVATAR_READ_ERROR, avatarFormData } from "./avatar-upload";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -54,13 +30,10 @@ export default function AccountBlock({
     setError("");
     start(async () => {
       try {
-        const blob = await shrink(file);
-        const form = new FormData();
-        form.set("avatar", new File([blob], "avatar.jpg", { type: "image/jpeg" }));
-        const r = await uploadAvatarAction(form);
+        const r = await uploadAvatarAction(await avatarFormData(file));
         if (!r.ok) setError(r.error);
       } catch {
-        setError("We couldn't read that photo. Try a JPG, PNG or WebP.");
+        setError(AVATAR_READ_ERROR);
       }
     });
   }
@@ -121,7 +94,7 @@ export default function AccountBlock({
       <input
         ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={AVATAR_ACCEPT}
         className="hidden"
         onChange={(e) => {
           pick(e.target.files?.[0]);
