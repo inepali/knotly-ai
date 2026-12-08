@@ -160,6 +160,14 @@ const PATHS = {
       <path d="M11 6h10M11 12h10M11 18h10" />
     </>
   ),
+  // lucide "landmark"
+  venue: (
+    <>
+      <path d="M10 18v-7M14 18v-7M18 18v-7M6 18v-7" />
+      <path d="M3 22h18" />
+      <path d="M11.47 2.18a1 1 0 0 1 1.06 0l7.97 4.79A1 1 0 0 1 20 8.76V10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8.76a1 1 0 0 1 .5-.87z" />
+    </>
+  ),
   grid: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1" />

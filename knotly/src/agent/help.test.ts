@@ -53,6 +53,7 @@ describe("prompts", () => {
   // Help can only link to pages that exist; keep the doc in step with the app's routes.
   const ROUTES = [
     "/client/dashboard/our-wedding",
+    "/client/dashboard/venue",
     "/client/dashboard/vendors",
     "/client/dashboard/budget",
     "/client/dashboard/reviews",

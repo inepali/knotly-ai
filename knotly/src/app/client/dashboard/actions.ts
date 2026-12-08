@@ -98,6 +98,7 @@ import { createCheckoutSession } from "@/lib/stripe";
 import { requestSiteUrl, siteUrl } from "@/lib/site";
 import { getProject, saveWeddingForm, type SaveWeddingFormInput } from "@/lib/actions/wedding";
 import { postProject, requestMoreEstimates } from "@/lib/actions/posting";
+import { saveVenueDetails, type SaveVenueDetailsInput } from "@/lib/actions/venue";
 import {
   applyDefaultBudgetSplit,
   planBudget,
@@ -154,6 +155,31 @@ export async function saveWeddingAction(input: SaveWeddingFormInput): Promise<Re
   if (!r.ok) return r;
   refresh();
   return { ok: true };
+}
+
+/** Where the wedding is, as the Venue page sends it. Only these fields go to the wedding save. */
+export type VenueLocationInput = Pick<SaveWeddingFormInput, "venue" | "venuePlaceId" | "venueNotBooked" | "area" | "areaPlaceId" | "placesSession">;
+
+/**
+ * Save the Venue page: the venue/area goes through the Our Wedding save (same columns, same
+ * distance refresh), then the details. Both pages then show the same venue.
+ */
+export async function saveVenueAction(location: VenueLocationInput, details: SaveVenueDetailsInput): Promise<Result & { needBooked?: boolean }> {
+  const me = await coupleOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const loc = await saveWedding(me.sb, me.userId, {
+    venue: location.venue,
+    venuePlaceId: location.venuePlaceId,
+    venueNotBooked: location.venueNotBooked,
+    area: location.area,
+    areaPlaceId: location.areaPlaceId,
+    placesSession: location.placesSession,
+  });
+  if (!loc.ok) return loc;
+  const r = await saveVenueDetails(me.sb, me.userId, details, { lookupPlace: placeDetails });
+  if (!r.ok) return r;
+  refresh();
+  return { ok: true, needBooked: r.data.needBooked };
 }
 
 /** Save the form, then post it, so "Post to vendors" always posts what's on screen. */
