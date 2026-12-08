@@ -383,9 +383,6 @@ export default function VenueForm({ initial }: { initial: VenueFormInitial }) {
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
-        <Link href="/client/dashboard/our-wedding" className="text-sm text-gray-600 hover:text-gray-900">
-          Back to Our Wedding
-        </Link>
         {message && (
           <p role="status" className={`text-sm ${message.tone === "ok" ? "text-green-700" : "text-red-600"}`}>
             {message.text}
