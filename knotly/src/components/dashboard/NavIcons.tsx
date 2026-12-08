@@ -160,6 +160,14 @@ const PATHS = {
       <path d="M11 6h10M11 12h10M11 18h10" />
     </>
   ),
+  // lucide "users-round" with a heart: the wedding party
+  party: (
+    <>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21a7 7 0 0 1 12.5-4.3" />
+      <path d="M20.4 14.5c.6-.6 1.1-1.3 1.1-2.1A1.9 1.9 0 0 0 19.6 10.5c-.6 0-1.1.2-1.6.7-.5-.5-1-.7-1.6-.7a1.9 1.9 0 0 0-1.9 1.9c0 .8.5 1.5 1.1 2.1L18 17Z" />
+    </>
+  ),
   // lucide "landmark"
   venue: (
     <>

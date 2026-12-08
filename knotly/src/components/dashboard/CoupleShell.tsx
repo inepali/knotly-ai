@@ -19,6 +19,7 @@ const PLANNING = [
   { href: "/client/dashboard/vendors", label: "Estimates", icon: "receipt" as const },
   { href: "/client/dashboard/budget", label: "Budget", icon: "wallet" as const },
   { href: "/client/dashboard/guests", label: "Guest List", icon: "users" as const },
+  { href: "/client/dashboard/wedding-party", label: "Wedding Party", icon: "party" as const },
   { href: "/client/dashboard/checklist", label: "Checklist", icon: "list" as const },
 ];
 // Paid add-ons (one-time, per wedding). Locked ones open their preview page.
