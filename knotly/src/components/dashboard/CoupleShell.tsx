@@ -15,6 +15,7 @@ import { devUnlockAll, ensureDevAddons } from "@/lib/dev-addons";
 
 const PLANNING = [
   { href: "/client/dashboard/our-wedding", label: "Our Wedding", icon: "heart" as const },
+  { href: "/client/dashboard/venue", label: "Venue", icon: "venue" as const },
   { href: "/client/dashboard/vendors", label: "Estimates", icon: "receipt" as const },
   { href: "/client/dashboard/budget", label: "Budget", icon: "wallet" as const },
   { href: "/client/dashboard/guests", label: "Guest List", icon: "users" as const },

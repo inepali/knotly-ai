@@ -2,6 +2,7 @@
 // partial saves are fine; "Post to vendors" saves what's on screen, then posts it.
 "use client";
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 import { HOURLY_CATEGORIES, VENDOR_CATEGORIES } from "@/lib/categories";
@@ -163,6 +164,9 @@ export default function WeddingForm({ initial, metros }: { initial: WeddingFormI
             Venue not booked yet
           </label>
           <p className="mt-1 text-xs text-gray-500">Vendors use this to check if they travel to your wedding.</p>
+          <Link href="/client/dashboard/venue" className="mt-1 inline-block text-xs font-medium text-cyan-700 hover:underline">
+            Add contact, cost and rules → Venue
+          </Link>
         </div>
         <Field label="Guest count">
           <input inputMode="numeric" className={fieldClasses} value={v.guestCount} onChange={set("guestCount")} placeholder="120" />
