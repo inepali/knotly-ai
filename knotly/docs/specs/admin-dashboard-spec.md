@@ -1,6 +1,6 @@
 # Knotly Admin Dashboard (`/admin`)
 
-> **Status: steps 1–8 BUILT (Dec 8, 2026), branch `feature/admin-dashboard`.** Confirmed with Sanjay: "Activated" = readiness 100 %, nudge emails come from Knotly (not a person), the team is 4–5 admins, two admin levels (admin / owner), **support runs on Help Scout** (step 9, next). See "As built" at the end for what differs from the plan.
+> **Status: steps 1–8 BUILT (Dec 8, 2026), branch `feature/admin-dashboard`, PR #84 (not merged, migration not applied yet).** Confirmed with Sanjay: "Activated" = readiness 100 %, nudge emails come from Knotly (not a person), the team is 4–5 admins, two admin levels (admin / owner), **support runs on Help Scout** (step 9, next). See "As built" at the end for what differs from the plan.
 
 ## Overview
 During Phase 1 (vendor onboarding only, `phased-launch-spec.md`) the Knotly team's job is to **sign up Carolinas vendors, get them launch-ready, and verify them**. Before this, that work was spread across `/admin/verifications`, the readiness card, the team's Google Calendar and email.
