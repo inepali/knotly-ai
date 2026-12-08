@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { categoryLabel } from "@/lib/categories";
 import { metaDescription, vendorPath } from "@/lib/vendor-seo";
-import { ratingSummary, usd } from "@/lib/listing";
+import { coupleCtaLink, ratingSummary, usd } from "@/lib/listing";
+import { isPublicRelease } from "@/lib/release";
 import { portfolioUrl } from "@/lib/portfolio";
 import type { ListedVendor } from "@/lib/public-listing";
 
@@ -27,17 +28,15 @@ export function Breadcrumbs({ items }: { items: { name: string; href?: string }[
   );
 }
 
-/** Where "Get free estimates" goes: sign up as a couple with the city and category filled in. */
-export const estimatesHref = (metro: string, category?: string) =>
-  `/signup?${new URLSearchParams({ role: "couple", metro, ...(category && { need: category }) })}`;
-
-export function EstimatesButton({ metro, category, label = "Get free estimates" }: { metro: string; category?: string; label?: string }) {
+/**
+ * "Get free estimates" (couples open) or "Get notified when we open" (Phase 1), with the city and
+ * vendor type carried along. Server-rendered only: it reads the release switch.
+ */
+export function EstimatesButton({ metro, category, vendorId, label }: { metro?: string; category?: string; vendorId?: string; label?: string }) {
+  const cta = coupleCtaLink({ open: isPublicRelease(), metro, category, vendorId });
   return (
-    <Link
-      href={estimatesHref(metro, category)}
-      className="inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600"
-    >
-      {label} →
+    <Link href={cta.href} className="inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
+      {label ?? cta.label} →
     </Link>
   );
 }

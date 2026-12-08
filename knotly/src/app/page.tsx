@@ -9,23 +9,24 @@ import { SiteHeader } from "@/components/ui/SiteHeader";
 import HeroShowcase from "@/components/home/HeroShowcase";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatUsd, type CatalogItem } from "@/lib/addons";
-import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
+import { KNOTLY_ADDRESS, KNOTLY_SOCIAL_URLS, OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, organizationNode, websiteNode } from "@/lib/vendor-seo";
 import { isPublicRelease } from "@/lib/release";
 
 export const revalidate = 3600;
 
+// Search wording first ("wedding vendors" + the place), brand last: "Knotly" alone is shared with
+// unrelated businesses, so the brand is always tied to "wedding" (SEO pass 2).
+const TITLE = `Wedding Vendors in Charlotte & the Carolinas | ${SITE_NAME}`;
+const DESCRIPTION =
+  "Post your wedding once and get free estimates from Charlotte and Carolinas photographers, DJs, florists and more who are free on your date. Vendors join free.";
+
 export const metadata: Metadata = {
-  title: `${SITE_NAME}: post your wedding once, get estimates from vendors who are free`,
-  description:
-    "Tell Knotly your date, city, budget and the vendors you need. Vendors who are free on your day and fit your budget send estimates. Free for couples in the Carolinas.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: { canonical: siteUrl() },
-  openGraph: {
-    ...OG_BASE,
-    url: siteUrl(),
-    title: `${SITE_NAME}: post your wedding once, get estimates from vendors who are free`,
-    description: "Vendors who are free on your day and fit your budget send estimates. Free for couples in the Carolinas.",
-  },
+  openGraph: { ...OG_BASE, url: siteUrl(), title: TITLE, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 const STEPS = [
@@ -90,7 +91,7 @@ export default async function Home() {
                     </Button>
                   ) : (
                     <>
-                      <Button href="/signup?role=vendor" color="cyan">
+                      <Button href="/for-vendors" color="cyan">
                         Join as a vendor, free
                       </Button>
                       <Button href="/coming-soon" variant="outline">
@@ -102,7 +103,12 @@ export default async function Home() {
                     Browse vendors
                   </Button>
                 </div>
-                <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-600 lg:justify-start">
+                <p className="mt-6 text-sm text-gray-600">
+                  <Link href="/for-vendors" className="font-medium text-cyan-700 hover:underline">
+                    Wedding vendors: get leads that fit your date, area and prices →
+                  </Link>
+                </p>
+                <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-600 lg:justify-start">
                   {["No calls or cold emails", "Only vendors free on your date", "Budget, guests & RSVPs built in"].map((t) => (
                     <li key={t} className="flex items-center gap-1.5">
                       <span aria-hidden="true" className="text-cyan-600">✓</span>
@@ -200,8 +206,8 @@ export default async function Home() {
                   would, using your packages and rules, and brings you in when it matters.
                 </p>
                 <div className="mt-8">
-                  <Button href="/signup?role=vendor" color="gray">
-                    Join as a vendor
+                  <Button href="/for-vendors" color="gray">
+                    How Knotly works for vendors
                   </Button>
                 </div>
               </div>
@@ -243,7 +249,15 @@ export default async function Home() {
         dangerouslySetInnerHTML={{
           __html: jsonLdString({
             "@context": "https://schema.org",
-            "@graph": [websiteNode(siteUrl(), SITE_NAME), organizationNode(siteUrl(), SITE_NAME, `${siteUrl()}/apple-icon.png`)],
+            "@graph": [
+              websiteNode(siteUrl(), SITE_NAME),
+              organizationNode(siteUrl(), SITE_NAME, `${siteUrl()}/apple-icon.png`, {
+                description: "Knotly is a wedding vendor marketplace for Charlotte and the Carolinas: couples post their wedding once and vendors who fit send estimates.",
+                sameAs: KNOTLY_SOCIAL_URLS,
+                address: KNOTLY_ADDRESS,
+                areaServed: ["North Carolina", "South Carolina"],
+              }),
+            ],
           }),
         }}
       />

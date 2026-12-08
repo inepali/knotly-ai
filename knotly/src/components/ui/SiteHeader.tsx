@@ -9,7 +9,7 @@ import { Logo } from "./Logo";
 const links = [
   ["How it works", "/#how"],
   ["Planning tools", "/#planning"],
-  ["For vendors", "/#vendors"],
+  ["For vendors", "/for-vendors"],
   ["Find vendors", "/wedding-vendors"],
 ] as const;
 

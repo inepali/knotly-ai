@@ -112,3 +112,40 @@ Server-rendered on each request (`dynamic = "force-dynamic"`), like the sitemap,
 - **Home:** `WebSite` + `Organization` JSON-LD, sharing `@id`s with the vendor pages.
 - **Sitemap:** `lastmod` on the index and city pages; vendor pages list up to 10 portfolio photos as image entries.
 - **Config, not code:** canonical URLs come from `APP_URL`. It must be the host that serves pages (no redirect). See the PR for the www/apex decision.
+
+## SEO pass 2 (Dec 2026)
+
+Full spec in the Knotly project (`seo-listing-pages-spec.md`, "SEO pass 2"). Phase 1 is vendor
+onboarding, so the page that should rank now is `/for-vendors`; listing pages switch themselves on
+as real vendors join. As built:
+
+- **Test vendors** — `vendors.is_test` (migration `20261208150000_seo_pass2.sql`; today's test
+  vendors marked by slug, seed vendors marked by `scripts/seed.mts`). `list_public_vendors(…, p_include_test)`
+  skips them unless `SHOW_TEST_VENDORS=1` (Preview/dev only). Their pages still render, `noindex`.
+- **Quality gate** — `isIndexableVendor()` in `lib/listing.ts`: not test, bio ≥ 80 characters,
+  ≥ 1 priced package, ≥ 1 photo. Failing vendor pages are `noindex,follow`, out of the sitemap,
+  and don't count toward a listing's `MIN_INDEXABLE_VENDORS`. (The readiness card already asks
+  for more than this: 100-character bio, 6 photos.)
+- **Old addresses** — `vendor_slug_redirects(old_path, vendor_id)`, read first by the vendor route
+  (301). Seeded with the duplicate Big Day Story page.
+- **`/for-vendors`** — indexable, in the sitemap, linked from header, footer, home and `/coming-soon`.
+  Prices come from the default `pricing_config` row; if it can't be read the copy says "a small fee".
+  Copy and JSON-LD (`WebPage` + `BreadcrumbList` + `Service`) in `lib/vendor-landing.ts`.
+- **Home** — title "Wedding Vendors in Charlotte & the Carolinas | Knotly"; Organization JSON-LD with
+  `sameAs` = Knotly's Google Business Profile (`KNOTLY_SOCIAL_URLS`, `lib/site.ts`), Tega Cay, SC
+  address (`KNOTLY_ADDRESS`) and `areaServed` NC/SC.
+- **Vendor page** — snippet always "{Name}: wedding {kind} in {City, ST}. Packages from $X, N photos.
+  {bio opening}" (`vendorDescription`, `bioOpening` skips an opening that repeats the city);
+  breadcrumb JSON-LD uses the visible words; `sameAs` adds confirmed profiles, Google as
+  `googleProfileUrl(place_id)` (vendors pick Google with the place search, so there's no short link
+  to resolve); `aggregateRating`/`review` only with ≥ 3 client-verified reviews.
+- **Phase 1 CTAs** — `coupleCtaLink()`: before `PUBLIC_RELEASE`, "Get notified when we open" →
+  `/coming-soon?metro=&need=&vendor=`; the waitlist fills in the city and saves `category` and
+  `waitlist.vendor_id`. After release, `/signup?role=couple&metro=&need=`.
+- **Site-wide** — default 1200×630 share image (`app/opengraph-image.tsx`); ~300 words of evergreen
+  copy on `/wedding-vendors`; home `lastmod` and `/for-vendors` in the sitemap.
+- **Not yet** — `VideoObject` (needs each video's upload date, so a YouTube Data API key);
+  per-listing and per-vendor generated share images; `/for-vendors/[category]` pages.
+
+Deploy order: run the migration first (`pnpm migrate`). The vendor page selects `is_test` and the
+listings call the new `list_public_vendors` signature.

@@ -17,6 +17,14 @@ describe("joinWaitlist", () => {
     );
   });
 
+  it("keeps the vendor type and vendor page a couple came from, and rejects a bad vendor id", async () => {
+    const { sb, insert } = db();
+    const id = "374b5136-0c8f-4a82-b4cd-747bfcf6fc50";
+    await joinWaitlist(sb, { email: "a@b.co", category: "photographer", vendorId: id, source: "vendor_page" });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ category: "photographer", vendor_id: id, source: "vendor_page" }));
+    expect((await joinWaitlist(sb, { email: "a@b.co", vendorId: "nope" })).ok).toBe(false);
+  });
+
   it("answers the same when the email is already on the list", async () => {
     const { sb } = db({ code: "23505", message: "duplicate" });
     expect((await joinWaitlist(sb, { email: "a@b.co" })).ok).toBe(true);

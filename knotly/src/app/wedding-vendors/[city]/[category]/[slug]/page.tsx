@@ -9,8 +9,9 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { categoryLabel } from "@/lib/categories";
 import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { reviewBadge } from "@/lib/review-requests";
-import { jsonLdString, vendorDescription, vendorJsonLd, vendorPath, vendorTitle } from "@/lib/vendor-seo";
-import { cityPath, listingNoun, listingPath, lowerNoun } from "@/lib/listing";
+import { googleProfileUrl, jsonLdString, vendorDescription, vendorJsonLd, vendorPath, vendorTitle } from "@/lib/vendor-seo";
+import { cityPath, coupleCtaLink, isIndexableVendor, listingNoun, listingPath, lowerNoun } from "@/lib/listing";
+import { isPublicRelease } from "@/lib/release";
 import { isPublicVendor } from "@/lib/public-listing";
 import { Breadcrumbs, RatingBadge, VerifiedBadge } from "@/components/listing/ListingParts";
 import { getPortfolio } from "@/lib/actions/vendor-portfolio";
@@ -37,6 +38,8 @@ type Row = {
   slug: string | null;
   service_radius_miles: number | null;
   published: boolean;
+  /** Test vendor: renders for testing, never indexed (SEO pass 2). */
+  is_test: boolean | null;
   metros: { name: string; state: string } | { name: string; state: string }[] | null;
   vendor_packages: Package[];
   vendor_addons: AddOn[];
@@ -56,7 +59,7 @@ const getVendor = cache(async (slug: string) => {
   const { data } = await supabaseAdmin
     .from("vendors")
     .select(
-      "id, business_name, category, bio, verified_at, launch_area_ok, verification_kind, metro_slug, website, slug, service_radius_miles, published, metros(name, state), vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
+      "id, business_name, category, bio, verified_at, launch_area_ok, verification_kind, metro_slug, website, slug, service_radius_miles, published, is_test, metros(name, state), vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
     )
     .eq("slug", slug)
     .eq("published", true)
@@ -74,14 +77,27 @@ const getVendor = cache(async (slug: string) => {
   return { ...row, city: metro ?? null, chat };
 });
 
+// An old address for a vendor (vendor_slug_redirects, SEO pass 2): where it lives now, or null.
+const movedTo = cache(async (oldPath: string) => {
+  const { data } = await supabaseAdmin
+    .from("vendor_slug_redirects")
+    .select("vendors(slug, metro_slug, category, published)")
+    .eq("old_path", oldPath)
+    .maybeSingle();
+  const raw = (data as { vendors: unknown } | null)?.vendors;
+  const v = (Array.isArray(raw) ? raw[0] : raw) as { slug: string | null; metro_slug: string | null; category: string; published: boolean } | null;
+  const path = v?.published ? vendorPath(v) : null;
+  return path && path !== oldPath ? path : null;
+});
+
 // Knotly Score and the accounts Knotly confirmed (vendor-social-links-knotly-score-spec.md). Only the
 // platform names leave the server, never the links; Google's rating loads separately in the browser.
 const getTrust = cache(async (vendorId: string) => {
   const [{ data: score }, { data: links }] = await Promise.all([
     supabaseAdmin.from("vendor_scores").select("score, parts, review_count").eq("vendor_id", vendorId).maybeSingle(),
-    supabaseAdmin.from("vendor_social_links").select("platform, status").eq("vendor_id", vendorId),
+    supabaseAdmin.from("vendor_social_links").select("platform, status, url, place_id, label").eq("vendor_id", vendorId),
   ]);
-  const rows = (links ?? []) as { platform: string; status: string }[];
+  const rows = (links ?? []) as { platform: string; status: string; url: string | null; place_id: string | null; label: string | null }[];
   const order = PLATFORMS.map((p) => p.key as string);
   const confirmed = [...new Set(rows.filter((l) => l.status === "confirmed").map((l) => l.platform))].sort(
     (a, b) => order.indexOf(a) - order.indexOf(b)
@@ -92,6 +108,12 @@ const getTrust = cache(async (vendorId: string) => {
     reviewCount: (score?.review_count as number | undefined) ?? 0,
     confirmed,
     hasGoogle: rows.some((l) => l.platform === "google"),
+    // For structured data only (sameAs): confirmed profiles, Google as its stable place address.
+    // These never become visible links on the page.
+    sameAs: rows
+      .filter((l) => l.status === "confirmed")
+      .map((l) => (l.platform === "google" && l.place_id ? googleProfileUrl(l.place_id, l.label) : l.url))
+      .filter((u): u is string => !!u),
   };
 });
 
@@ -101,7 +123,19 @@ const getGallery = cache(async (v: { id: string; business_name: string; category
   toGallery(await getPortfolio(supabaseAdmin, v.id), { business: v.business_name, kind: categoryLabel(v.category), place }, siteUrl())
 );
 
-function copy(v: NonNullable<Awaited<ReturnType<typeof getVendor>>>) {
+type Vendor = NonNullable<Awaited<ReturnType<typeof getVendor>>>;
+
+/** Can this page go in search? Real vendor, in the launch area, with a bio, a priced package and a photo. */
+const indexable = (v: Vendor, photoCount: number) =>
+  v.launch_area_ok !== false &&
+  isIndexableVendor({
+    is_test: v.is_test,
+    bio_length: (v.bio ?? "").trim().length,
+    package_count: v.vendor_packages.filter((p) => p.price > 0).length,
+    photo_count: photoCount,
+  });
+
+function copy(v: Vendor, photoCount: number) {
   const kind = categoryLabel(v.category);
   const place = v.city ? `${v.city.name}, ${v.city.state}` : "the Carolinas";
   const prices = v.vendor_packages.map((p) => p.price);
@@ -115,6 +149,7 @@ function copy(v: NonNullable<Awaited<ReturnType<typeof getVendor>>>) {
       label: kind,
       place,
       fromPrice: prices.length ? Math.min(...prices) : null,
+      photoCount,
       site: SITE_NAME,
     }),
   };
@@ -124,16 +159,19 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const v = await getVendor(slug);
   if (!v) return { title: "Vendor not found", robots: { index: false } };
-  const c = copy(v);
+  const place = v.city ? `${v.city.name}, ${v.city.state}` : "the Carolinas";
+  const photos = (await getGallery(v, place)).photos;
+  const c = copy(v, photos.length);
   const path = vendorPath(v);
   const url = path ? `${siteUrl()}${path}` : undefined;
-  const cover = (await getGallery(v, c.place)).photos[0];
+  const cover = photos[0];
   const images = cover ? [{ url: cover.full, alt: cover.alt, width: cover.width ?? undefined, height: cover.height ?? undefined }] : undefined;
   return {
     title: c.title,
     description: c.description,
-    // Phased launch: out-of-area vendors stay out of search until Verified (phased-launch-spec.md §6a).
-    ...(v.launch_area_ok === false ? { robots: { index: false, follow: true } } : {}),
+    // Out of search: test vendors, thin pages (no bio, priced package or photo; SEO pass 2) and
+    // out-of-area vendors until Verified (phased-launch-spec.md §6a).
+    ...(!indexable(v, photos.length) ? { robots: { index: false, follow: true } } : {}),
     alternates: url ? { canonical: url } : undefined,
     openGraph: { ...OG_BASE, title: c.title, description: c.description, url, images },
     twitter: { card: cover ? "summary_large_image" : "summary", title: c.title, description: c.description, images: cover ? [cover.full] : undefined },
@@ -142,6 +180,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function PublicVendorPage({ params }: { params: Params }) {
   const { city, category, slug } = await params;
+  // An old address (e.g. a merged duplicate) goes to where the vendor lives now.
+  const moved = await movedTo(`/wedding-vendors/${city}/${category}/${slug}`);
+  if (moved) permanentRedirect(moved);
   const v = await getVendor(slug);
   const path = v && vendorPath(v);
   if (!v || !path) notFound();
@@ -149,10 +190,14 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
   // One address per vendor: a wrong city or category in the URL goes to the right one.
   if (path !== `/wedding-vendors/${city}/${category}/${slug}`) permanentRedirect(path);
 
-  const c = copy(v);
+  const place = v.city ? `${v.city.name}, ${v.city.state}` : "the Carolinas";
+  const gallery = await getGallery(v, place);
+  const c = copy(v, gallery.photos.length);
   const url = `${siteUrl()}${path}`;
   const trust = await getTrust(v.id);
-  const gallery = await getGallery(v, c.place);
+  // Phase 1: "Get notified when we open" to the waitlist; after release, sign up with this vendor's
+  // city and type filled in.
+  const cta = coupleCtaLink({ open: isPublicRelease(), metro: v.metro_slug, category: v.category, vendorId: v.id });
   const prices = v.vendor_packages.map((p) => p.price);
   const ld = vendorJsonLd({
     name: v.business_name,
@@ -165,6 +210,8 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
     images: gallery.photos.map((p) => p.full),
     cityUrl: v.metro_slug ? `${siteUrl()}${cityPath(v.metro_slug)}` : undefined,
     listingUrl: v.metro_slug ? `${siteUrl()}${listingPath(v.metro_slug, v.category)}` : undefined,
+    listingName: listingNoun(v.category),
+    sameAs: trust.sameAs,
     city: v.city,
     radiusMiles: v.service_radius_miles,
     packages: v.vendor_packages,
@@ -212,8 +259,8 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           )}
           {v.bio && <p className="mt-4 text-lg whitespace-pre-line text-gray-700">{v.bio}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href="/signup" className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
-              Get a free estimate
+            <Link href={cta.href} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
+              {cta.label === "Get free estimates" ? "Get a free estimate" : cta.label}
             </Link>
             {v.chat && (
               <TalkToAgent
@@ -222,7 +269,8 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
                 agentName={v.chat.agentName}
                 categoryPlural={lowerNoun(listingNoun(v.category))}
                 returnPath={path}
-                estimateHref="/signup"
+                estimateHref={cta.href}
+                estimateLabel={cta.label === "Get free estimates" ? "Get a free estimate" : "Get notified"}
               />
             )}
             {/* No "Visit their website" link: couples contact vendors through Knotly (the chat or an
@@ -289,8 +337,8 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           <p className="mt-1 text-sm text-gray-700">
             Post your wedding once on {SITE_NAME}. Vendors who are free on your date and fit your budget send you estimates.
           </p>
-          <Link href="/signup" className="mt-4 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
-            Get started
+          <Link href={cta.href} className="mt-4 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
+            {cta.label}
           </Link>
         </section>
         </div>

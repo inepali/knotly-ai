@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  bioOpening,
   categoryFromParam,
+  googleProfileUrl,
   categoryParam,
   jsonLdString,
   metaDescription,
@@ -62,6 +64,8 @@ const vendor: SeoVendor = {
   ],
   reviews: [
     { author: "Priya", rating: 5, body: "Wonderful", verified: true },
+    { author: "Sam", rating: 4, body: "Great", verified: true },
+    { author: "Lee", rating: 5, body: "Lovely", verified: true },
     { author: "Self", rating: 5, body: "Great (written by the vendor)", verified: false },
   ],
 };
@@ -78,14 +82,29 @@ describe("vendorJsonLd", () => {
     expect(business.makesOffer[0]).toMatchObject({ price: 1500, priceCurrency: "USD" });
   });
   it("marks up only client-verified reviews", () => {
-    expect(business.aggregateRating).toMatchObject({ ratingValue: 5, reviewCount: 1 });
-    expect(business.review).toHaveLength(1);
-    expect(business.review[0].author.name).toBe("Priya");
+    expect(business.aggregateRating).toMatchObject({ ratingValue: 4.7, reviewCount: 3 });
+    expect(business.review).toHaveLength(3);
+    expect(business.review.map((r: { author: { name: string } }) => r.author.name)).not.toContain("Self");
   });
   it("leaves out ratings when nothing is verified", () => {
-    const none = vendorJsonLd({ ...vendor, reviews: [vendor.reviews[1]] })["@graph"][0] as Record<string, unknown>;
+    const none = vendorJsonLd({ ...vendor, reviews: [vendor.reviews[3]] })["@graph"][0] as Record<string, unknown>;
     expect(none.aggregateRating).toBeUndefined();
     expect(none.review).toBeUndefined();
+  });
+  it("leaves out ratings under 3 client reviews", () => {
+    const two = vendorJsonLd({ ...vendor, reviews: vendor.reviews.slice(0, 2) })["@graph"][0] as Record<string, unknown>;
+    expect(two.aggregateRating).toBeUndefined();
+    expect(two.review).toBeUndefined();
+  });
+  it("lists the website and confirmed profiles as sameAs, once each", () => {
+    const g = googleProfileUrl("ChIJabcdefghij", "Golden Hour");
+    const b = vendorJsonLd({ ...vendor, sameAs: [g, "https://golden.example"] })["@graph"][0] as Record<string, unknown>;
+    expect(b.sameAs).toEqual(["https://golden.example", g]);
+  });
+  it("names the listing breadcrumb with the visible words", () => {
+    const crumbs = (vendorJsonLd({ ...vendor, listingName: "Wedding Photographers", listingUrl: "https://knotly.test/l" })["@graph"][1] as Record<string, any>) // eslint-disable-line @typescript-eslint/no-explicit-any
+      .itemListElement;
+    expect(crumbs[1].name).toBe("Wedding Photographers in Charlotte, NC");
   });
   it("adds breadcrumbs", () => {
     expect((graph[1] as Record<string, any>).itemListElement).toHaveLength(3); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -126,16 +145,51 @@ describe("vendor search title and snippet", () => {
       "Golden Hour Photography | Wedding Photographer in Charlotte, NC"
     );
   });
-  it("adds what, where and price after a short bio", () => {
-    const d = vendorDescription({ bio: "Candid, documentary photos", name: "Golden Hour", label: "Photographer", place: "Charlotte, NC", fromPrice: 2600, site: "Knotly" });
-    expect(d).toBe("Candid, documentary photos. Wedding Photographer in Charlotte, NC. Packages from $2,600.");
+  it("always leads with who, what, where and price, then the bio's opening", () => {
+    const d = vendorDescription({
+      bio: "Candid, documentary photos with a warm film look. Lots of golden-hour portraits.",
+      name: "Golden Hour",
+      label: "Photographer",
+      place: "Charlotte, NC",
+      fromPrice: 2600,
+      photoCount: 9,
+      site: "Knotly",
+    });
+    expect(d).toBe("Golden Hour: wedding photographer in Charlotte, NC. Packages from $2,600, 9 photos. Candid, documentary photos with a warm film look.");
     expect(d.length).toBeLessThanOrEqual(155);
   });
-  it("uses a long bio as it is, and a sentence about the vendor when there's no bio", () => {
-    const long = "We photograph weddings across the Carolinas with a calm, documentary approach and a warm film look that ages well.";
-    expect(vendorDescription({ bio: long, name: "G", label: "Photographer", place: "Charlotte, NC", site: "Knotly" })).toBe(long);
+  it("cuts a long result at a word boundary", () => {
+    const d = vendorDescription({ bio: "word ".repeat(80), name: "G", label: "Photographer", place: "Charlotte, NC", site: "Knotly" });
+    expect(d.length).toBeLessThanOrEqual(155);
+    expect(d.endsWith("…")).toBe(true);
+  });
+  it("says where to see more when there's no bio", () => {
     expect(vendorDescription({ bio: null, name: "Golden Hour", label: "DJ", place: "Raleigh, NC", site: "Knotly" })).toBe(
-      "Golden Hour is a wedding DJ serving Raleigh, NC. See packages, photos and reviews on Knotly."
+      "Golden Hour: wedding DJ in Raleigh, NC. See packages, photos and reviews on Knotly."
+    );
+  });
+});
+
+describe("bioOpening", () => {
+  it("skips an opening line that only repeats the city", () => {
+    const bio = "Wedding Photographers in Charlotte, NC - Premier Photography & Videography Services\nCapturing timeless moments with elegance & emotion. Every wedding is unique.";
+    expect(bioOpening(bio, "Charlotte")).toBe("Capturing timeless moments with elegance & emotion.");
+  });
+  it("adds a second sentence when the first is very short", () => {
+    expect(bioOpening("High-energy DJ and MC. Bilingual announcements and uplighting included.", "Charlotte")).toBe(
+      "High-energy DJ and MC. Bilingual announcements and uplighting included."
+    );
+  });
+  it("falls back to the first sentence when every sentence names the city", () => {
+    expect(bioOpening("Charlotte's favorite DJ", "Charlotte")).toBe("Charlotte's favorite DJ.");
+    expect(bioOpening("  ", "Charlotte")).toBe("");
+  });
+});
+
+describe("googleProfileUrl", () => {
+  it("is Google's documented Maps address for a place ID", () => {
+    expect(googleProfileUrl("ChIJabcdefghij", "Big Day Story")).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Big+Day+Story&query_place_id=ChIJabcdefghij"
     );
   });
 });
@@ -155,5 +209,20 @@ describe("page, site and organization nodes", () => {
   it("uses one id for the site and the organization", () => {
     expect(websiteNode("https://knotly.test", "Knotly")).toMatchObject({ "@id": "https://knotly.test/#website", publisher: { "@id": "https://knotly.test/#organization" } });
     expect(organizationNode("https://knotly.test", "Knotly", "https://knotly.test/icon.png")["@id"]).toBe("https://knotly.test/#organization");
+  });
+  it("ties the organization to its Business Profile and address", () => {
+    const org = organizationNode("https://knotly.test", "Knotly", "https://knotly.test/icon.png", {
+      sameAs: ["https://www.google.com/search?kgmid=/g/11_0vp7jxr"],
+      address: { locality: "Tega Cay", region: "SC", country: "US" },
+      areaServed: ["North Carolina", "South Carolina"],
+    }) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(org.sameAs).toEqual(["https://www.google.com/search?kgmid=/g/11_0vp7jxr"]);
+    expect(org.address).toMatchObject({ "@type": "PostalAddress", addressLocality: "Tega Cay", addressRegion: "SC" });
+    expect(org.areaServed).toHaveLength(2);
+  });
+  it("adds nothing extra by default", () => {
+    const org = organizationNode("https://knotly.test", "Knotly", "https://knotly.test/icon.png") as Record<string, unknown>;
+    expect(org.sameAs).toBeUndefined();
+    expect(org.address).toBeUndefined();
   });
 });

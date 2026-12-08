@@ -11,6 +11,34 @@ export const MIN_INDEXABLE_VENDORS = 3;
 
 export const isIndexable = (vendorCount: number) => vendorCount >= MIN_INDEXABLE_VENDORS;
 
+/** A vendor page needs at least this much bio to be worth a search result (SEO pass 2). */
+export const MIN_INDEXABLE_BIO = 80;
+
+export type IndexableFacts = {
+  is_test?: boolean | null;
+  bio_length?: number | null;
+  package_count?: number | null;
+  photo_count?: number | null;
+};
+
+/**
+ * Can this vendor's page go in search (and count toward a listing's MIN_INDEXABLE_VENDORS)?
+ * Real vendor, a real bio, at least one priced package and at least one photo. The caller has
+ * already checked it's public. Missing facts count as "no", so an old caller fails closed.
+ */
+export function isIndexableVendor(v: IndexableFacts) {
+  return !v.is_test && (v.bio_length ?? 0) >= MIN_INDEXABLE_BIO && (v.package_count ?? 0) >= 1 && (v.photo_count ?? 0) >= 1;
+}
+
+/** What's still missing before a vendor's page can show on Google, for the vendor's own checklist. */
+export function indexableGaps(v: IndexableFacts) {
+  const gaps: string[] = [];
+  if ((v.bio_length ?? 0) < MIN_INDEXABLE_BIO) gaps.push(`a bio of at least ${MIN_INDEXABLE_BIO} characters`);
+  if ((v.package_count ?? 0) < 1) gaps.push("a package with a price");
+  if ((v.photo_count ?? 0) < 1) gaps.push("a portfolio photo");
+  return gaps;
+}
+
 /** What couples type into Google, used in headings and titles. Typed so a new category can't be forgotten. */
 const LISTING_NOUNS: Record<CategorySlug, string> = {
   wedding_planner: "Wedding Planners",
@@ -154,6 +182,23 @@ export function weddingPrefillPath(metro?: string | null, need?: string | null) 
   if (metro && SLUG.test(metro)) q.set("metro", metro);
   if (need && SLUG.test(need)) q.set("need", need.replace(/-/g, "_"));
   return q.size ? `/client/dashboard/our-wedding?${q}` : null;
+}
+
+/**
+ * Where a couple's "get estimates" button goes. After the public release: sign up as a couple with
+ * the city and vendor type filled in. In Phase 1 (couples not open yet): the waitlist, carrying the
+ * same city, vendor type and vendor, so nothing the couple picked is lost (SEO pass 2).
+ */
+export function coupleCtaLink(o: { open: boolean; metro?: string | null; category?: string | null; vendorId?: string | null }) {
+  const q = new URLSearchParams();
+  if (o.open) q.set("role", "couple");
+  if (o.metro && SLUG.test(o.metro)) q.set("metro", o.metro);
+  if (o.category && SLUG.test(o.category)) q.set("need", o.category);
+  if (o.vendorId && /^[0-9a-f-]{36}$/i.test(o.vendorId)) q.set("vendor", o.vendorId);
+  return {
+    href: o.open ? `/signup?${q}` : `/coming-soon${q.size ? `?${q}` : ""}`,
+    label: o.open ? "Get free estimates" : "Get notified when we open",
+  };
 }
 
 /** Closest other cities first (straight-line distance), for "nearby" links. */

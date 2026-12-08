@@ -4,10 +4,23 @@ import { useState } from "react";
 import { fieldClasses } from "@/components/ui/fields";
 import { joinWaitlistAction } from "./actions";
 
-export default function WaitlistForm({ kind, source }: { kind: "couple" | "vendor"; source?: string }) {
+export default function WaitlistForm({
+  kind,
+  source,
+  defaultCity = "",
+  category,
+  vendorId,
+}: {
+  kind: "couple" | "vendor";
+  source?: string;
+  /** Filled in from the listing or vendor page the couple came from. */
+  defaultCity?: string;
+  category?: string;
+  vendorId?: string;
+}) {
   const [email, setEmail] = useState("");
   const [weddingDate, setWeddingDate] = useState("");
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(defaultCity);
   const [website, setWebsite] = useState(""); // honeypot
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -18,7 +31,7 @@ export default function WaitlistForm({ kind, source }: { kind: "couple" | "vendo
     setBusy(true);
     setError("");
     try {
-      const r = await joinWaitlistAction({ kind, email, weddingDate, city, source, website });
+      const r = await joinWaitlistAction({ kind, email, weddingDate, city, category, vendorId, source, website });
       if (r.ok) setDone(true);
       else setError(r.error);
     } finally {

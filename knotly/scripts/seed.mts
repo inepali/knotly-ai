@@ -215,6 +215,7 @@ for (const v of vendors) {
       price_min: Math.min(...prices),
       price_max: Math.max(...prices),
       published: true,
+      is_test: true, // seed vendors stay out of listings and search (SEO pass 2)
     });
     if (error) throw new Error(`${v.name}: ${error.message}`);
     await sb.from("testimonials").insert({

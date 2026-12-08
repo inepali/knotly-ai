@@ -17,6 +17,8 @@ export const JoinWaitlistInput = z.object({
   city: z.string().trim().max(200).optional(),
   category: z.string().trim().max(60).optional(),
   source: z.string().trim().max(60).optional(),
+  // The vendor page the couple came from (SEO pass 2). Ignored when it isn't a real id.
+  vendorId: z.uuid().optional().or(z.literal("").transform(() => undefined)),
   // Honeypot: a hidden field people never fill in.
   website: z.string().max(0, "Something went wrong.").optional(),
 });
@@ -33,6 +35,7 @@ export async function joinWaitlist(admin: Sb, input: unknown) {
     city: i.city || null,
     category: i.category || null,
     source: i.source || null,
+    vendor_id: i.vendorId ?? null,
   });
   // 23505 = already on the list: same answer as a new signup.
   if (error && error.code !== "23505") {

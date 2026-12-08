@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORY_SLUGS } from "./categories";
 import {
+  coupleCtaLink,
+  indexableGaps,
+  isIndexableVendor,
+  MIN_INDEXABLE_BIO,
   cityPath,
   countByCategory,
   dailySeed,
@@ -173,5 +177,47 @@ describe("ratingSummary", () => {
     expect(ratingSummary(undefined, undefined)).toBeNull();
     expect(ratingSummary(4.5, 0)).toBeNull();
     expect(ratingSummary(7, 3)).toBeNull();
+  });
+});
+
+// SEO pass 2 -----------------------------------------------------------------------------------------
+
+describe("isIndexableVendor", () => {
+  const ok = { is_test: false, bio_length: MIN_INDEXABLE_BIO, package_count: 1, photo_count: 1 };
+  it("needs a real vendor with a bio, a priced package and a photo", () => {
+    expect(isIndexableVendor(ok)).toBe(true);
+  });
+  it("fails on each missing piece on its own", () => {
+    expect(isIndexableVendor({ ...ok, is_test: true })).toBe(false);
+    expect(isIndexableVendor({ ...ok, bio_length: MIN_INDEXABLE_BIO - 1 })).toBe(false);
+    expect(isIndexableVendor({ ...ok, package_count: 0 })).toBe(false);
+    expect(isIndexableVendor({ ...ok, photo_count: 0 })).toBe(false);
+  });
+  it("fails closed when the facts are missing", () => {
+    expect(isIndexableVendor({})).toBe(false);
+  });
+  it("lists what's missing for the vendor", () => {
+    expect(indexableGaps(ok)).toEqual([]);
+    expect(indexableGaps({})).toHaveLength(3);
+  });
+});
+
+describe("coupleCtaLink", () => {
+  const id = "374b5136-0c8f-4a82-b4cd-747bfcf6fc50";
+  it("sends couples to sign up with the city and type once couples are open", () => {
+    expect(coupleCtaLink({ open: true, metro: "charlotte-nc", category: "photographer" })).toEqual({
+      href: "/signup?role=couple&metro=charlotte-nc&need=photographer",
+      label: "Get free estimates",
+    });
+  });
+  it("sends them to the waitlist in Phase 1, keeping city, type and vendor", () => {
+    expect(coupleCtaLink({ open: false, metro: "charlotte-nc", category: "photographer", vendorId: id })).toEqual({
+      href: `/coming-soon?metro=charlotte-nc&need=photographer&vendor=${id}`,
+      label: "Get notified when we open",
+    });
+    expect(coupleCtaLink({ open: false }).href).toBe("/coming-soon");
+  });
+  it("drops values that aren't well formed", () => {
+    expect(coupleCtaLink({ open: true, metro: "../x", category: "dj", vendorId: "nope" }).href).toBe("/signup?role=couple&need=dj");
   });
 });
