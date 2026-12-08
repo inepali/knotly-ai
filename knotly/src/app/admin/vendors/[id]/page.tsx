@@ -10,6 +10,7 @@ import { loadAssignments, loadMeetings, loadSetting, loadTeam, loadVendors, name
 import { STEPS } from "@/lib/admin/onboarding";
 import { DEFAULT_TEMPLATES, mayNudge, templateFor } from "@/lib/admin/nudges";
 import { ageLabel, etDateTime, toEtLocalInput } from "@/lib/admin/time";
+import { vendorPath } from "@/lib/vendor-seo";
 import { Badge, ReadinessBar, money } from "@/components/admin/dashboard/Bits";
 import Assignee from "@/components/admin/dashboard/Assignee";
 import MeetingActions from "@/components/admin/dashboard/MeetingActions";
@@ -31,7 +32,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
-  const [{ progress, events }, team, meetings, assignments, notes, audit, nudges, wallet, leads, verEvents, ai, aiReplies] = await Promise.all([
+  const [{ progress, events }, team, meetings, assignments, notes, audit, nudges, wallet, leads, verEvents, ai, aiReplies, listing] = await Promise.all([
     loadVendors(me.userId, { vendorId: id }),
     loadTeam(me.userId),
     loadMeetings(me.userId, id),
@@ -44,6 +45,9 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
     db.from("vendor_verification_events").select("id, actor, kind, note, created_at").eq("vendor_id", id).order("created_at", { ascending: false }).limit(100),
     db.from("ai_usage").select("id", { count: "exact", head: true }).eq("vendor_id", id).gte("created_at", monthStart),
     db.from("ai_usage").select("id", { count: "exact", head: true }).eq("vendor_id", id).eq("counts_as_reply", true).gte("created_at", monthStart),
+    // For "View public page": the SEO page lives at /wedding-vendors/{city}/{category}/{slug}, not /vendors/{id}
+    // (that one is the couples-only profile and 404s for admins).
+    db.from("vendors").select("slug, metro_slug, category, published").eq("id", id).maybeSingle(),
   ]);
   const p = progress[0];
   if (!p) notFound();
@@ -67,6 +71,10 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
           : r.last_nudge_at && now.getTime() - new Date(r.last_nudge_at).getTime() < 5 * 86_400_000
             ? `nudged ${ageLabel(r.last_nudge_at, now)} ago (wait 5 days)`
             : undefined;
+
+  const lv = listing.data as { slug: string | null; metro_slug: string | null; category: string; published: boolean | null } | null;
+  const publicPath = lv ? vendorPath(lv) : null;
+  const publicNote = !lv ? null : !lv.published ? "Not published yet" : !publicPath ? "No public address yet (needs a city)" : null;
 
   const leadRows = (leads.data ?? []) as { status: string; fee_cents: number | null }[];
   const leadCount = (s: string) => leadRows.filter((l) => l.status === s).length;
@@ -188,10 +196,12 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
                 <Link href="/admin/verifications" className="text-cyan-700 hover:underline">
                   Verification queue →
                 </Link>{" "}
-                {r.has_vendor_row && (
-                  <a href={`/vendors/${id}`} target="_blank" rel="noreferrer" className="ml-3 text-cyan-700 hover:underline">
+                {lv?.published && publicPath ? (
+                  <a href={publicPath} target="_blank" rel="noreferrer" className="ml-3 text-cyan-700 hover:underline">
                     View public page ↗
                   </a>
+                ) : (
+                  publicNote && <span className="ml-3 text-xs text-gray-500">Public page: {publicNote.toLowerCase()}</span>
                 )}
               </p>
             </section>
