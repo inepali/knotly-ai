@@ -26,7 +26,8 @@ const COUPLE_DOC = `FOR COUPLES (pages in the sidebar):
   vendor types still needed, each with an optional budget. Every field is optional and saves as you go. "Post to vendors"
   needs a date, a city and at least one vendor type. After posting, adding a vendor type and tapping "Update post" asks vendors for that type only.
 - Venue [/client/dashboard/venue]: the venue (the same one Our Wedding shows) plus its contact, cost and deposit, capacity,
-  setting, access and end times, rules (outside catering, alcohol, candles) and notes. Marking it Booked ticks "Book a venue".
+  setting, access and end times, rules (outside catering, alcohol, candles), guest information (directions, parking,
+  accessibility) and notes. Marking it Booked ticks "Book a venue".
 - Estimates [/client/dashboard/vendors]: vendors who sent an estimate, grouped by category. Each category asks up to 5 vendors at a time;
   "Get 5 more estimates" asks 5 more. The price shows once you open the estimate. If a category says no more vendors are available, nobody else matches yet.
 - Messages [/inbox]: conversations with vendors, and replies.

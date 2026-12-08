@@ -38,6 +38,9 @@ export default async function VenuePage() {
     ceremonyName: details?.ceremony_name ?? "",
     ceremonyPlaceId: details?.ceremony_place_id ?? null,
     ceremonyAddress: details?.ceremony_address ?? null,
+    guestDirections: details?.guest_directions ?? "",
+    guestParking: details?.guest_parking ?? "",
+    guestAccessibility: details?.guest_accessibility ?? "",
     notes: details?.notes ?? "",
   };
 

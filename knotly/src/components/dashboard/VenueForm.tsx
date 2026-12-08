@@ -36,6 +36,9 @@ export type VenueFormInitial = {
   ceremonyName: string;
   ceremonyPlaceId: string | null;
   ceremonyAddress: string | null;
+  guestDirections: string;
+  guestParking: string;
+  guestAccessibility: string;
   notes: string;
 };
 
@@ -66,6 +69,9 @@ export default function VenueForm({ initial }: { initial: VenueFormInitial }) {
     rainPlan: initial.rainPlan,
     accessTime: initial.accessTime,
     endTime: initial.endTime,
+    guestDirections: initial.guestDirections,
+    guestParking: initial.guestParking,
+    guestAccessibility: initial.guestAccessibility,
     notes: initial.notes,
   });
   const [setting, setSetting] = useState(initial.setting);
@@ -116,6 +122,9 @@ export default function VenueForm({ initial }: { initial: VenueFormInitial }) {
       ceremonyName: ceremony.text,
       ceremonyPlaceId: ceremony.placeId,
       placesSession: ceremony.sessionToken,
+      guestDirections: v.guestDirections,
+      guestParking: v.guestParking,
+      guestAccessibility: v.guestAccessibility,
       notes: v.notes,
     };
     start(async () => {
@@ -343,6 +352,33 @@ export default function VenueForm({ initial }: { initial: VenueFormInitial }) {
         </div>
       </section>
 
+      {/* 5. Guest Information — for guests finding and getting into the venue. */}
+      <section className={`${panelClasses} space-y-5 p-6`}>
+        <h2 className="text-base font-semibold">Guest Information</h2>
+        <GuestField
+          icon="directions"
+          label="Directions & Special Instructions"
+          hint="Helpful tips for guests finding the venue or specific areas"
+          value={v.guestDirections}
+          onChange={set("guestDirections")}
+          placeholder="The main entrance is on Garden Lane. Look for the white stone pillars."
+        />
+        <GuestField
+          icon="parking"
+          label="Parking Information"
+          value={v.guestParking}
+          onChange={set("guestParking")}
+          placeholder="Complimentary valet parking available for all guests."
+        />
+        <GuestField
+          icon="accessibility"
+          label="Accessibility Information"
+          value={v.guestAccessibility}
+          onChange={set("guestAccessibility")}
+          placeholder="Wheelchair accessible with ramps at all entrances."
+        />
+      </section>
+
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
@@ -365,6 +401,57 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <label className="block">
       <span className={labelClasses}>{label}</span>
       {children}
+    </label>
+  );
+}
+
+// lucide "navigation", "car", "accessibility" outlines (24×24, stroke).
+const GUEST_ICONS = {
+  directions: <path d="M3 11 22 2l-9 19-2-8-8-2Z" />,
+  parking: (
+    <>
+      <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />
+      <circle cx="7" cy="17" r="2" />
+      <path d="M9 17h6" />
+      <circle cx="17" cy="17" r="2" />
+    </>
+  ),
+  accessibility: (
+    <>
+      <circle cx="16" cy="4" r="1" />
+      <path d="m18 19 1-7-6 1" />
+      <path d="m5 8 3-3 5.5 3-2.36 3.5" />
+      <path d="M4.24 14.5a5 5 0 0 0 6.88 6" />
+      <path d="M13.76 17.5a5 5 0 0 0-6.88-6" />
+    </>
+  ),
+};
+
+function GuestField({
+  icon,
+  label,
+  hint,
+  value,
+  onChange,
+  placeholder,
+}: {
+  icon: keyof typeof GUEST_ICONS;
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  placeholder: string;
+}) {
+  return (
+    <label className="block">
+      <span className={`${labelClasses} flex items-center gap-2`}>
+        <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {GUEST_ICONS[icon]}
+        </svg>
+        {label}
+      </span>
+      <textarea className={fieldClasses} rows={3} maxLength={1000} value={value} onChange={onChange} placeholder={placeholder} />
+      {hint && <span className="mt-1 block text-xs text-gray-500">{hint}</span>}
     </label>
   );
 }
