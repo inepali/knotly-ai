@@ -73,7 +73,10 @@ export default async function WeddingVendorsIndex() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-4xl flex-1 space-y-10 px-4 pb-16 sm:px-6">
+      {/* Same left edge as the header (Container: max-w-7xl, px-4/6/8), so the page lines up with the
+          Knotly logo, like the vendor pages. The content column stays max-w-4xl, left-aligned. */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="max-w-4xl space-y-10">
         <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Wedding vendors" }]} />
         <header>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{TITLE}</h1>
@@ -171,6 +174,7 @@ export default async function WeddingVendorsIndex() {
             .
           </p>
         </section>
+        </div>
       </main>
       <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />
