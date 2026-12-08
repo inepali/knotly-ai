@@ -1,6 +1,6 @@
 // Admin: vendor pricing (pricing_config). One default row, plus optional per-metro overrides.
 // Changes apply to new estimates, texts and reloads; an estimate keeps the fee it was sent with.
-import { requireAdmin } from "@/lib/admin-session";
+import { requireOwner } from "@/lib/admin-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadPricing, type PricingRow } from "@/lib/actions/pricing";
 import PricingForm from "@/components/admin/PricingForm";
@@ -13,7 +13,7 @@ import { panelClasses } from "@/components/ui/fields";
 export const metadata = { title: "Pricing · Knotly admin" };
 
 export default async function PricingPage(props: PageProps<"/admin/pricing">) {
-  await requireAdmin();
+  await requireOwner(); // settings are owner-only (admin-dashboard-spec.md A10)
   const sp = await props.searchParams;
   const add = typeof sp.add === "string" ? sp.add : "";
   const [{ rows, metros, metrosWithoutOverride }, ai, { data: vendorRows }, website] = await Promise.all([

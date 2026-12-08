@@ -64,9 +64,12 @@ export default function VerificationAdminCard({
   row: r,
   docUrl,
   links = [],
+  assignee,
 }: {
   row: QueueRow;
   docUrl: string | null;
+  /** Take it / Assign to for the business-document review (admin-dashboard-spec.md §1a). */
+  assignee?: React.ReactNode;
   /** The vendor's social links, to confirm on the owner call (vendor-social-links-knotly-score-spec.md). */
   links?: AdminSocialLink[];
 }) {
@@ -79,6 +82,9 @@ export default function VerificationAdminCard({
 
   return (
     <li className={`${panelClasses} space-y-3 p-5 text-sm`}>
+      {assignee && r.identity_status === "in_review" && (
+        <div className="flex items-center justify-end gap-2 text-xs text-gray-500">Document review: {assignee}</div>
+      )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold text-gray-900">
           {r.business_name} <span className="font-normal text-gray-500">· {r.owner_email}</span>

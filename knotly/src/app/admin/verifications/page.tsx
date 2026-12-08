@@ -4,6 +4,8 @@ import { requireAdmin } from "@/lib/admin-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { signedUrls } from "@/lib/storage";
 import { panelClasses } from "@/components/ui/fields";
+import Assignee from "@/components/admin/dashboard/Assignee";
+import { loadAssignments, loadTeam } from "@/lib/admin/data";
 import VerificationAdminCard, { BookingUrlForm, type AdminSocialLink, type QueueRow } from "@/components/admin/VerificationAdmin";
 
 export const metadata = { title: "Vendor verification · Knotly admin" };
@@ -25,6 +27,12 @@ export default async function VerificationsPage() {
     : { data: [] };
   const linksOf = (vendorId: string) =>
     ((linkRows ?? []) as (AdminSocialLink & { vendor_id: string })[]).filter((l) => l.vendor_id === vendorId);
+  const [team, assigned] = await Promise.all([loadTeam(userId), loadAssignments(["identity_review"])]);
+  const options = team.map((t) => ({ id: t.id, name: t.full_name || t.email || "Admin", owner: t.admin_level === "owner" }));
+  const reviewer = (vendorId: string) => assigned.find((a) => a.target_id === vendorId)?.admin_id ?? null;
+  const assigneeOf = (vendorId: string) => (
+    <Assignee type="identity_review" id={vendorId} assigneeId={reviewer(vendorId)} team={options} meId={userId} />
+  );
   const docs = await signedUrls("verification", rows.map((r) => r.ein_doc_path).filter((p): p is string => !!p), 600);
 
   const open = rows.filter((r) => !r.verified_at);
@@ -47,7 +55,13 @@ export default async function VerificationsPage() {
       ) : (
         <ul className="mt-3 space-y-4">
           {open.map((r) => (
-            <VerificationAdminCard key={r.vendor_id} row={r} links={linksOf(r.vendor_id)} docUrl={r.ein_doc_path ? (docs.get(r.ein_doc_path) ?? null) : null} />
+            <VerificationAdminCard
+              key={r.vendor_id}
+              row={r}
+              links={linksOf(r.vendor_id)}
+              docUrl={r.ein_doc_path ? (docs.get(r.ein_doc_path) ?? null) : null}
+              assignee={assigneeOf(r.vendor_id)}
+            />
           ))}
         </ul>
       )}
