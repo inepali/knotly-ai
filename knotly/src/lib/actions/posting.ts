@@ -237,7 +237,7 @@ export async function postProject(sb: Sb, userId: string) {
     !(needs ?? []).length && "at least one vendor type you need",
     // Vendors check the distance to the venue (or the area, before booking). Needs Places set up.
     locationMissing(project as Record<string, unknown>, !!process.env.GOOGLE_PLACES_API_KEY) &&
-      "your venue, or the area if it isn't booked yet",
+      "your venue (or the area if it isn't booked yet) on the Venue page",
   ].filter(Boolean) as string[];
   if (missing.length) return fail(`Add ${missing.join(", ")} before posting.`);
 

@@ -22,10 +22,10 @@ vendor's AI agent answers on their behalf, within rules the vendor sets, and sen
 only sees vendors who sent an estimate. Estimates are not contracts; the price is confirmed in the contract.`;
 
 const COUPLE_DOC = `FOR COUPLES (pages in the sidebar):
-- Our Wedding [/client/dashboard/our-wedding]: partner names, date, city, venue, guest count, total budget, style, and the
+- Our Wedding [/client/dashboard/our-wedding]: partner names, date, city, guest count, total budget, style, and the
   vendor types still needed, each with an optional budget. Every field is optional and saves as you go. "Post to vendors"
   needs a date, a city and at least one vendor type. After posting, adding a vendor type and tapping "Update post" asks vendors for that type only.
-- Venue [/client/dashboard/venue]: the venue (the same one Our Wedding shows) plus its contact, cost and deposit, capacity,
+- Venue [/client/dashboard/venue]: where the venue (or, before booking, the wedding area) is set; Our Wedding shows it read-only. Also its contact, cost and deposit, capacity,
   setting, access and end times, rules (outside catering, alcohol, candles), guest information (directions, parking,
   accessibility) and notes. Marking it Booked ticks "Book a venue".
 - Estimates [/client/dashboard/vendors]: vendors who sent an estimate, grouped by category. Each category asks up to 5 vendors at a time;

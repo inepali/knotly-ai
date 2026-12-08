@@ -7,16 +7,17 @@ import { Button } from "@/components/ui/Button";
 import { fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 import { HOURLY_CATEGORIES, VENDOR_CATEGORIES } from "@/lib/categories";
 import { saveAndPostAction, saveWeddingAction } from "@/app/client/dashboard/actions";
-import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
+import type { VenueStatus } from "@/lib/venue";
 
 export type WeddingFormInitial = {
   partnerNames: string;
   weddingDate: string;
   metro: string;
+  // Read-only here; edited on the Venue page.
   venue: string;
-  venuePlaceId: string | null;
+  venueAddress: string | null;
+  venueStatus: VenueStatus;
   area: string;
-  areaPlaceId: string | null;
   guestCount: number | null;
   budgetTotal: number | null;
   style: string;
@@ -49,11 +50,6 @@ export default function WeddingForm({ initial, metros }: { initial: WeddingFormI
   const [hours, setHours] = useState<Record<string, string>>(
     Object.fromEntries(initial.needs.map((n) => [n.category, n.hours?.toString() ?? ""]))
   );
-  // Where the wedding is: the venue from Google Places, or (not booked yet) the wedding area.
-  // Vendors measure their travel distance to it (vendor-service-area-spec.md).
-  const [venue, setVenue] = useState<PickedPlace>({ placeId: initial.venuePlaceId, text: initial.venue, sessionToken: null });
-  const [notBooked, setNotBooked] = useState(!initial.venue && !!initial.area);
-  const [area, setArea] = useState<PickedPlace>({ placeId: initial.areaPlaceId, text: initial.area, sessionToken: null });
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
 
@@ -72,12 +68,7 @@ export default function WeddingForm({ initial, metros }: { initial: WeddingFormI
     partnerNames: v.partnerNames.trim() || undefined,
     weddingDate: v.weddingDate || undefined,
     metro: v.metro || undefined,
-    ...(notBooked
-      ? { venueNotBooked: true }
-      : { venue: venue.text.trim() || undefined, venuePlaceId: venue.placeId }),
-    area: notBooked ? area.text.trim() : undefined,
-    areaPlaceId: notBooked ? area.placeId : undefined,
-    placesSession: (notBooked ? area.sessionToken : venue.sessionToken) ?? null,
+    // No venue/area here: they come from the Venue page, so this save never changes them.
     guestCount: whole(v.guestCount),
     budgetTotal: whole(v.budgetTotal),
     style: v.style.trim() || undefined,
@@ -143,29 +134,35 @@ export default function WeddingForm({ initial, metros }: { initial: WeddingFormI
             ))}
           </select>
         </Field>
+        {/* The venue is edited on the Venue page (same columns); shown here read-only. */}
         <div className="block">
-          {notBooked ? (
-            <>
-              <label htmlFor="wedding-area" className={labelClasses}>
-                Wedding area
-              </label>
-              <PlaceInput id="wedding-area" kind="city" value={area} onChange={setArea} placeholder="Asheville, NC" />
-            </>
-          ) : (
-            <>
-              <label htmlFor="wedding-venue" className={labelClasses}>
-                Venue
-              </label>
-              <PlaceInput id="wedding-venue" value={venue} onChange={setVenue} placeholder="Crystal Ballroom" />
-            </>
-          )}
-          <label className="mt-2 flex items-center gap-2 text-xs text-gray-600">
-            <input type="checkbox" checked={notBooked} onChange={(e) => setNotBooked(e.target.checked)} />
-            Venue not booked yet
-          </label>
+          <span className={labelClasses}>Venue</span>
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
+            {initial.venue ? (
+              <>
+                <span className="flex flex-wrap items-center gap-2 font-medium text-gray-900">
+                  {initial.venue}
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                      initial.venueStatus === "booked" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {initial.venueStatus === "booked" ? "Booked" : "Considering"}
+                  </span>
+                </span>
+                {initial.venueAddress && <span className="block text-xs text-gray-500">{initial.venueAddress}</span>}
+              </>
+            ) : initial.area ? (
+              <span className="text-gray-700">
+                Not booked yet · <span className="font-medium text-gray-900">{initial.area}</span>
+              </span>
+            ) : (
+              <span className="text-gray-400">No venue yet</span>
+            )}
+          </div>
           <p className="mt-1 text-xs text-gray-500">Vendors use this to check if they travel to your wedding.</p>
           <Link href="/client/dashboard/venue" className="mt-1 inline-block text-xs font-medium text-cyan-700 hover:underline">
-            Add contact, cost and rules → Venue
+            {initial.venue || initial.area ? "Edit on the Venue page →" : "Add your venue →"}
           </Link>
         </div>
         <Field label="Guest count">
