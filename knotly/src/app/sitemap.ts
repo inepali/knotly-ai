@@ -4,7 +4,7 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/site";
 import { vendorPath } from "@/lib/vendor-seo";
-import { cityPath, isIndexable, listingPath } from "@/lib/listing";
+import { cityPath, isIndexable, isIndexableVendor, listingPath } from "@/lib/listing";
 import { listedVendors } from "@/lib/public-listing";
 import { portfolioUrl } from "@/lib/portfolio";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -44,9 +44,12 @@ const latest = (dates: (string | null)[]) => {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const home: Entry = { url: base, changeFrequency: "weekly", priority: 1 };
-  const rows = await listedVendors(null); // [] if the listing migration hasn't run yet
-  if (!rows.length) return [home];
+  // Test vendors never come back in production; thin vendor pages (no bio, priced package or photo)
+  // are left out too, and don't count toward a listing's threshold (SEO pass 2).
+  const rows = (await listedVendors(null)).filter(isIndexableVendor); // [] if the migration hasn't run yet
+  const home: Entry = { url: base, lastModified: latest(rows.map((r) => r.updated_at)), changeFrequency: "weekly", priority: 1 };
+  const forVendors: Entry = { url: `${base}/for-vendors`, changeFrequency: "monthly", priority: 0.9 };
+  if (!rows.length) return [home, forVendors];
 
   // Listing pages: one per (city, category) with enough vendors.
   const listings = new Map<string, typeof rows>();
@@ -94,5 +97,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : [];
   });
 
-  return [home, ...index, ...cityPages, ...listingPages, ...vendorPages];
+  return [home, forVendors, ...index, ...cityPages, ...listingPages, ...vendorPages];
 }

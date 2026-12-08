@@ -13,6 +13,7 @@ import {
   countByCategory,
   dailySeed,
   isIndexable,
+  isIndexableVendor,
   listingCopy,
   listingFaq,
   listingJsonLd,
@@ -54,7 +55,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: d.copy.title,
     description: d.copy.description,
     alternates: { canonical: url },
-    robots: isIndexable(d.vendors.length) ? undefined : { index: false, follow: true },
+    // Only vendors whose own page is indexable count toward the threshold (SEO pass 2).
+    robots: isIndexable(d.vendors.filter(isIndexableVendor).length) ? undefined : { index: false, follow: true },
     openGraph: { ...OG_BASE, title: d.copy.h1, description: d.copy.description, url },
     twitter: { card: "summary", title: d.copy.h1, description: d.copy.description },
   };

@@ -34,11 +34,27 @@ export type ListedVendor = {
   verification_kind?: "business" | "sole_prop" | null;
   /** Knotly Score (0–100); null until the vendor has 3 client reviews. */
   knotly_score?: number | null;
+  /** SEO pass 2: facts for isIndexableVendor (lib/listing). Test vendors only come back on Preview/dev. */
+  is_test?: boolean | null;
+  bio_length?: number | null;
+  package_count?: number | null;
+  photo_count?: number | null;
 };
+
+/**
+ * Test vendors are left out of listings, counts and the sitemap in production. Preview/dev set
+ * SHOW_TEST_VENDORS=1 to see them (their pages stay noindex either way).
+ */
+export const showTestVendors = (env: Record<string, string | undefined> = process.env) =>
+  (env.SHOW_TEST_VENDORS ?? "").trim() === "1";
 
 /** Public vendors who serve a city (based there or within their service radius). Null = every city. */
 export const listedVendors = cache(async (metro: string | null): Promise<ListedVendor[]> => {
-  const { data, error } = await supabaseAdmin.rpc("list_public_vendors", { p_metro: metro, p_require_plan: false });
+  const { data, error } = await supabaseAdmin.rpc("list_public_vendors", {
+    p_metro: metro,
+    p_require_plan: false,
+    p_include_test: showTestVendors(),
+  });
   if (error) {
     console.error("[listing] list_public_vendors", error.message);
     return [];

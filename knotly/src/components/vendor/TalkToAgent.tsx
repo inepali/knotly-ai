@@ -32,6 +32,8 @@ type Props = {
   returnPath: string;
   /** Where "Get a free estimate" goes, for the sticky bar on phones. */
   estimateHref: string;
+  /** Its label: "Get a free estimate", or "Get notified when we open" before couples can join. */
+  estimateLabel?: string;
   /** Website Assistant: running in the embed iframe on the vendor's own site. */
   widget?: WidgetInfo;
   /** The vendor's own opening line (Website Assistant settings). */
@@ -127,7 +129,7 @@ export default function TalkToAgent(p: Props) {
       {!open && (
         <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-gray-200 bg-white/95 p-3 backdrop-blur sm:hidden">
           <Link href={p.estimateHref} className="flex-1 rounded-lg bg-cyan-500 px-3 py-2.5 text-center text-sm font-semibold text-white hover:bg-cyan-600">
-            Get a free estimate
+            {p.estimateLabel ?? "Get a free estimate"}
           </Link>
           {button("flex-1 px-3")}
         </div>

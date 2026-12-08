@@ -1,6 +1,16 @@
 // src/lib/site.ts — the public address of the app, for links, canonical URLs, sitemaps and emails.
 export const SITE_NAME = "Knotly";
 
+/**
+ * Knotly's own profiles on other sites, for the Organization markup (sameAs). The Google Business
+ * Profile goes first, as its stable Knowledge Graph address (not the share.google short link, which
+ * only redirects). Add Instagram, Facebook, TikTok… here as they're created.
+ */
+export const KNOTLY_SOCIAL_URLS: readonly string[] = ["https://www.google.com/search?kgmid=/g/11_0vp7jxr"];
+
+/** Where Knotly is, exactly as on its Google Business Profile (name and city must match). */
+export const KNOTLY_ADDRESS = { locality: "Tega Cay", region: "SC", country: "US" } as const;
+
 /** Open Graph fields every public page shares. A page's own openGraph replaces the root one, so spread this in. */
 export const OG_BASE = { siteName: SITE_NAME, locale: "en_US", type: "website" } as const;
 

@@ -6,9 +6,10 @@ import Link from "next/link";
 import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { VENDOR_CATEGORIES } from "@/lib/categories";
 import { jsonLdString } from "@/lib/vendor-seo";
-import { cityPath, countByCategory, listingJsonLd, listingNoun, listingPath, lowerNoun, placeName } from "@/lib/listing";
+import { coupleCtaLink, cityPath, countByCategory, listingJsonLd, listingNoun, listingPath, lowerNoun, placeName } from "@/lib/listing";
 import { allCities, listedVendors } from "@/lib/public-listing";
 import { Breadcrumbs } from "@/components/listing/ListingParts";
+import { isPublicRelease } from "@/lib/release";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 
@@ -123,11 +124,52 @@ export default async function WeddingVendorsIndex() {
             <li>Compare packages, portfolios and reviews, then message the ones you like. It&apos;s free for couples.</li>
           </ol>
           <Link
-            href="/signup?role=couple"
+            href={coupleCtaLink({ open: isPublicRelease() }).href}
             className="mt-5 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600"
           >
-            Get free estimates →
+            {coupleCtaLink({ open: isPublicRelease() }).label} →
           </Link>
+        </section>
+
+        {/* Copy that doesn't change with the vendor count, so this page says something useful even
+            while cities are still filling up (SEO pass 2). */}
+        <section aria-labelledby="about" className="space-y-4 text-gray-700">
+          <h2 id="about" className="text-xl font-semibold tracking-tight text-gray-900">
+            Finding wedding vendors in Charlotte and the Carolinas
+          </h2>
+          <p>
+            {SITE_NAME} is a wedding vendor marketplace for North and South Carolina, starting in Charlotte. Instead of
+            filling in the same contact form on a dozen vendor websites, you describe your wedding once: the date, the
+            city or venue, how many guests, your budget and the kinds of vendors you still need. Vendors who are free on
+            that date, who travel to your venue and whose packages fit your budget send you an estimate. Vendors who are
+            booked, too far away or out of your price range don&apos;t contact you at all.
+          </p>
+          <h3 className="pt-2 font-semibold text-gray-900">What it costs couples</h3>
+          <p>
+            Posting your wedding and getting estimates is free. You get up to five estimates per vendor type, and you
+            can ask for more. Vendors pay a small fee only when you open their estimate, so nobody pays to be shown to
+            you first, and the order vendors appear in on these pages changes every day.
+          </p>
+          <h3 className="pt-2 font-semibold text-gray-900">Every kind of wedding vendor</h3>
+          <p>
+            Browse wedding photographers, videographers, DJs and bands, florists, caterers and bakers, venues, planners
+            and day-of coordinators, hair stylists and makeup artists, officiants, rentals and transportation. Each
+            vendor page shows real packages with starting prices, portfolio photos and video, the area they serve, and
+            reviews written by their clients.
+          </p>
+          <h3 className="pt-2 font-semibold text-gray-900">Cities we cover</h3>
+          <p>
+            We started in Charlotte and are adding vendors across North and South Carolina. Vendors set how far they
+            travel, so a vendor based in one city can send you an estimate for a wedding in another. The cities above
+            are the ones with vendors on {SITE_NAME} today.
+          </p>
+          <p>
+            Are you a wedding vendor?{" "}
+            <Link href="/for-vendors" className="font-medium text-cyan-700 hover:underline">
+              Get wedding leads on {SITE_NAME}, free to join
+            </Link>
+            .
+          </p>
         </section>
       </main>
       <SiteFooter />

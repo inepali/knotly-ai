@@ -1,5 +1,8 @@
 // src/contracts/db.ts — database shapes shared by the db, ai and ui agents.
-// CONTRACT_VERSION: 8 (2026-12-06) — social links + Knotly Score: vendor_social_links, vendor_scores,
+// CONTRACT_VERSION: 9 (2026-12-08) — SEO pass 2: vendors.is_test, vendor_slug_redirects, waitlist.vendor_id,
+//   list_public_vendors(p_include_test) + is_test/bio_length/package_count/photo_count.
+//   See 20261208150000_seo_pass2.sql.
+// v8 (2026-12-06) — social links + Knotly Score: vendor_social_links, vendor_scores,
 //   list_public_vendors.knotly_score. See 20261206150000_social_links_knotly_score.sql.
 // v7 (2026-12-06) — phased launch: profiles.role 'guest', vendor_leads status held,
 //   threads status locked, vendors.in_launch_area/launch_area_ok, waitlist, launch_regions.

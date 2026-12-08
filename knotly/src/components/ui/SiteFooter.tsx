@@ -17,7 +17,7 @@ export function SiteFooter() {
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-gray-700">
             <Link href="/wedding-vendors" className="hover:text-gray-900">Find vendors</Link>
-            <Link href="/signup?role=vendor" className="hover:text-gray-900">For vendors</Link>
+            <Link href="/for-vendors" className="hover:text-gray-900">For vendors</Link>
             <Link href="/signin" className="hover:text-gray-900">Sign in</Link>
           </nav>
         </div>

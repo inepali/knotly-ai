@@ -45,19 +45,60 @@ export function vendorTitle(name: string, label: string, place: string, site: st
 }
 
 /**
- * Search snippet for a vendor page. A short bio says little to a searcher on its own, so it gets
- * what, where and the starting price after it. Long bios are used as they are (cut to fit).
+ * A bio's opening, for the search snippet: its first sentence or line (two when the first is very
+ * short). Sentences that name the city are skipped, since the snippet already says where; many bios
+ * open with "Wedding Photographers in Charlotte, NC - …", which would only repeat it.
  */
-export function vendorDescription(o: { bio: string | null | undefined; name: string; label: string; place: string; fromPrice?: number | null; site: string }) {
-  const kind = lowerKind(o.label);
-  const from = o.fromPrice ? ` Packages from $${o.fromPrice.toLocaleString("en-US")}.` : "";
-  const context = `${o.name} is a ${kind} serving ${o.place}.${from}`;
-  const bio = (o.bio ?? "").replace(/\s+/g, " ").trim();
-  if (!bio) return metaDescription(`${context} See packages, photos and reviews on ${o.site}.`, context);
-  if (bio.length >= 110) return metaDescription(bio, context);
-  const end = /[.!?]$/.test(bio) ? "" : ".";
-  return metaDescription(`${bio}${end} ${weddingKind(o.label)} in ${o.place}.${from}`, context);
+export function bioOpening(bio: string | null | undefined, city?: string | null) {
+  const sentences = (bio ?? "")
+    .split(/\n+/)
+    .flatMap((line) => line.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/))
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (!sentences.length) return "";
+  const c = city?.trim().toLowerCase();
+  const fresh = c ? sentences.filter((x) => !x.toLowerCase().includes(c)) : sentences;
+  const pool = fresh.length ? fresh : sentences;
+  const end = (x: string) => (/[.!?]$/.test(x) ? x : `${x}.`);
+  const first = end(pool[0]);
+  return first.length < 40 && pool[1] ? `${first} ${end(pool[1])}` : first;
 }
+
+/**
+ * Search snippet for a vendor page, always the same shape so every result says what, where and how
+ * much first: "{Name}: wedding {kind} in {City, ST}. Packages from $X, N photos. {bio opening}"
+ * (SEO pass 2). Cut at 155 characters on a word boundary.
+ */
+export function vendorDescription(o: {
+  bio: string | null | undefined;
+  name: string;
+  label: string;
+  place: string;
+  fromPrice?: number | null;
+  photoCount?: number | null;
+  site: string;
+}) {
+  const facts = [
+    o.fromPrice ? `Packages from $${o.fromPrice.toLocaleString("en-US")}` : null,
+    o.photoCount ? `${o.photoCount} photo${o.photoCount === 1 ? "" : "s"}` : null,
+  ].filter(Boolean);
+  const lead = `${o.name}: ${lowerKind(o.label)} in ${o.place}.${facts.length ? ` ${facts.join(", ")}.` : ""}`;
+  const opening = bioOpening(o.bio, o.place.split(",")[0]);
+  return metaDescription(opening ? `${lead} ${opening}` : `${lead} See packages, photos and reviews on ${o.site}.`, lead);
+}
+
+/**
+ * A Google Business Profile as a stable address (for sameAs). Vendors pick their profile with the
+ * place search, so we hold a place ID: Google's documented Maps URL for a place ID never changes,
+ * unlike share.google / maps.app.goo.gl short links, which only redirect.
+ */
+export function googleProfileUrl(placeId: string, label?: string | null) {
+  const q = new URLSearchParams({ api: "1", query: label?.trim() || "Google Business Profile", query_place_id: placeId });
+  return `https://www.google.com/maps/search/?${q}`;
+}
+
+/** Ratings go into structured data only from this many client-verified reviews (the listing rule). */
+export const MIN_MARKED_UP_REVIEWS = 3;
 
 export type SeoVendor = {
   name: string;
@@ -70,6 +111,10 @@ export type SeoVendor = {
   cityUrl?: string; // absolute URL of the city's listing page, e.g. /wedding-vendors/charlotte-nc
   listingUrl?: string; // absolute URL of the category + city listing page
   images?: string[]; // absolute URLs of portfolio photos, cover first
+  /** Visible breadcrumb name of the listing page, e.g. "Wedding Photographers". */
+  listingName?: string;
+  /** Profiles on other sites that Knotly confirmed belong to this business (Google, Instagram…). */
+  sameAs?: string[];
   city: { name: string; state: string } | null;
   radiusMiles: number | null;
   packages: { name: string; description?: string | null; price: number }[];
@@ -77,12 +122,15 @@ export type SeoVendor = {
 };
 
 /**
- * schema.org markup for search engines. Ratings and reviews are only included when the client
- * verified them: reviews a business writes about itself must not be marked up.
+ * schema.org markup for search engines. Ratings and reviews are only included when clients
+ * verified them, and only from MIN_MARKED_UP_REVIEWS of them: reviews a business writes about
+ * itself must not be marked up.
  */
 export function vendorJsonLd(v: SeoVendor) {
   const place = v.city ? `${v.city.name}, ${v.city.state}` : null;
-  const verified = v.reviews.filter((r) => r.verified && r.rating);
+  const verifiedAll = v.reviews.filter((r) => r.verified && r.rating);
+  const verified = verifiedAll.length >= MIN_MARKED_UP_REVIEWS ? verifiedAll : [];
+  const sameAs = [...new Set([v.website, ...(v.sameAs ?? [])].filter((u): u is string => !!u))];
   const prices = v.packages.map((p) => p.price);
 
   const business: Record<string, unknown> = {
@@ -95,7 +143,7 @@ export function vendorJsonLd(v: SeoVendor) {
     ...(v.city && {
       address: { "@type": "PostalAddress", addressLocality: v.city.name, addressRegion: v.city.state, addressCountry: "US" },
     }),
-    ...(v.website && { sameAs: [v.website] }),
+    ...(sameAs.length && { sameAs }),
     ...(v.images?.length && { image: v.images.slice(0, 10) }),
     ...(prices.length && {
       priceRange: Math.min(...prices) === Math.max(...prices) ? `$${Math.min(...prices)}` : `$${Math.min(...prices)}-$${Math.max(...prices)}`,
@@ -130,7 +178,8 @@ export function vendorJsonLd(v: SeoVendor) {
   const crumbs = [
     { name: "Home", url: v.homeUrl },
     ...(v.cityUrl && place ? [{ name: place, url: v.cityUrl }] : []),
-    { name: `${categoryLabel(v.category)}${place ? ` in ${place}` : ""}`, url: v.listingUrl ?? v.url },
+    // Same words as the visible breadcrumb ("Wedding Photographers in Charlotte, NC").
+    { name: `${v.listingName ?? categoryLabel(v.category)}${place ? ` in ${place}` : ""}`, url: v.listingUrl ?? v.url },
     { name: v.name, url: v.url },
   ];
   const breadcrumbs = {
@@ -162,7 +211,29 @@ export function websiteNode(homeUrl: string, name: string) {
   return { "@type": "WebSite", "@id": `${homeUrl}/#website`, url: `${homeUrl}/`, name, inLanguage: "en-US", publisher: { "@id": `${homeUrl}/#organization` } };
 }
 
+export type OrganizationExtras = {
+  description?: string;
+  /** Knotly's own profiles elsewhere (Google Business Profile first). */
+  sameAs?: readonly string[];
+  /** Must match the Google Business Profile exactly. */
+  address?: { locality: string; region: string; country: string };
+  /** State names, e.g. ["North Carolina", "South Carolina"]. */
+  areaServed?: readonly string[];
+};
+
 /** Knotly itself, for the home page. */
-export function organizationNode(homeUrl: string, name: string, logoUrl: string) {
-  return { "@type": "Organization", "@id": `${homeUrl}/#organization`, name, url: `${homeUrl}/`, logo: { "@type": "ImageObject", url: logoUrl } };
+export function organizationNode(homeUrl: string, name: string, logoUrl: string, x: OrganizationExtras = {}) {
+  return {
+    "@type": "Organization",
+    "@id": `${homeUrl}/#organization`,
+    name,
+    url: `${homeUrl}/`,
+    logo: { "@type": "ImageObject", url: logoUrl },
+    ...(x.description && { description: x.description }),
+    ...(x.sameAs?.length && { sameAs: [...x.sameAs] }),
+    ...(x.address && {
+      address: { "@type": "PostalAddress", addressLocality: x.address.locality, addressRegion: x.address.region, addressCountry: x.address.country },
+    }),
+    ...(x.areaServed?.length && { areaServed: x.areaServed.map((n) => ({ "@type": "State", name: n })) }),
+  };
 }

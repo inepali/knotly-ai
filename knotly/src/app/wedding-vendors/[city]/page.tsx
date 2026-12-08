@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { VENDOR_CATEGORIES } from "@/lib/categories";
 import { jsonLdString } from "@/lib/vendor-seo";
-import { cityPath, countByCategory, isIndexable, listingJsonLd, listingNoun, listingPath, lowerNoun, nearbyCities, placeName } from "@/lib/listing";
+import { cityPath, countByCategory, isIndexable, isIndexableVendor, listingJsonLd, listingNoun, listingPath, lowerNoun, nearbyCities, placeName } from "@/lib/listing";
 import { allCities, cityBySlug, listedVendors } from "@/lib/public-listing";
 import { Breadcrumbs, EstimatesButton } from "@/components/listing/ListingParts";
 import { SiteHeader } from "@/components/ui/SiteHeader";
@@ -32,7 +32,7 @@ async function load(slug: string) {
           .map((c) => lowerNoun(listingNoun(c.category)).replace(/^wedding /, ""))
           .join(", ")}. Post your wedding once and get free estimates.`
       : `Wedding vendors serving ${city.name}. Post your wedding once on ${SITE_NAME} and get free estimates as vendors join.`;
-  return { city, counts, total, title, description, indexable: counts.some((c) => isIndexable(c.count)) };
+  return { city, counts, total, title, description, indexable: countByCategory(rows.filter(isIndexableVendor), VENDOR_CATEGORIES.map((c) => c.slug)).some((c) => isIndexable(c.count)) };
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
