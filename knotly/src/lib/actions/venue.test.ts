@@ -39,6 +39,8 @@ describe("saveVenueDetails", () => {
       rainPlan: "Tent",
       accessTime: "14:00",
       rules: { outside_catering: true, outside_alcohol: null },
+      guestDirections: " Main entrance on Garden Lane ",
+      guestParking: "",
       notes: "",
     });
     expect(r.ok).toBe(true);
@@ -55,6 +57,9 @@ describe("saveVenueDetails", () => {
       access_time: "14:00",
       rules: { outside_catering: true },
       ceremony_name: null,
+      guest_directions: "Main entrance on Garden Lane",
+      guest_parking: null,
+      guest_accessibility: null,
       notes: null,
     });
     expect(called("project_needs", "update")).toHaveLength(0);

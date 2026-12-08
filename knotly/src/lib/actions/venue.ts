@@ -61,6 +61,9 @@ export const SaveVenueDetailsInput = z
     ceremonyName: text(200),
     ceremonyPlaceId: PlaceId.nullish(),
     placesSession: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).nullish(),
+    guestDirections: text(1000),
+    guestParking: text(1000),
+    guestAccessibility: text(1000),
     notes: text(2000),
   })
   .refine((v) => v.depositUsd === null || v.totalUsd === null || v.depositUsd <= v.totalUsd, {
@@ -87,6 +90,9 @@ export type VenueDetails = {
   ceremony_place_id: string | null;
   ceremony_name: string | null;
   ceremony_address: string | null;
+  guest_directions: string | null;
+  guest_parking: string | null;
+  guest_accessibility: string | null;
   notes: string | null;
 };
 
@@ -150,6 +156,9 @@ export async function saveVenueDetails(sb: Sb, userId: string, input: unknown, d
     end_time: i.endTime,
     rules: Object.fromEntries(Object.entries(i.rules).filter(([, v]) => v === true || v === false)),
     ...ceremony,
+    guest_directions: i.guestDirections,
+    guest_parking: i.guestParking,
+    guest_accessibility: i.guestAccessibility,
     notes: i.notes,
     updated_at: new Date().toISOString(),
   };
