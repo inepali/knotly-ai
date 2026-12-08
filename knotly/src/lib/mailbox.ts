@@ -101,6 +101,25 @@ export async function loadMailbox(sb: SupabaseClient, side: Side) {
   return (data as unknown as Row[]).map((r) => toItem(r, side));
 }
 
+/**
+ * How many received messages are unopened — the same rule as `isNew`, as one head-only count
+ * (no rows loaded). RLS limits it to the viewer's own threads.
+ */
+export async function countUnread(sb: SupabaseClient, side: Side): Promise<number> {
+  const own = Object.keys(SIDE_OF).filter((s) => SIDE_OF[s] === side);
+  let q = sb
+    .from("messages")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null)
+    .neq("status", "pending_approval")
+    .not("sender", "in", `(${own.join(",")})`);
+  // A vendor's own automatic holding reply (sender "system") speaks for the vendor, so it isn't new to them.
+  if (side === "vendor") q = q.or("sender.neq.system,payload->>type.is.null,payload->>type.neq.holding_reply");
+  const { count, error } = await q;
+  if (error) return 0; // a badge is never worth breaking the page
+  return count ?? 0;
+}
+
 export async function loadThread(sb: SupabaseClient, side: Side, threadId: string) {
   const { data, error } = await sb
     .from("messages")

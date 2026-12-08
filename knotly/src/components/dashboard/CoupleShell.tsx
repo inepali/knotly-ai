@@ -1,12 +1,13 @@
-// src/components/dashboard/CoupleShell.tsx — the couple's dashboard frame (sidebar + account block).
+// src/components/dashboard/CoupleShell.tsx — the couple's dashboard frame (sidebar + header bar).
 // Used by the dashboard pages and by /inbox, so Messages opens inside the same layout.
 import { Suspense } from "react";
 import RoleNotice from "@/components/auth/RoleNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import AccountBlock from "@/components/dashboard/AccountBlock";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { removeAvatarAction, signOutAction, uploadAvatarAction } from "@/app/client/dashboard/actions";
 import { avatarUrl } from "@/lib/actions/avatar";
 import { requireCouple } from "@/lib/couple-session";
+import { countUnread } from "@/lib/mailbox";
 import { getProject } from "@/lib/actions/wedding";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { NavIconName } from "@/components/dashboard/NavIcons";
@@ -15,7 +16,6 @@ import { devUnlockAll, ensureDevAddons } from "@/lib/dev-addons";
 const PLANNING = [
   { href: "/client/dashboard/our-wedding", label: "Our Wedding", icon: "heart" as const },
   { href: "/client/dashboard/vendors", label: "Estimates", icon: "receipt" as const },
-  { href: "/inbox", label: "Messages", icon: "message" as const },
   { href: "/client/dashboard/budget", label: "Budget", icon: "wallet" as const },
   { href: "/client/dashboard/guests", label: "Guest List", icon: "users" as const },
   { href: "/client/dashboard/checklist", label: "Checklist", icon: "list" as const },
@@ -36,7 +36,7 @@ export default async function CoupleShell({ children }: { children: React.ReactN
   const { sb, userId } = await requireCouple();
   // Older databases may not have the avatar column yet; fall back to no photo rather than failing.
   const { data: profile } = await sb.from("profiles").select("full_name, email, avatar_path").eq("id", userId).maybeSingle();
-  const photo = await avatarUrl(sb, profile?.avatar_path);
+  const [photo, unread] = await Promise.all([avatarUrl(sb, profile?.avatar_path), countUnread(sb, "couple")]);
   // Dev/testing: DEV_UNLOCK_ALL_ADDONS=true grants every add-on (never on Vercel Production).
   if (devUnlockAll()) {
     const project = await getProject(sb, userId);
@@ -68,10 +68,12 @@ export default async function CoupleShell({ children }: { children: React.ReactN
     <DashboardShell
       links={links}
       help="couple"
-      footer={
-        <AccountBlock
-          name={profile?.full_name || profile?.email || "Your account"}
+      header={
+        <DashboardHeader
+          name={profile?.full_name ?? null}
+          email={profile?.email ?? null}
           avatarUrl={photo}
+          unread={unread}
           uploadAvatarAction={uploadAvatarAction}
           removeAvatarAction={removeAvatarAction}
           signOutAction={signOutAction}
