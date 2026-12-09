@@ -94,7 +94,7 @@ export function PackageCard({
       ) : null}
       {onRequest && (
         <div className="mt-auto pt-6">
-          <Button type="button" onClick={onRequest} color={featured ? "cyan" : "gray"} className="w-full">
+          <Button type="button" onClick={onRequest} look={featured ? "primary" : "outline"} className="w-full">
             Request quote
           </Button>
         </div>

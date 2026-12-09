@@ -182,7 +182,7 @@ export default function WeddingPartyBoard({
                           <span
                             className={clsx(
                               "rounded-md px-2 py-0.5 text-xs font-semibold",
-                              HONOR_POSITIONS.has(m.position) ? "bg-[#5037C3] text-white" : "bg-gray-200 text-gray-700"
+                              HONOR_POSITIONS.has(m.position) ? "bg-cyan-700 text-white" : "bg-gray-200 text-gray-700"
                             )}
                           >
                             {m.position}

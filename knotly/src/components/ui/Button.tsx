@@ -1,7 +1,7 @@
 // src/components/ui/Button.tsx — the app's button. Styles live in fields.ts (buttonClasses), so a
 // hand-built <button> or <Link> styled with buttonClasses looks exactly like this one.
-// Old props still work: color="cyan" is primary, "gray" is secondary, "white" is white, and
-// variant="outline" is outline. New code can pass `look` ("primary" | "secondary" | "outline" |
+// Old props still work: color="cyan" (and no color) is primary, "gray" is secondary, "white" is
+// white, and variant="outline" is outline. New code can pass `look` ("primary" | "secondary" | "outline" |
 // "danger" | "soft" | "white" | "ghost") and `size` ("sm" | "md" | "lg").
 import Link from "next/link";
 import clsx from "clsx";
@@ -18,7 +18,7 @@ type ButtonProps = (
   );
 
 export function Button({ className, variant = "solid", color, look, size = "md", ...props }: ButtonProps) {
-  const resolved: ButtonVariant = look ?? (variant === "outline" ? "outline" : fromColor[(color as keyof typeof fromColor) ?? "gray"]);
+  const resolved: ButtonVariant = look ?? (variant === "outline" ? "outline" : fromColor[(color as keyof typeof fromColor) ?? "cyan"]);
   className = clsx(buttonClasses(resolved, size), className);
   return typeof props.href === "undefined" ? (
     <button className={className} {...(props as React.ComponentPropsWithoutRef<"button">)} />

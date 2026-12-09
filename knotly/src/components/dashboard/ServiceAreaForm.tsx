@@ -140,7 +140,7 @@ export default function ServiceAreaForm({ initial, fallbackCity }: { initial: Se
         </p>
       )}
       {save.notice && <p className="text-sm text-emerald-700">{save.notice}</p>}
-      <Button type="submit" color="gray" disabled={save.pending}>
+      <Button type="submit" color="cyan" disabled={save.pending}>
         {save.pending ? "Saving…" : "Save service area"}
       </Button>
     </form>

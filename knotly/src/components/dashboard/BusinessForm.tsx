@@ -120,7 +120,7 @@ export default function BusinessForm({
           />
         </label>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <Button type="submit" color="gray" disabled={save.pending}>
+          <Button type="submit" color="cyan" disabled={save.pending}>
             {save.pending ? "Saving…" : "Save"}
           </Button>
           <Status error={save.error} notice={save.notice} />

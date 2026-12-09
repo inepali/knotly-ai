@@ -112,7 +112,7 @@ function CallHours({ hours, callLink, minNotice, callsPerDay }: { hours: Window[
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" color="gray" disabled={save.pending}>
+          <Button type="submit" color="cyan" disabled={save.pending}>
             {save.pending ? "Saving…" : "Save call settings"}
           </Button>
           {save.error && (
