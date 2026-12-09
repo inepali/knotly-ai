@@ -15,7 +15,7 @@ export async function resolveMetro(sb: SupabaseClient, input: string) {
     .select("*")
     .eq("slug", q.toLowerCase())
     .maybeSingle();
-  if (bySlug.data) return bySlug.data;
+  if (bySlug.data) return bySlug.data as { slug: string; name: string; lat: number; lng: number; active?: boolean };
   const byName = await sb
     .from("metros")
     .select("*")
@@ -27,5 +27,7 @@ export async function resolveMetro(sb: SupabaseClient, input: string) {
     name: string;
     lat: number;
     lng: number;
+    /** Missing before the metros migration (metro-areas-spec.md); treat as active. */
+    active?: boolean;
   } | null;
 }

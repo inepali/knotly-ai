@@ -85,7 +85,7 @@ export const listingNoun = (category: string) =>
 export const cityPath = (metro: string) => `/wedding-vendors/${metro}`;
 export const listingPath = (metro: string, category: string) => `${cityPath(metro)}/${categoryParam(category)}`;
 
-export type City = { slug: string; name: string; state: string; lat?: number; lng?: number };
+export type City = { slug: string; name: string; state: string; lat?: number; lng?: number; /** false = switched off by an admin (metro-areas-spec.md) */ active?: boolean };
 export const placeName = (c: { name: string; state: string }) => `${c.name}, ${c.state}`;
 
 /** Today's date in Charlotte time, e.g. "2026-11-26". The vendor order changes once a day. */

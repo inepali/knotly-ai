@@ -21,6 +21,8 @@ import {
 } from "@/lib/actions/ai-pricing";
 import { adminMarkCallDone, adminReviewIdentity, adminRevokeVerification, adminSetBookingUrl } from "@/lib/actions/verification";
 import { releaseLaunchAreaLeads } from "@/lib/launch-area";
+import { saveMetro, setMetroActive, type MetroInput } from "@/lib/metros";
+import { cityLabel, placeDetails } from "@/lib/places";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -165,5 +167,46 @@ export async function removeAvatarAction(): Promise<Result> {
   const r = await removeAvatar(await supabaseServer(), me.userId);
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+// Metro areas (metro-areas-spec.md). Any admin can add, edit, switch off and back on (D2).
+async function lookupMetroCenter(placeId: string, session?: string | null) {
+  const p = await placeDetails(placeId, "city", session);
+  if (!p) return null;
+  const state = cityLabel(p.address)?.split(", ").pop() ?? "";
+  return { name: p.name, state, lat: p.lat, lng: p.lng, placeId: p.placeId };
+}
+
+async function activeLaunchStates() {
+  const { data } = await supabaseAdmin.from("launch_regions").select("code").eq("active", true);
+  return ((data ?? []) as { code: string }[]).map((r) => r.code);
+}
+
+function revalidateMetros() {
+  revalidatePath("/admin/metros");
+  revalidatePath("/client/dashboard/our-wedding");
+  revalidatePath("/vendor/dashboard/business");
+  revalidatePath("/wedding-vendors", "layout");
+  revalidatePath("/sitemap.xml");
+}
+
+export async function saveMetroAction(
+  input: MetroInput
+): Promise<{ ok: true; slug: string; active: boolean; keptOff: boolean } | { ok: false; error: string }> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveMetro(supabaseAdmin, me.userId, input, { lookupCenter: lookupMetroCenter, launchStates: activeLaunchStates });
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidateMetros();
+  return { ok: true, slug: r.data.slug, active: r.data.active, keptOff: r.data.keptOff };
+}
+
+export async function setMetroActiveAction(slug: string, active: boolean): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await setMetroActive(supabaseAdmin, me.userId, { slug, active });
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidateMetros();
   return { ok: true };
 }

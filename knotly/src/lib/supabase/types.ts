@@ -914,25 +914,52 @@ export type Database = {
       }
       metros: {
         Row: {
+          active: boolean
+          center_place_id: string | null
+          covers: string[]
+          created_at: string
+          label: string
           lat: number
           lng: number
           name: string
+          radius_miles: number
           slug: string
+          sort_order: number
           state: string
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
+          active?: boolean
+          center_place_id?: string | null
+          covers?: string[]
+          created_at?: string
+          label: string
           lat: number
           lng: number
           name: string
+          radius_miles?: number
           slug: string
+          sort_order?: number
           state: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
+          active?: boolean
+          center_place_id?: string | null
+          covers?: string[]
+          created_at?: string
+          label?: string
           lat?: number
           lng?: number
           name?: string
+          radius_miles?: number
           slug?: string
+          sort_order?: number
           state?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }

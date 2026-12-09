@@ -62,6 +62,7 @@ export default async function AdminShell({ children }: { children: React.ReactNo
     { href: "/admin/approvals", label: isOwner ? "Approvals" : "My requests", badge: isOwner ? approvals : undefined },
     { href: "/admin/spam-reports", label: "Spam reports", badge: spam.length },
     { href: "/admin/category-requests", label: "Category requests", badge: categoryRequests },
+    { href: "/admin/metros", label: "Metro areas" },
     { href: "/admin/nudges", label: "Nudge emails" },
     { href: "/admin/team", label: "Team" },
     { href: "/admin/audit", label: "Audit log" },
