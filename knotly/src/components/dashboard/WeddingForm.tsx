@@ -12,6 +12,7 @@ import { saveAndPostAction, saveWeddingAction } from "@/app/client/dashboard/act
 import type { VenueStatus } from "@/lib/venue";
 import { THREAD_STATUS_LABEL, type EstimateCardData } from "@/lib/estimates";
 import EstimateCard from "@/components/inbox/EstimateCard";
+import MetroSelect, { metroText, type MetroChoice } from "@/components/ui/MetroSelect";
 import MoreEstimatesButton from "@/components/dashboard/MoreEstimatesButton";
 
 /** What has happened since posting (read on the server; display only). */
@@ -40,7 +41,7 @@ export type WeddingFormInitial = {
   postedAt: string | null;
 };
 
-type Metro = { slug: string; name: string; state: string };
+type Metro = MetroChoice;
 
 const groups = [...new Set(VENDOR_CATEGORIES.map((c) => c.group))];
 
@@ -163,7 +164,7 @@ export default function WeddingForm({
   const current = Math.max(1, done.findIndex((d) => !d) + 1 || 5);
   const [view, setView] = useState(startStep && startStep >= 1 && startStep <= 5 ? startStep : current);
   const STEPS = [
-    { title: "The basics", heading: "Start with the basics", lead: "Your date and city are all vendors need to check they're free." },
+    { title: "The basics", heading: "Start with the basics", lead: "Your date and metro area are all vendors need to check they're free." },
     { title: "Pick vendors", heading: "Pick your vendors", lead: "Tell us who you still need. Vendors quote on exactly this." },
     { title: "Post to vendors", heading: "Post to vendors", lead: "Vendors free on your date who fit your budget will send estimates." },
     { title: "Estimates in", heading: "Estimates coming in", lead: "Review an estimate to see the price. Then you can message that vendor." },
@@ -184,7 +185,7 @@ export default function WeddingForm({
           <p className="mt-1.5 text-base text-gray-600">
             {[
               date ? date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Date not set",
-              city && `${city.name}, ${city.state}`,
+              city && metroText(city),
               guests && `${guests.toLocaleString("en-US")} guests`,
               totalBudget && money(totalBudget),
             ]
@@ -300,16 +301,12 @@ export default function WeddingForm({
               <Field label="Wedding date">
                 <input type="date" className={fieldClasses} value={v.weddingDate} onChange={set("weddingDate")} />
               </Field>
-              <Field label="City">
-                <select className={fieldClasses} value={v.metro} onChange={set("metro")}>
-                  <option value="">Choose a city</option>
-                  {metros.map((m) => (
-                    <option key={m.slug} value={m.slug}>
-                      {m.name}, {m.state}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              <MetroSelect
+                metros={metros}
+                value={v.metro}
+                onChange={(metro) => setV((s) => ({ ...s, metro }))}
+                helper="The wedding market you're in. Pick the closest one; vendors still check distance to your venue."
+              />
               <Field label="Guests">
                 <input inputMode="numeric" className={fieldClasses} value={v.guestCount} onChange={set("guestCount")} placeholder="120" />
               </Field>
@@ -429,7 +426,7 @@ export default function WeddingForm({
               <dl className="mt-3 grid gap-3 sm:grid-cols-2">
                 {[
                   ["Date", date ? date.toLocaleDateString("en-US", { dateStyle: "long" }) : null, 1],
-                  ["City", city ? `${city.name}, ${city.state}` : null, 1],
+                  ["Metro area", city ? metroText(city) : null, 1],
                   ["Guests", guests ? guests.toLocaleString("en-US") : null, 1],
                   ["Budget", totalBudget ? money(totalBudget) : null, 1],
                   ["Vendors", picked.length ? picked.map((c) => c.name).join(", ") : null, 2],
@@ -478,7 +475,7 @@ export default function WeddingForm({
             <StepFooter
               hint={
                 !canPost
-                  ? "To post, add your date, city and at least one vendor type."
+                  ? "To post, add your date, metro area and at least one vendor type."
                   : posted
                     ? `Posted ${new Date(initial.postedAt!).toLocaleDateString("en-US", { dateStyle: "medium" })}. Adding a vendor type and updating asks vendors for that type only.`
                     : undefined

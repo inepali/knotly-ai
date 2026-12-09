@@ -149,6 +149,8 @@ export async function saveBusinessProfile(sb: Sb, userId: string, input: unknown
   if (i.metro) {
     const m = await resolveMetro(sb, i.metro);
     if (!m) return fail(`We're not in ${i.metro} yet.`);
+    if (m.active === false && m.slug !== existing?.metro_slug)
+      return fail("That metro area isn't offered any more. Pick another one.");
     place = { metro_slug: m.slug, location: `SRID=4326;POINT(${m.lng} ${m.lat})` };
     // A home city picked under Service area is where distance is measured from; the metro is
     // then only for listings and pricing, so it doesn't move the home point.

@@ -154,7 +154,7 @@ const PostPreview = (
   <div className="space-y-3">
     <div className="grid grid-cols-2 gap-2">
       <Field label="Date" value="Sat, Oct 9 2027" />
-      <Field label="City" value="Charlotte, NC" />
+      <Field label="Metro Area" value="Charlotte, NC" />
       <Field label="Guests" value="140" />
       <Field label="Budget" value="$28,000" />
     </div>

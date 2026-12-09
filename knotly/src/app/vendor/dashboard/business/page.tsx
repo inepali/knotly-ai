@@ -10,10 +10,11 @@ import { requestSiteUrl } from "@/lib/site";
 import { vendorPath } from "@/lib/vendor-seo";
 import { listConnectedClients, listReviewRequests } from "@/lib/actions/review-requests";
 import { latestCategoryRequest } from "@/lib/actions/category-lock";
+import { loadMetros, metroChoices } from "@/lib/metros";
 
 export default async function BusinessPage() {
   const { sb, userId } = await requireVendor();
-  const [{ data: vendor }, { data: metros }, { data: slugRow }] = await Promise.all([
+  const [{ data: vendor }, allMetros, { data: slugRow }] = await Promise.all([
     sb
       .from("vendors")
       .select(
@@ -21,7 +22,7 @@ export default async function BusinessPage() {
       )
       .eq("id", userId)
       .maybeSingle(),
-    sb.from("metros").select("slug, name, state").order("name"),
+    loadMetros(sb),
     // Separate so the page still works before the slug migration has run (this just returns nothing).
     sb.from("vendors").select("slug").eq("id", userId).maybeSingle(),
   ]);
@@ -32,7 +33,8 @@ export default async function BusinessPage() {
     )
     .eq("id", userId)
     .maybeSingle();
-  const metro = (metros ?? []).find((m: { slug: string }) => m.slug === vendor?.metro_slug) as
+  const metros = metroChoices(allMetros, vendor?.metro_slug);
+  const metro = allMetros.find((m) => m.slug === vendor?.metro_slug) as
     | { name: string; state: string }
     | undefined;
   const dollars = (c: number | null) => (c == null ? null : Math.round(c / 100));
@@ -55,7 +57,7 @@ export default async function BusinessPage() {
         This is what couples see once you&apos;re live. Add packages on the Packages page, then publish.
       </p>
       <BusinessForm
-        metros={metros ?? []}
+        metros={metros}
         publicPath={publicPath}
         publicUrl={publicPath ? `${await requestSiteUrl()}${publicPath}` : null}
         vendor={

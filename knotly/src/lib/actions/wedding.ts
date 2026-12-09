@@ -154,11 +154,12 @@ const LOCATION_COLUMNS = ["venue_point", "area_point"] as const;
 
 async function persist(sb: Sb, userId: string, i: Saved, deps: WeddingDeps = {}) {
   let metro_slug: string | undefined;
+  let metroInactive = false;
   if (i.metro) {
     const m = await resolveMetro(sb, i.metro);
-    if (!m)
-      return fail(`We're not in ${i.metro} yet. Try Charlotte, Raleigh, or Greenville SC.`);
+    if (!m) return fail(`We're not in ${i.metro} yet. Pick a metro area from the list.`);
     metro_slug = m.slug;
+    metroInactive = m.active === false;
   }
   // Keep only the fields that were sent
   const patch = Object.fromEntries(
@@ -177,6 +178,9 @@ async function persist(sb: Sb, userId: string, i: Saved, deps: WeddingDeps = {})
   );
 
   const existing = await getProject(sb, userId);
+  // A metro that's been switched off can stay on a wedding that already has it, but can't be newly picked.
+  if (metroInactive && existing?.metro_slug !== metro_slug)
+    return fail("That metro area isn't offered any more. Pick another one.");
   const loc: { error?: string; patch?: Record<string, unknown> } = await locationPatch(i, existing, deps);
   if (loc.error) return fail(loc.error);
   const locPatch = loc.patch ?? {};

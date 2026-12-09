@@ -5,7 +5,7 @@ import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/site";
 import { vendorPath } from "@/lib/vendor-seo";
 import { cityPath, isIndexable, isIndexableVendor, listingPath } from "@/lib/listing";
-import { listedVendors } from "@/lib/public-listing";
+import { activeCities, listedVendors } from "@/lib/public-listing";
 import { portfolioUrl } from "@/lib/portfolio";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -51,9 +51,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const forVendors: Entry = { url: `${base}/for-vendors`, changeFrequency: "monthly", priority: 0.9 };
   if (!rows.length) return [home, forVendors];
 
-  // Listing pages: one per (city, category) with enough vendors.
+  // Listing pages: one per (city, category) with enough vendors. Switched-off metros are left out
+  // (metro-areas-spec.md); their vendors' own pages stay below.
+  const on = new Set((await activeCities()).map((c) => c.slug));
   const listings = new Map<string, typeof rows>();
-  for (const r of rows) {
+  for (const r of rows.filter((x) => on.has(x.listing_metro))) {
     const key = `${r.listing_metro}|${r.category}`;
     listings.set(key, [...(listings.get(key) ?? []), r]);
   }

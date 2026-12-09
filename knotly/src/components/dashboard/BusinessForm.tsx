@@ -13,6 +13,7 @@ import {
 } from "@/app/vendor/dashboard/actions";
 import { categoryBanner, needsCategoryConfirm, type CategoryRequest } from "@/lib/category-lock";
 import { useAction } from "./useAction";
+import MetroSelect, { type MetroChoice } from "@/components/ui/MetroSelect";
 import ReviewRequests, { type Client, type SentRequest } from "./ReviewRequests";
 import { reviewBadge } from "@/lib/review-requests";
 import { signupCreditNotice } from "@/lib/signup-credit";
@@ -33,7 +34,7 @@ type Vendor = {
   clients: Client[];
   reviewRequests: SentRequest[];
 };
-type Metro = { slug: string; name: string; state: string };
+type Metro = MetroChoice;
 
 export default function BusinessForm({
   vendor,
@@ -86,7 +87,7 @@ export default function BusinessForm({
   const missing = [
     !vendor && "save your business name and type",
     vendor && !vendor.bio && "a short bio",
-    vendor && !vendor.metro && "your city",
+    vendor && !vendor.metro && "your metro area",
     vendor && !vendor.packageCount && "at least one package",
   ].filter(Boolean) as string[];
 
@@ -175,17 +176,12 @@ export default function BusinessForm({
             </>
           )}
         </div>
-        <label className="block">
-          <span className={labelClasses}>City</span>
-          <select className={fieldClasses} value={v.metro} onChange={set("metro")}>
-            <option value="">Choose a city</option>
-            {metros.map((m) => (
-              <option key={m.slug} value={m.slug}>
-                {m.name}, {m.state}
-              </option>
-            ))}
-          </select>
-        </label>
+        <MetroSelect
+          metros={metros}
+          value={v.metro}
+          onChange={(metro) => setV((s) => ({ ...s, metro }))}
+          helper="The main market you serve. Your home city and coverage miles decide which leads you get."
+        />
         <label className="block">
           <span className={labelClasses}>Website</span>
           <input type="url" className={fieldClasses} value={v.website} onChange={set("website")} placeholder="https://" />
