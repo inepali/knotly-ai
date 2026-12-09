@@ -53,7 +53,7 @@ export default function HelpChat({
           const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
           if (!text) return null;
           return m.role === "user" ? (
-            <p key={m.id} className="ml-8 rounded-2xl rounded-br-sm bg-cyan-500 px-3 py-2 text-white">
+            <p key={m.id} className="ml-8 rounded-2xl rounded-br-sm bg-cyan-700 px-3 py-2 text-white">
               {text}
             </p>
           ) : (
@@ -94,7 +94,7 @@ export default function HelpChat({
         />
         <button
           disabled={busy || !input.trim()}
-          className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-40"
+          className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-40"
         >
           Ask
         </button>

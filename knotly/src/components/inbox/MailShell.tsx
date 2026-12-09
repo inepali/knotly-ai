@@ -34,7 +34,7 @@ export default function MailShell({
           >
             {f.label}
             {counts[f.key] > 0 && (
-              <span className={`rounded-full px-2 text-xs ${f.key === "messages" ? "bg-cyan-500 text-white" : "bg-gray-100 text-gray-600"}`}>
+              <span className={`rounded-full px-2 text-xs ${f.key === "messages" ? "bg-cyan-700 text-white" : "bg-gray-100 text-gray-600"}`}>
                 {counts[f.key]}
               </span>
             )}

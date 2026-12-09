@@ -151,13 +151,13 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   <label className="flex flex-1 items-center gap-2">
                     <input type="checkbox" checked={s.enabled} disabled={!!locked} onChange={(e) => setSection(i, { ...s, enabled: e.target.checked } as Section)} />
-                    <span className={clsx(locked && "text-gray-400")}>{SECTION_LABELS[s.type]}</span>
+                    <span className={clsx(locked && "text-gray-500")}>{SECTION_LABELS[s.type]}</span>
                     {locked && <a href={`/client/dashboard/add-ons/${addon}`} className="text-xs text-cyan-700 underline">Needs {ADDON_NAMES[addon!]}</a>}
                     {s.type === "schedule" && <span className="text-xs text-gray-500">From your events on Guest List ({data.events.length})</span>}
                     {s.type === "gallery" && <span className="text-xs text-gray-500">Uses your photos below</span>}
                   </label>
-                  <button type="button" aria-label={`Move ${SECTION_LABELS[s.type]} up`} className="px-1 disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                  <button type="button" aria-label={`Move ${SECTION_LABELS[s.type]} down`} className="px-1 disabled:opacity-30" disabled={i === sections.length - 1} onClick={() => move(i, 1)}>↓</button>
+                  <button type="button" aria-label={`Move ${SECTION_LABELS[s.type]} up`} className="inline-flex size-10 flex-none items-center justify-center rounded-md hover:bg-gray-100 disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+                  <button type="button" aria-label={`Move ${SECTION_LABELS[s.type]} down`} className="inline-flex size-10 flex-none items-center justify-center rounded-md hover:bg-gray-100 disabled:opacity-30" disabled={i === sections.length - 1} onClick={() => move(i, 1)}>↓</button>
                   {editable && (
                     <button type="button" className="text-cyan-700 underline" onClick={() => setOpen(open === s.type ? null : s.type)}>
                       {open === s.type ? "Done" : "Edit"}

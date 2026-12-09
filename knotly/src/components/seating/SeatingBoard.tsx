@@ -105,7 +105,7 @@ export default function SeatingBoard({ data }: { data: Data }) {
 
       {p.warnings.length > 0 && (
         <ul className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          {p.warnings.map((w, i) => <li key={i}>⚠ {w.text}</li>)}
+          {p.warnings.map((w, i) => <li key={i}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="mr-1 inline size-4 -translate-y-px"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>{w.text}</li>)}
         </ul>
       )}
       {(act.error || act.notice) && <p role={act.error ? "alert" : "status"} className={clsx("text-sm", act.error ? "text-red-600" : "text-emerald-700")}>{act.error || act.notice}</p>}
@@ -150,7 +150,7 @@ export default function SeatingBoard({ data }: { data: Data }) {
                       </div>
                     </div>
                   )}
-                  <div className="flex min-h-10 flex-wrap gap-1.5 rounded-lg bg-gray-50 p-2">{ps.length ? ps.map(chip) : <span className="text-xs text-gray-400">Drop guests here</span>}</div>
+                  <div className="flex min-h-10 flex-wrap gap-1.5 rounded-lg bg-gray-50 p-2">{ps.length ? ps.map(chip) : <span className="text-xs text-gray-500">Drop guests here</span>}</div>
                 </li>
               );
             })}

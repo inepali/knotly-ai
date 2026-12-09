@@ -243,7 +243,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           <p className="text-xs font-semibold tracking-wide text-cyan-700 uppercase">
             Wedding {c.kind.toLowerCase()} · {c.place}
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{v.business_name}</h1>
+          <h1 className="font-display mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{v.business_name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <KnotlyScore score={trust.score} parts={trust.parts} reviewCount={trust.reviewCount} />
             {v.verified_at && <VerifiedBadge kind={v.verification_kind ?? "business"} />}
@@ -259,7 +259,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           )}
           {v.bio && <p className="mt-4 text-lg whitespace-pre-line text-gray-700">{v.bio}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href={cta.href} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
+            <Link href={cta.href} className="rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-800">
               {cta.label === "Get free estimates" ? "Get a free estimate" : cta.label}
             </Link>
             {v.chat && (
@@ -337,7 +337,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           <p className="mt-1 text-sm text-gray-700">
             Post your wedding once on {SITE_NAME}. Vendors who are free on your date and fit your budget send you estimates.
           </p>
-          <Link href={cta.href} className="mt-4 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
+          <Link href={cta.href} className="mt-4 inline-flex rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-800">
             {cta.label}
           </Link>
         </section>

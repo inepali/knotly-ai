@@ -17,7 +17,7 @@ export default async function NudgesPage() {
   const linkReady = !!process.env.EMAIL_LINK_SECRET;
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Nudge emails</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Nudge emails</h1>
       <p className="mt-1 text-sm text-gray-600">
         From {NUDGE_FROM}, signed &quot;{NUDGE_SIGNATURE}&quot;. Replies go to the support inbox. At most one every 5 days and 4 before a vendor is Activated;
         test vendors are never nudged on production. Placeholders: {"{first_name}"}, {"{business}"}, {"{next_step}"}, {"{readiness}"}.

@@ -46,7 +46,7 @@ export default async function VenuePage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Venue</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Venue</h1>
       <p className="mt-1 text-sm text-gray-600">
         Where you&apos;re getting married. Your venue also shows on Our Wedding and is what vendors use to check travel.
       </p>

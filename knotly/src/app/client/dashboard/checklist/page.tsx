@@ -15,7 +15,7 @@ export default async function ChecklistPage() {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Tasks &amp; Checklist</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Tasks &amp; Checklist</h1>
       <p className="mt-1 text-sm text-gray-600">
         Everything to do before (and after) the big day, timed from your wedding date. Booking a vendor type ticks its
         task for you.

@@ -19,7 +19,7 @@ export function initials(name: string) {
 export function AdminChip({ name, me }: { name: string; me?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-gray-700">
-      <span className="grid h-6 w-6 place-items-center rounded-full bg-violet-100 text-[11px] font-semibold text-violet-800" aria-hidden>
+      <span className="grid h-6 w-6 place-items-center rounded-full bg-violet-100 text-xs font-semibold text-violet-800" aria-hidden>
         {initials(name)}
       </span>
       {me ? "You" : name}

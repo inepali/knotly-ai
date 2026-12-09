@@ -84,7 +84,7 @@ export default async function AgentPage({ searchParams }: PageProps<"/vendor/das
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Agent Settings</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Agent Settings</h1>
       <p className="mt-1 text-sm text-gray-600">
         Your agent answers couples for you within the limits you set here. Anything outside them comes to Leads.
       </p>

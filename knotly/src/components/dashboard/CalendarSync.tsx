@@ -27,7 +27,7 @@ export default function CalendarSync({ feedUrl }: { feedUrl: string }) {
           href={google}
           target="_blank"
           rel="noreferrer"
-          className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-700"
+          className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
         >
           Add to Google Calendar
         </a>

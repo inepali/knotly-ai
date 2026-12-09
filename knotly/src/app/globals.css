@@ -48,3 +48,29 @@
 /* The Pocket look is light-only. `dark:` utilities only apply under an explicit
    .dark class (never set), so a dark OS setting can't half-theme a page. */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* UI/UX baseline (ui-ux-pro-max audit): one visible focus ring everywhere, pointer cursor on
+   controls (Tailwind v4 dropped it), and no motion for people who ask the OS for less. */
+@layer base {
+  :where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-cyan-700);
+    outline-offset: 2px;
+  }
+  :where(button, summary, [role="button"], select, label[for], input[type="checkbox"], input[type="radio"]):not(:disabled) {
+    cursor: pointer;
+  }
+  :where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

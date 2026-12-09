@@ -52,7 +52,7 @@ export default function ReferralsPanel(p: {
           <>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <input readOnly value={p.url} aria-label="Your referral link" className={clsx(fieldClasses, "min-w-0 flex-1")} onFocus={(e) => e.currentTarget.select()} />
-              <button type="button" onClick={() => copy("link", p.url!)} className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600">
+              <button type="button" onClick={() => copy("link", p.url!)} className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800">
                 {copied === "link" ? "Copied ✔" : "Copy link"}
               </button>
             </div>
@@ -206,7 +206,7 @@ function EditCode({ current, nextChange }: { current: string; nextChange: string
         <button
           type="submit"
           disabled={pending || !code.trim() || code === current}
-          className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-50"
+          className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
         >
           Save
         </button>

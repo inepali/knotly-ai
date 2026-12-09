@@ -144,7 +144,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 function Chip({ children, on }: { children: ReactNode; on?: boolean }) {
   return (
-    <span className={clsx("rounded-full px-2.5 py-1 text-xs font-medium", on ? "bg-cyan-500 text-white" : "bg-gray-100 text-gray-600")}>
+    <span className={clsx("rounded-full px-2.5 py-1 text-xs font-medium", on ? "bg-cyan-700 text-white" : "bg-gray-100 text-gray-600")}>
       {children}
     </span>
   );
@@ -165,7 +165,7 @@ const PostPreview = (
       <Chip>Caterer</Chip>
       <Chip>Venue</Chip>
     </div>
-    <div className="rounded-xl bg-cyan-500 py-2.5 text-center text-sm font-semibold text-white">Post to vendors →</div>
+    <div className="rounded-xl bg-cyan-700 py-2.5 text-center text-sm font-semibold text-white">Post to vendors →</div>
   </div>
 );
 
@@ -202,11 +202,11 @@ const ChatPreview = (
         <p className="text-[11px] text-gray-500">AI assistant for Lumen &amp; Lace Studio</p>
       </div>
     </div>
-    <p className="ml-10 w-fit rounded-2xl rounded-br-sm bg-cyan-500 px-3 py-2 text-white">Do you travel to Asheville?</p>
+    <p className="ml-10 w-fit rounded-2xl rounded-br-sm bg-cyan-700 px-3 py-2 text-white">Do you travel to Asheville?</p>
     <p className="mr-8 rounded-2xl rounded-bl-sm bg-gray-100 px-3 py-2 text-gray-900">
       Yes! Travel within 150 miles is included in every package. What&apos;s your date?
     </p>
-    <p className="ml-10 w-fit rounded-2xl rounded-br-sm bg-cyan-500 px-3 py-2 text-white">October 9, 2027</p>
+    <p className="ml-10 w-fit rounded-2xl rounded-br-sm bg-cyan-700 px-3 py-2 text-white">October 9, 2027</p>
     <p className="mr-8 rounded-2xl rounded-bl-sm bg-gray-100 px-3 py-2 text-gray-900">That date looks open. Want a quote?</p>
   </div>
 );
@@ -255,7 +255,7 @@ const WebsitePreview = (
       <div className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2 text-sm">
         <span className="text-gray-700">Will you join us?</span>
         <span className="flex gap-1.5">
-          <span className="rounded-lg bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-white">Yes</span>
+          <span className="rounded-lg bg-cyan-700 px-2.5 py-1 text-xs font-semibold text-white">Yes</span>
           <span className="rounded-lg bg-white px-2.5 py-1 text-xs ring-1 ring-gray-200">No</span>
         </span>
       </div>
@@ -302,7 +302,7 @@ const VendorPreview = (
       <p className="text-xs font-medium text-gray-500">Your agent drafted an estimate</p>
       <p className="mt-1 text-sm text-gray-900">Full-day package with second shooter: <strong>$3,400</strong></p>
       <div className="mt-2 flex gap-2">
-        <span className="rounded-lg bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-white">Approve &amp; send</span>
+        <span className="rounded-lg bg-cyan-700 px-2.5 py-1 text-xs font-semibold text-white">Approve &amp; send</span>
         <span className="rounded-lg px-2.5 py-1 text-xs ring-1 ring-gray-200">Edit</span>
       </div>
     </div>

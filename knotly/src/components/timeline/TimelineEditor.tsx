@@ -273,7 +273,7 @@ function ItemForm({ item, contacts, onDone }: { item?: TimelineItem; contacts: T
                 onClick={() => toggle(c.id)}
                 className={clsx(
                   "rounded-full border px-3 py-1 text-xs",
-                  f.contact_ids.includes(c.id) ? "border-cyan-500 bg-cyan-500 text-white" : "border-gray-300 text-gray-700 hover:border-gray-400"
+                  f.contact_ids.includes(c.id) ? "border-cyan-500 bg-cyan-700 text-white" : "border-gray-300 text-gray-700 hover:border-gray-400"
                 )}
               >
                 {c.name}
@@ -299,7 +299,7 @@ function ContactRow({ c, onEdit }: { c: TimelineContact; onEdit: () => void }) {
         <div className="min-w-0">
           <p className="font-medium">
             {c.name}
-            {c.vendor_id && <span className="ml-1 rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800">KNOTLY</span>}
+            {c.vendor_id && <span className="ml-1 rounded bg-cyan-50 px-1.5 py-0.5 text-xs font-semibold text-cyan-800">KNOTLY</span>}
           </p>
           <p className="text-xs text-gray-600">
             {[c.role, c.arrival_time && `arrives ${formatTime(c.arrival_time)}`, c.phone].filter(Boolean).join(" · ") || "Add arrival time and phone"}

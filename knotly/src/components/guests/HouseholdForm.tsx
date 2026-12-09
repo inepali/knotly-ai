@@ -71,7 +71,7 @@ export default function HouseholdForm({
             <button
               type="button"
               aria-label={`Remove guest ${i + 1}`}
-              className="text-sm text-red-600 disabled:opacity-30"
+              className="inline-flex size-10 flex-none items-center justify-center rounded-md hover:bg-gray-100 text-sm text-red-600 disabled:opacity-30"
               disabled={guests.length === 1}
               onClick={() => setGuests((gs) => gs.filter((_, j) => j !== i))}
             >

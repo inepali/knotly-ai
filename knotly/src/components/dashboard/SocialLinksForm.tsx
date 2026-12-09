@@ -123,7 +123,7 @@ export default function SocialLinksForm({ links }: { links: SocialLink[] }) {
           <button
             type="submit"
             disabled={add.pending || (isGoogle ? !google.placeId : !url.trim() || !!(preview && "error" in preview))}
-            className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-50"
+            className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
           >
             Add
           </button>

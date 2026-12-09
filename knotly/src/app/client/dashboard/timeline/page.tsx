@@ -13,7 +13,7 @@ export default async function TimelinePage() {
   if (!r.ok) return <p className="text-sm text-red-600">{r.error}</p>;
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Wedding-day timeline</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Wedding-day timeline</h1>
       <p className="mt-1 text-sm text-gray-600">
         Plan the day hour by hour and tag the vendors involved. Knotly vendors you add see it in your conversation; share the
         link or PDF with everyone else.

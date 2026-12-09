@@ -40,7 +40,7 @@ export default async function EstimatesPage() {
   if (!info.posted && !rows.length)
     return (
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Estimates</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Estimates</h1>
         <p className={`${panelClasses} mt-6 p-6 text-sm text-gray-600`}>
           Nothing here yet. Fill in{" "}
           <Link href="/client/dashboard/our-wedding" className="text-cyan-700 underline">
@@ -53,7 +53,7 @@ export default async function EstimatesPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Estimates</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Estimates</h1>
       <p className="mt-1 text-sm text-gray-600">Vendors who sent you an estimate. Open one to see the price and message them.</p>
 
       <div className="mt-6 space-y-8">
@@ -95,7 +95,7 @@ export default async function EstimatesPage() {
                         </p>
                         <Link
                           href={`/inbox/${r.id}`}
-                          className="mt-4 inline-flex justify-center rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600"
+                          className="mt-4 inline-flex justify-center rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
                         >
                           {q.first_viewed_at ? "Open conversation" : "Open estimate"}
                         </Link>

@@ -93,7 +93,7 @@ export default function EscalationCard({
       {area && (
         outOfArea ? (
           <p role="note" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            ⚠ <strong>Outside your primary area</strong>: {Math.round(area.miles)} mi
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="mr-1 inline size-4 -translate-y-px"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg><strong>Outside your primary area</strong>: {Math.round(area.miles)} mi
             {area.homeCity ? ` from ${area.homeCity}` : " from you"} (you cover {area.primaryMiles}, reach up to{" "}
             {area.reachMiles}). Send an estimate with your travel fees, or pass for free.
           </p>

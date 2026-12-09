@@ -113,7 +113,7 @@ export default function ChecklistBoard({ data, today }: { data: ChecklistData; t
             ["all", "All"],
           ] as const
         ).map(([v, label]) => (
-          <button key={v} type="button" onClick={() => setShow(v)} className={`rounded-full px-3 py-1 ${show === v ? "bg-cyan-500 text-white" : "bg-white text-gray-700 ring-1 ring-gray-200"}`}>
+          <button key={v} type="button" onClick={() => setShow(v)} className={`rounded-full px-3 py-1 ${show === v ? "bg-cyan-700 text-white" : "bg-white text-gray-700 ring-1 ring-gray-200"}`}>
             {label}
           </button>
         ))}
@@ -204,7 +204,7 @@ function AddTask({
       <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="Add a task, e.g. Book a cake tasting" className={`${fieldClasses} min-w-0 flex-1`} aria-label="New task" />
       <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={`${fieldClasses} w-auto`} aria-label="Due date" />
       <AssigneeSelect value={assignee} members={members} helpers={helpers} onChange={setAssignee} className={`${fieldClasses} w-auto max-w-[14rem]`} />
-      <button disabled={disabled || !title.trim()} className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-50">
+      <button disabled={disabled || !title.trim()} className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50">
         Add
       </button>
     </form>
@@ -253,7 +253,7 @@ function TaskRow({
           aria-label={`Mark "${t.title}" ${t.status === "done" ? "not done" : "done"}`}
         />
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={onToggleOpen} className={`text-left text-sm ${t.status === "done" ? "text-gray-400 line-through" : "text-gray-900"}`} aria-expanded={open}>
+          <button type="button" onClick={onToggleOpen} className={`text-left text-sm ${t.status === "done" ? "text-gray-500 line-through" : "text-gray-900"}`} aria-expanded={open}>
             {t.title}
           </button>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
@@ -294,8 +294,8 @@ function TaskRow({
             {t.subtasks.map((s) => (
               <li key={s.id} className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={s.done} disabled={busy} onChange={(e) => run(() => setSubtaskAction(s.id, { done: e.target.checked }))} />
-                <span className={s.done ? "text-gray-400 line-through" : ""}>{s.title}</span>
-                <button type="button" onClick={() => run(() => setSubtaskAction(s.id, { remove: true }))} className="ml-auto text-xs text-gray-400 hover:text-red-600" aria-label={`Remove step ${s.title}`}>
+                <span className={s.done ? "text-gray-500 line-through" : ""}>{s.title}</span>
+                <button type="button" onClick={() => run(() => setSubtaskAction(s.id, { remove: true }))} className="ml-auto text-xs text-gray-500 hover:text-red-600" aria-label={`Remove step ${s.title}`}>
                   ✕
                 </button>
               </li>

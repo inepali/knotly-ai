@@ -105,7 +105,7 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Vendors</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Vendors</h1>
       <p className="mt-1 mb-4 text-sm text-gray-600">{title}</p>
       <FilterBar path="/admin/vendors" sp={sp} filters={f} env={envLabel()} publicRelease={isPublicRelease()} showRange={filter === "new" || filter === "stuck_at"} />
       <div className="mb-4 flex flex-wrap items-center gap-2">

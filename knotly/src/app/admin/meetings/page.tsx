@@ -68,7 +68,7 @@ export default async function MeetingsPage(props: PageProps<"/admin/meetings">) 
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Meetings</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Meetings</h1>
       <p className="mt-1 mb-4 text-sm text-gray-600">
         Owner calls. Vendors book on the team&apos;s Google booking page and click &quot;I&apos;ve booked&quot;; enter the time here so everyone sees it.
       </p>
@@ -86,7 +86,7 @@ export default async function MeetingsPage(props: PageProps<"/admin/meetings">) 
             href={withParams("/admin/meetings", sp, { view: v.key })}
             className={clsx("rounded-lg px-3 py-1.5 text-sm", view === v.key ? "bg-cyan-50 font-semibold text-cyan-800" : "text-gray-600 hover:bg-gray-100")}
           >
-            {v.label} <span className="text-gray-400">({counts[v.key]})</span>
+            {v.label} <span className="text-gray-500">({counts[v.key]})</span>
           </Link>
         ))}
       </nav>

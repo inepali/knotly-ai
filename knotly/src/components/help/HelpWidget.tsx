@@ -31,7 +31,7 @@ export default function HelpWidget({ role }: { role: "couple" | "vendor" }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="rounded-full bg-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-gray-900/20 hover:bg-cyan-600"
+        className="rounded-full bg-cyan-700 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-gray-900/20 hover:bg-cyan-800"
       >
         {open ? "Hide help" : "Help"}
       </button>

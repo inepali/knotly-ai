@@ -57,12 +57,12 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
           {categoryLabel(vendor.category)}
           {city(vendor.metro_slug) && ` · ${city(vendor.metro_slug)}`}
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{vendor.business_name}</h1>
+        <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight">{vendor.business_name}</h1>
         {vendor.bio && <p className="mt-3 text-gray-700">{vendor.bio}</p>}
         {thread && (
           <Link
             href={`/inbox/${thread.id}`}
-            className="mt-4 inline-flex rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600"
+            className="mt-4 inline-flex rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
           >
             Open conversation
           </Link>

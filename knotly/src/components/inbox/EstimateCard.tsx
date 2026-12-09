@@ -70,7 +70,7 @@ export default function EstimateCard({ estimate, side }: { estimate: Estimate; s
             type="button"
             onClick={open}
             disabled={busy}
-            className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-50"
+            className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
           >
             {busy ? "Opening…" : "Review estimate"}
           </button>

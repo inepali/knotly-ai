@@ -28,7 +28,7 @@ export default async function PortfolioPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Portfolio</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Portfolio</h1>
       <p className="mt-1 text-sm text-gray-600">Show couples your work: up to 25 photos and 3 videos.</p>
 
       <div className="mt-4 rounded-xl bg-cyan-50 px-4 py-3 text-sm text-gray-800">

@@ -214,7 +214,7 @@ export default function VerificationAdminCard({
         >
           <input className={fieldClasses} required minLength={2} maxLength={120} placeholder="Who you spoke with (owner's name)" value={spokeWith} onChange={(e) => setSpokeWith(e.target.value)} />
           <textarea className={fieldClasses} rows={2} maxLength={2000} placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          <button disabled={act.pending} className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Save</button>
+          <button disabled={act.pending} className="rounded-lg bg-cyan-700 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Save</button>
         </form>
       )}
       {mode === "reject" && (
@@ -226,7 +226,7 @@ export default function VerificationAdminCard({
           }}
         >
           <textarea className={fieldClasses} required rows={2} maxLength={1000} placeholder="What should the vendor fix? (they'll see this)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button disabled={act.pending} className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Send</button>
+          <button disabled={act.pending} className="rounded-lg bg-cyan-700 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Send</button>
         </form>
       )}
       {mode === "revoke" && (
@@ -259,7 +259,7 @@ export function BookingUrlForm({ current }: { current: string }) {
       }}
     >
       <input className={`${fieldClasses} min-w-0 flex-1`} type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://calendar.app.google/…" />
-      <button disabled={act.pending || url === current} className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+      <button disabled={act.pending || url === current} className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
         Save
       </button>
       {act.error && <p role="alert" className="w-full text-sm text-red-600">{act.error}</p>}

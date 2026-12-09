@@ -54,7 +54,7 @@ export default function AccountBlock({
           ) : (
             <span className="flex size-full items-center justify-center">{name.trim().charAt(0).toUpperCase() || "?"}</span>
           )}
-          <span className="absolute inset-0 hidden items-center justify-center bg-gray-900/50 text-[10px] font-medium text-white group-hover:flex group-focus-visible:flex">
+          <span className="absolute inset-0 hidden items-center justify-center bg-gray-900/50 text-xs font-medium text-white group-hover:flex group-focus-visible:flex">
             Edit
           </span>
         </button>

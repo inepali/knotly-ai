@@ -39,7 +39,7 @@ export default async function VerificationsPage() {
   const done = rows.filter((r) => r.verified_at);
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Vendor verification</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Vendor verification</h1>
       <p className="mt-1 text-sm text-gray-600">
         Verified = owner call done + a review written by a client + business details approved.
       </p>

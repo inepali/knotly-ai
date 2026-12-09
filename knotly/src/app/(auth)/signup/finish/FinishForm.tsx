@@ -30,7 +30,7 @@ export default function FinishForm({ email, couplesOpen, initialRole }: { email:
               aria-checked={role === value}
               onClick={() => setRole(value)}
               className={`rounded-lg border px-3 py-2 text-sm ${
-                role === value ? "border-cyan-500 bg-cyan-500 text-white" : "border-gray-300 text-gray-700"
+                role === value ? "border-cyan-500 bg-cyan-700 text-white" : "border-gray-300 text-gray-700"
               }`}
             >
               {label}
@@ -52,7 +52,7 @@ export default function FinishForm({ email, couplesOpen, initialRole }: { email:
       </label>
       <button
         disabled={pending}
-        className="w-full rounded-lg bg-cyan-500 px-3 py-2 font-semibold text-white hover:bg-cyan-600 disabled:opacity-50"
+        className="w-full rounded-lg bg-cyan-700 px-3 py-2 font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
       >
         {pending ? "Please wait…" : role === "vendor" ? "Create vendor account" : "Create account"}
       </button>

@@ -72,7 +72,7 @@ export default function VendorAiOverrideForm({ vendors, initial }: { vendors: Ve
         <input className={fieldClasses} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="e.g. pilot vendor" />
       </label>
       <div className="flex items-end gap-2">
-        <button type="submit" disabled={pending || !vendorId} className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+        <button type="submit" disabled={pending || !vendorId} className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
           Save
         </button>
         {initial && (

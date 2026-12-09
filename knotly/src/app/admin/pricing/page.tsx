@@ -38,7 +38,7 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Vendor pricing</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Vendor pricing</h1>
       <p className="mt-1 text-sm text-gray-600">
         Applies to new estimates, texts and reloads. Estimates already sent keep the fee they were sent with.
       </p>

@@ -135,7 +135,7 @@ function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) 
       {outOfArea ? (
         <div className="mt-2 space-y-2">
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-950">
-            ⚠ <strong>Outside your primary area</strong>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="mr-1 inline size-4 -translate-y-px"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg><strong>Outside your primary area</strong>
             {l.distance_miles != null ? ` (${Math.round(Number(l.distance_miles))} mi)` : ""}. Nothing has been charged. Unlock to see
             their details, or pass for free.
           </p>
@@ -150,7 +150,7 @@ function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) 
                   (r) => ("status" in r && r.status === "locked" ? "Unlocked. Reload your balance to see their details." : "Unlocked.")
                 )
               }
-              className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-white hover:bg-cyan-600 disabled:opacity-50"
+              className="rounded-lg bg-cyan-700 px-3 py-1.5 font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
             >
               Unlock for $1
             </button>
@@ -186,7 +186,7 @@ function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) 
           </ul>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {l.thread_id && (
-              <Link href={`/inbox/${l.thread_id}`} className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-white hover:bg-cyan-600">
+              <Link href={`/inbox/${l.thread_id}`} className="rounded-lg bg-cyan-700 px-3 py-1.5 font-semibold text-white hover:bg-cyan-800">
                 Reply in Messages
               </Link>
             )}

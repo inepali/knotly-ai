@@ -12,7 +12,7 @@ export default async function PhotosPage() {
   const link = r.data.site ? `${await requestSiteUrl()}/w/${r.data.site.slug}/photos` : null;
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Guest Photo Sharing</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Guest Photo Sharing</h1>
       <p className="mt-1 text-sm text-gray-600">Guests scan a QR code at the venue and add their photos, no app or account needed.</p>
       <PhotoModeration data={r.data} link={link} qr={link ? qrSvg(link, { size: 140 }) : null} />
     </div>

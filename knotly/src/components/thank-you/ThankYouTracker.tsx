@@ -30,7 +30,7 @@ export default function ThankYouTracker({ data }: { data: Data }) {
     <div className="mt-6 space-y-6">
       <section className={`${panelClasses} flex flex-wrap items-center justify-between gap-3 p-5 text-sm`}>
         <p>
-          <strong>{counts.thanked}</strong> of {counts.total} thanked{counts.waiting ? ` · ${counts.waiting} to go` : counts.total ? " · all done 🎉" : ""}
+          <strong>{counts.thanked}</strong> of {counts.total} thanked{counts.waiting ? ` · ${counts.waiting} to go` : counts.total ? " · all done" : ""}
           {counts.unmatched > 0 && ` · ${counts.unmatched} not linked to a household`}
         </p>
         <div className="flex flex-wrap gap-2">

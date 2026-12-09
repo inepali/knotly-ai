@@ -128,7 +128,7 @@ export default function TalkToAgent(p: Props) {
       {/* Phones: both actions stay in reach at the bottom of the screen. */}
       {!open && (
         <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-gray-200 bg-white/95 p-3 backdrop-blur sm:hidden">
-          <Link href={p.estimateHref} className="flex-1 rounded-lg bg-cyan-500 px-3 py-2.5 text-center text-sm font-semibold text-white hover:bg-cyan-600">
+          <Link href={p.estimateHref} className="flex-1 rounded-lg bg-cyan-700 px-3 py-2.5 text-center text-sm font-semibold text-white hover:bg-cyan-800">
             {p.estimateLabel ?? "Get a free estimate"}
           </Link>
           {button("flex-1 px-3")}
@@ -170,7 +170,7 @@ function ChatHeader(p: Props & { onClose: () => void; color?: string }) {
         <p className="truncate text-sm font-semibold">{p.agentName ?? p.businessName}</p>
         <p className="truncate text-xs text-gray-500">{agentLabel(p.agentName, p.businessName).replace(/^.*? · /, "")}</p>
       </div>
-      <button type="button" onClick={p.onClose} className="rounded-lg px-2 py-1 text-sm text-gray-500 hover:bg-gray-100" aria-label="Close chat">
+      <button type="button" onClick={p.onClose} className="inline-flex size-10 items-center justify-center rounded-lg text-sm text-gray-600 hover:bg-gray-100" aria-label="Close chat">
         ✕
       </button>
     </header>
@@ -198,7 +198,7 @@ export function WidgetChat(p: Props & { widget: WidgetInfo; color: string }) {
         href="https://knotly.net/?ref=widget"
         target="_blank"
         rel="noopener"
-        className="border-t border-gray-100 py-1.5 text-center text-[11px] text-gray-400 hover:text-gray-600"
+        className="border-t border-gray-100 py-1.5 text-center text-xs text-gray-500 hover:text-gray-600"
       >
         Powered by Knotly
       </a>
@@ -330,7 +330,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
             ) : (
               !p.loaded.signedIn &&
               !p.widget && (
-                <Link href={signupHref} className="mt-2 inline-flex rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-600">
+                <Link href={signupHref} className="mt-2 inline-flex rounded-lg bg-cyan-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-800">
                   Save this chat: create your account
                 </Link>
               )
@@ -374,7 +374,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
           />
           <button
             disabled={busy || !input.trim() || (needsCheck && !token)}
-            className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-40"
+            className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-40"
           >
             Send
           </button>
@@ -386,7 +386,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
 
 function Bubble({ role, text }: { role: "user" | "assistant"; text: string }) {
   return role === "user" ? (
-    <p className="ml-8 rounded-2xl rounded-br-sm bg-cyan-500 px-3 py-2 text-white">{text}</p>
+    <p className="ml-8 rounded-2xl rounded-br-sm bg-cyan-700 px-3 py-2 text-white">{text}</p>
   ) : (
     <p className="mr-6 rounded-2xl rounded-bl-sm bg-gray-100 px-3 py-2 whitespace-pre-wrap text-gray-900">{text}</p>
   );
@@ -475,17 +475,17 @@ function ContactCard(
           Also get free estimates from other {p.categoryPlural}
         </label>
       )}
-      <p className="text-[11px] leading-snug text-gray-500">{consentText(p.businessName)}</p>
+      <p className="text-xs leading-snug text-gray-500">{consentText(p.businessName)}</p>
       {error && (
         <p role="alert" className="text-xs text-red-600">
           {error}
         </p>
       )}
-      <button disabled={pending} className="w-full rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-50">
+      <button disabled={pending} className="w-full rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50">
         {pending ? "Sending…" : `Send to ${p.businessName}`}
       </button>
       {!p.loaded.signedIn && !p.widget && (
-        <p className="text-[11px] text-gray-500">Tip: create a free Knotly account after sending to save this chat.</p>
+        <p className="text-xs text-gray-500">Tip: create a free Knotly account after sending to save this chat.</p>
       )}
     </form>
   );

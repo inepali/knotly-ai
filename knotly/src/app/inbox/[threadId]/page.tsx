@@ -88,7 +88,7 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
   return (
     <MailShell counts={mailCounts(all)}>
       <MarkRead threadId={threadId} hasNew={messages.some((m) => m.isNew)} />
-      <h1 className="text-xl font-semibold">{subject ?? "Conversation"}</h1>
+      <h1 className="font-display text-xl font-semibold">{subject ?? "Conversation"}</h1>
       <p className="mb-4 text-sm text-gray-500">With {counterpart}</p>
       {viewer.side === "couple" && unlock.contact && <VendorContactCard contact={unlock.contact} />}
       {timeline && <VendorTimelineCard t={timeline} threadId={threadId} />}
@@ -141,7 +141,7 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
                     )}
                     {m.autoReply && <span className="font-normal text-gray-500"> · automatic reply</span>}
                     {draft && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft — not sent</span>}
-                    {m.isNew && <span className="ml-2 rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-2 py-0.5 text-xs text-white">New</span>}
+                    {m.isNew && <span className="ml-2 rounded-lg bg-cyan-700 font-semibold hover:bg-cyan-800 px-2 py-0.5 text-xs text-white">New</span>}
                   </span>
                 </span>
                 <time dateTime={m.createdAt} className="text-xs text-gray-500">

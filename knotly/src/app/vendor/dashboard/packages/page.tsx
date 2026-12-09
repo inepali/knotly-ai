@@ -21,7 +21,7 @@ export default async function PackagesPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Packages</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Packages</h1>
       <p className="mt-1 text-sm text-gray-600">
         Your agent prices estimates from these, so keep them current. Prices are whole US dollars.
       </p>

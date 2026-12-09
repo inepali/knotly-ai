@@ -114,7 +114,7 @@ export default async function ListingPage({ params }: { params: Params }) {
         />
 
         <header>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{copy.h1}</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{copy.h1}</h1>
           <p className="mt-4 text-lg text-gray-700">{copy.intro}</p>
           <div className="mt-6">
             <EstimatesButton metro={city.slug} category={category} />

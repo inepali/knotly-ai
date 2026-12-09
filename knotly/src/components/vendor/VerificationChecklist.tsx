@@ -94,7 +94,7 @@ function Step({ n, title, state, children }: { n: number; title: string; state: 
     <section className={clsx(panelClasses, "p-5")} aria-labelledby={`step-${n}`}>
       <div className="flex items-start justify-between gap-3">
         <h2 id={`step-${n}`} className="font-semibold">
-          <span className="mr-2 text-gray-400">{n}.</span>
+          <span className="mr-2 text-gray-500">{n}.</span>
           {title}
         </h2>
         <span className={clsx("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", p.tone)}>{p.text}</span>
@@ -118,7 +118,7 @@ function CallStep({ booked, bookingUrl }: { booked: boolean; bookingUrl: string 
             href={bookingUrl}
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg bg-cyan-500 px-3 py-2 font-semibold text-white hover:bg-cyan-600"
+            className="rounded-lg bg-cyan-700 px-3 py-2 font-semibold text-white hover:bg-cyan-800"
           >
             {booked ? "Change my time" : "Book your call"} ↗
           </a>
@@ -254,7 +254,7 @@ function BusinessStep({ s }: { s: VerificationStatus }) {
             <span className="mt-1 block text-xs font-normal text-gray-500">PDF, JPG or PNG, up to 10 MB. Only the Knotly team can see it.</span>
           </label>
           {error && <p role="alert" className="text-red-600">{error}</p>}
-          <button disabled={pending} className="rounded-lg bg-cyan-500 px-4 py-2 font-semibold text-white hover:bg-cyan-600 disabled:opacity-50">
+          <button disabled={pending} className="rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white hover:bg-cyan-800 disabled:opacity-50">
             {pending ? "Sending…" : "Send for review"}
           </button>
         </form>

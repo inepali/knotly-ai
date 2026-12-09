@@ -127,7 +127,7 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
               <PackageAvatar pkg={pkg} />
             </span>
           ) : (
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 text-gray-400">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 text-gray-500">
               <path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}

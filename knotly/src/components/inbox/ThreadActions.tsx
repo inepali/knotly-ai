@@ -53,13 +53,13 @@ export function ReplyBox({ threadId, to, onDone }: { threadId: string; to: strin
         onChange={(e) => setBody(e.target.value)}
         rows={4}
         placeholder={`Reply to ${to}…`}
-        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 outline-none focus:border-gray-500"
+        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 outline-none focus:border-cyan-700 focus:ring-1 focus:ring-cyan-700"
       />
       <div className="flex items-center justify-between gap-4">
         <p className="text-xs text-gray-500">Sent messages are kept as a record and can&apos;t be edited.</p>
         <button
           disabled={busy || !body.trim()}
-          className="rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-5 py-2 text-sm text-white disabled:opacity-40"
+          className="rounded-lg bg-cyan-700 font-semibold hover:bg-cyan-800 px-5 py-2 text-sm text-white disabled:opacity-40"
         >
           {busy ? "Sending…" : "Send reply"}
         </button>
@@ -148,7 +148,7 @@ export function DraftReview({
           type="button"
           disabled={state === "sending" || (editing && (!draftSubject.trim() || !draftBody.trim()))}
           onClick={send}
-          className="rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-4 py-1.5 text-white disabled:opacity-50"
+          className="rounded-lg bg-cyan-700 font-semibold hover:bg-cyan-800 px-4 py-1.5 text-white disabled:opacity-50"
         >
           {state === "sending" ? "Sending…" : state === "error" ? "Retry" : editing ? "Send edited" : "Approve & send"}
         </button>

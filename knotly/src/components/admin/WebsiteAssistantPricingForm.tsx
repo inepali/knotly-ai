@@ -66,7 +66,7 @@ export default function WebsiteAssistantPricingForm({ row }: { row: WebsiteAssis
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+        <button type="submit" disabled={pending} className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
           {pending ? "Saving…" : "Save Website Assistant settings"}
         </button>
         {msg && <p className="text-sm text-emerald-700">{msg}</p>}

@@ -81,7 +81,7 @@ export default async function ApprovalsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Owner approvals</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Owner approvals</h1>
       <p className="mt-1 text-sm text-gray-600">
         {me.isOwner ? "Admins ask here for owner-only actions. Approving runs the action once, logged with both names." : "Your requests for owner-only actions."}
       </p>

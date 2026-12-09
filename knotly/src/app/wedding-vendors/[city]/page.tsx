@@ -88,7 +88,7 @@ export default async function CityPage({ params }: { params: Params }) {
         <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: placeName(city) }]} />
 
         <header>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{d.title}</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{d.title}</h1>
           <p className="mt-4 text-lg text-gray-700">{d.description}</p>
           <div className="mt-6">
             <EstimatesButton metro={city.slug} />
