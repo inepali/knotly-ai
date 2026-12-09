@@ -12,6 +12,8 @@ import { formatUsd, type CatalogItem } from "@/lib/addons";
 import { KNOTLY_ADDRESS, KNOTLY_SOCIAL_URLS, OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, organizationNode, websiteNode } from "@/lib/vendor-seo";
 import { isPublicRelease } from "@/lib/release";
+import { loadVendorPricing, usd } from "@/lib/vendor-pricing";
+import { BigNumber, CheckList, DarkBand, Eyebrow, IconCard, SectionHeading, StepCards, type IconName } from "@/components/marketing/Marketing";
 
 export const revalidate = 3600;
 
@@ -30,12 +32,17 @@ export const metadata: Metadata = {
 };
 
 const STEPS = [
-  { title: "Post your wedding once", body: "Date, city, guest count, budget, and the vendors you need. No calls, no forms on ten different sites." },
-  { title: "Get estimates from vendors who fit", body: "Only vendors who are free on your date and fit your budget reply. Up to 5 per category, and you can ask for more." },
-  { title: "Compare, message and book", body: "Open the estimates you like, message vendors in one inbox, and keep your budget up to date as you book." },
+  { title: "Post your wedding", body: "Date, city, guests, budget and the vendors you need. Once." },
+  { title: "Get estimates", body: "Only vendors free on your date who fit your budget. Up to 5 per category." },
+  { title: "Compare and book", body: "Message vendors in one inbox and keep your budget up to date." },
 ];
 
-const FREE = ["Our Wedding details", "Vendor estimates", "Messages with every vendor", "Budget", "Guest list"];
+const TOOLS: { icon: IconName; title: string; body: string }[] = [
+  { icon: "chat", title: "Messages", body: "Every vendor in one inbox." },
+  { icon: "chart", title: "Budget", body: "Booked and left, by category." },
+  { icon: "guests", title: "Guest list", body: "Replies and plus-ones." },
+  { icon: "inbox", title: "Estimates", body: "Compare side by side." },
+];
 
 async function loadAddons(): Promise<CatalogItem[]> {
   try {
@@ -47,75 +54,60 @@ async function loadAddons(): Promise<CatalogItem[]> {
 }
 
 export default async function Home() {
-  const catalog = await loadAddons();
+  const [catalog, pricing] = await Promise.all([loadAddons(), loadVendorPricing()]);
   const addons = catalog.filter((c) => c.kind === "one_time");
   const bundles = catalog.filter((c) => c.kind === "bundle");
   // Phase 1 (phased-launch-spec.md): vendors join now; couples get the waitlist. Read per render
   // (the page revalidates hourly, and a flag change ships with a redeploy anyway).
   const couplesOpen = isPublicRelease();
   const price = addons[0] && addons.every((a) => a.price_cents === addons[0].price_cents) ? formatUsd(addons[0].price_cents) : null;
+  // The lead fee comes from pricing_config, like /for-vendors, so the two pages always agree.
+  const leadFee = pricing ? usd(pricing.lead_fee_cents) : null;
+  const coupleCta = couplesOpen ? { href: "/signup", label: "Post your wedding, free" } : { href: "/coming-soon", label: "Couples: join the waitlist" };
 
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main className="flex-1">
         {/* Hero: pitch on the left, feature slider on the right (stacked on phones) */}
-        <section className="relative overflow-hidden py-16 sm:py-24">
+        <section className="relative overflow-hidden py-12 sm:py-20">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem] bg-gradient-to-b from-cyan-50/70 to-transparent"
           />
           <Container>
             <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-              <div className="text-center lg:text-left">
-                <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-semibold text-cyan-700 shadow-sm ring-1 ring-cyan-100">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-cyan-500" />
-                  Free for couples · Charlotte &amp; the Carolinas
-                </p>
-                <h1 className="mt-5 text-4xl font-medium tracking-tight text-gray-900 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
-                  Post your wedding once. <span className="text-cyan-600">Let the right vendors come to you.</span>
+              <div>
+                <Eyebrow className="bg-white">Free for couples · Charlotte &amp; the Carolinas</Eyebrow>
+                <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-gray-900 sm:text-6xl sm:leading-[1.05]">
+                  Post your wedding once. <span className="text-cyan-600">The right vendors come to you.</span>
                 </h1>
-                <p className="mt-6 text-lg text-gray-600">
-                  Vendors who are free on your day and fit your budget send you estimates. Then plan the rest (guests,
-                  website, RSVPs) in the same place.
-                </p>
+                <p className="mt-5 max-w-xl text-lg text-gray-600">Only vendors free on your date who fit your budget send estimates.</p>
                 {!couplesOpen && (
-                  <p className="mt-6 rounded-xl bg-white px-4 py-3 text-sm text-gray-700 shadow-sm ring-1 ring-cyan-100">
-                    <strong>Opening soon for couples.</strong> Carolinas wedding vendors can set up their free page now.
+                  <p className="mt-5 inline-block rounded-xl bg-white px-4 py-2.5 text-sm text-gray-700 shadow-sm ring-1 ring-cyan-100">
+                    <strong>Opening soon for couples.</strong> Vendors can set up their free page now.
                   </p>
                 )}
-                <div className="mt-8 flex flex-wrap justify-center gap-4 lg:justify-start">
+                <div className="mt-7 flex flex-wrap gap-3">
                   {couplesOpen ? (
-                    <Button href="/signup" color="cyan">
+                    <Button href="/signup" color="cyan" className="min-h-12 px-5 text-base">
                       Post your wedding, free
                     </Button>
                   ) : (
                     <>
-                      <Button href="/for-vendors" color="cyan">
+                      <Button href="/for-vendors" color="cyan" className="min-h-12 px-5 text-base">
                         Join as a vendor, free
                       </Button>
-                      <Button href="/coming-soon" variant="outline">
+                      <Button href="/coming-soon" variant="outline" className="min-h-12 px-5 text-base">
                         Couples: join the waitlist
                       </Button>
                     </>
                   )}
-                  <Button href="/wedding-vendors" variant="outline">
+                  <Button href="/wedding-vendors" variant="outline" className="min-h-12 px-5 text-base">
                     Browse vendors
                   </Button>
                 </div>
-                <p className="mt-6 text-sm text-gray-600">
-                  <Link href="/for-vendors" className="font-medium text-cyan-700 hover:underline">
-                    Wedding vendors: get leads that fit your date, area and prices →
-                  </Link>
-                </p>
-                <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-600 lg:justify-start">
-                  {["No calls or cold emails", "Only vendors free on your date", "Budget, guests & RSVPs built in"].map((t) => (
-                    <li key={t} className="flex items-center gap-1.5">
-                      <span aria-hidden="true" className="text-cyan-600">✓</span>
-                      {t}
-                    </li>
-                  ))}
-                </ul>
+                <CheckList className="mt-7" items={["No calls or cold emails", "Only vendors free on your date", "Budget, guests & RSVPs built in"]} />
                 <p className="mt-6 text-sm text-gray-500">
                   Already have an account?{" "}
                   <Link href="/signin" className="text-cyan-700 underline">
@@ -131,110 +123,86 @@ export default async function Home() {
         </section>
 
         {/* How it works */}
-        <section id="how" className="scroll-mt-8 border-t border-gray-100 bg-gray-50 py-20">
+        <section id="how" className="scroll-mt-8 border-t border-gray-100 bg-gray-50 py-16">
           <Container>
-            <h2 className="text-center text-3xl font-medium tracking-tight text-gray-900">How it works</h2>
-            <ol className="mx-auto mt-12 grid max-w-5xl gap-8 sm:grid-cols-3">
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-cyan-500 text-sm font-semibold text-white">{i + 1}</span>
-                  <h3 className="mt-4 text-lg font-semibold text-gray-900">{s.title}</h3>
-                  <p className="mt-2 text-sm text-gray-600">{s.body}</p>
-                </li>
-              ))}
-            </ol>
+            <SectionHeading title="How it works" className="mb-8" />
+            <StepCards steps={STEPS} />
+            <Button href={coupleCta.href} color="cyan" className="mt-8 min-h-12 w-full px-5 text-base sm:w-auto">
+              {coupleCta.label}
+            </Button>
           </Container>
         </section>
 
         {/* Planning tools */}
-        <section id="planning" className="scroll-mt-8 py-20">
+        <section id="planning" className="scroll-mt-8 py-16">
           <Container>
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-medium tracking-tight text-gray-900">Plan the rest, all in one place</h2>
-              <p className="mt-4 text-gray-600">
-                The basics are free. Add only what you need{price ? `, ${price} each,` : ""} paid once per wedding. No
-                subscription.
-              </p>
+            <SectionHeading title="Plan it all in one place" lead="The basics are free. Add only what you need." className="mb-8" />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {TOOLS.map((t) => (
+                <IconCard key={t.title} icon={t.icon} title={t.title} body={t.body} />
+              ))}
             </div>
-            <div className="mx-auto mt-12 grid max-w-5xl gap-6 lg:grid-cols-3">
-              <div className="rounded-2xl p-6 ring-1 ring-gray-200">
-                <h3 className="text-lg font-semibold text-gray-900">Always free</h3>
-                <ul className="mt-4 space-y-2 text-sm text-gray-700">
-                  {FREE.map((f) => (
-                    <li key={f} className="flex gap-2">
-                      <span aria-hidden="true" className="text-cyan-600">✓</span>
-                      {f}
+
+            <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70">
+              {price ? (
+                <BigNumber value={price} label="per add-on, paid once per wedding. No subscription." size="md" />
+              ) : (
+                <h3 className="font-display text-xl font-bold text-gray-900">Add-ons, paid once per wedding</h3>
+              )}
+              {addons.length > 0 ? (
+                <ul className="mt-5 flex flex-wrap gap-2">
+                  {addons.map((a) => (
+                    <li key={a.key} title={a.blurb ?? undefined} className="rounded-full bg-gray-50 px-3 py-1.5 text-sm font-medium text-gray-800 ring-1 ring-gray-200">
+                      {a.name}
+                      {!price && <span className="ml-1.5 font-normal text-gray-500">{formatUsd(a.price_cents)}</span>}
                     </li>
                   ))}
                 </ul>
-              </div>
-              <div className="rounded-2xl p-6 ring-1 ring-gray-200 lg:col-span-2">
-                <h3 className="text-lg font-semibold text-gray-900">Add-ons</h3>
-                {addons.length > 0 ? (
-                  <ul className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                    {addons.map((a) => (
-                      <li key={a.key}>
-                        <p className="font-medium text-gray-900">
-                          {a.name}
-                          {!price && <span className="ml-2 font-normal text-gray-500">{formatUsd(a.price_cents)}</span>}
-                        </p>
-                        <p className="text-gray-600">{a.blurb}</p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-4 text-sm text-gray-600">Wedding website, RSVP, gift registry, invitations, seating chart, guest photo sharing and a thank-you tracker.</p>
-                )}
-                {bundles.length > 0 && (
-                  <p className="mt-6 text-sm text-gray-600">
-                    Or save with a bundle: {bundles.map((b) => `${b.name} ${formatUsd(b.price_cents)}`).join(" · ")}.
-                  </p>
-                )}
-              </div>
+              ) : (
+                <p className="mt-4 text-sm text-gray-600">Wedding website, RSVP, gift registry, invitations, seating chart, guest photo sharing and a thank-you tracker.</p>
+              )}
+              {bundles.length > 0 && (
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {bundles.map((b, i) => (
+                    <div key={b.key} className={i === bundles.length - 1 ? "rounded-xl p-4 ring-2 ring-cyan-500" : "rounded-xl p-4 ring-1 ring-gray-200"}>
+                      <p className="text-sm text-gray-600">{b.name}</p>
+                      <p className="font-display text-2xl font-extrabold text-gray-900">{formatUsd(b.price_cents)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </Container>
         </section>
 
         {/* Vendors */}
-        <section id="vendors" className="scroll-mt-8 border-t border-gray-100 bg-gray-50 py-20">
+        <section id="vendors" className="scroll-mt-8 pb-16">
           <Container>
-            <div className="mx-auto grid max-w-5xl items-center gap-10 lg:grid-cols-2">
-              <div>
-                <h2 className="text-3xl font-medium tracking-tight text-gray-900">For wedding vendors</h2>
-                <p className="mt-4 text-gray-600">
-                  Get couples who already match your date, area and prices. Your Knotly agent answers them the way you
-                  would, using your packages and rules, and brings you in when it matters.
-                </p>
-                <div className="mt-8">
-                  <Button href="/for-vendors" color="gray">
-                    How Knotly works for vendors
+            <DarkBand eyebrow="For wedding vendors" title="Get leads that fit your date, area and prices.">
+              <div className="grid gap-8 lg:grid-cols-2 lg:items-end">
+                <CheckList
+                  tone="dark"
+                  items={["Only couples free on your calendar and in your budget", "An agent that replies like you and asks before going off-script", "Free signup and a free public page on Google"]}
+                />
+                <div className="space-y-5">
+                  {leadFee && <BigNumber value={leadFee} label="only when a couple opens your estimate" size="md" tone="dark" />}
+                  <Button href="/for-vendors" color="white" className="min-h-12 px-5 text-base">
+                    How Knotly works for vendors →
                   </Button>
                 </div>
               </div>
-              <ul className="space-y-4 text-sm text-gray-700">
-                {[
-                  ["Leads that fit", "Only couples whose date is free on your calendar and whose budget fits your packages."],
-                  ["An agent that works like you", "Replies, sends estimates and follows up, and asks you before anything outside your rules."],
-                  ["Free to join, pay per lead", "Free signup and a free public page that shows up on Google. Pay $1 only when a couple opens your estimate, with $10 of credit to start."],
-                ].map(([t, b]) => (
-                  <li key={t} className="rounded-xl bg-white p-4 ring-1 ring-gray-100">
-                    <p className="font-semibold text-gray-900">{t}</p>
-                    <p className="mt-1">{b}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            </DarkBand>
           </Container>
         </section>
 
         {/* Final call to action */}
-        <section className="py-20">
+        <section className="pb-20">
           <Container>
             <div className="mx-auto max-w-2xl rounded-3xl bg-cyan-500 px-6 py-12 text-center text-white">
-              <h2 className="text-3xl font-medium tracking-tight">Ready when you are</h2>
+              <h2 className="font-display text-3xl font-bold tracking-tight">Ready when you are</h2>
               <p className="mt-3 text-cyan-50">It takes a few minutes, and it&apos;s free.</p>
               <div className="mt-8">
-                <Button href="/signup" color="white">
+                <Button href="/signup" color="white" className="min-h-12 px-5 text-base">
                   Post your wedding
                 </Button>
               </div>

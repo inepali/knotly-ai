@@ -42,6 +42,7 @@
   --color-gray-950: oklch(0.145 0 0);
 
   --font-sans: var(--font-inter);
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
 /* The Pocket look is light-only. `dark:` utilities only apply under an explicit

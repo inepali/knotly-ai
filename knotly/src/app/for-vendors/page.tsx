@@ -8,11 +8,13 @@ import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { loadVendorPricing, usd } from "@/lib/vendor-pricing";
+import { BigNumber, CheckList, DarkBand, Eyebrow, FaqList, IconCard, SectionHeading, StepTimeline, Icon, type IconName } from "@/components/marketing/Marketing";
+import { LeadCostEstimator } from "@/components/marketing/LeadCostEstimator";
 import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, websiteNode } from "@/lib/vendor-seo";
 import { REFERRAL_CREDIT_CENTS } from "@/lib/referrals";
-import { vendorLandingFaq, vendorLandingJsonLd, type VendorPricing } from "@/lib/vendor-landing";
+import { vendorLandingFaq, vendorLandingJsonLd } from "@/lib/vendor-landing";
 
 export const revalidate = 3600; // prices change rarely; an hour old is fine
 
@@ -20,20 +22,6 @@ const TITLE = `Free Wedding Vendor Listing & Leads in Charlotte | ${SITE_NAME}`;
 const DESCRIPTION =
   "Join Knotly free. Get a public page on Google and wedding leads that match your date, area and prices. Pay only when a couple opens your estimate.";
 const SIGNUP = "/signup?role=vendor";
-
-/** The default (all-metro) prices, or null if they can't be read: the page then says "a small fee". */
-async function loadPricing(): Promise<VendorPricing | null> {
-  try {
-    const { data } = await supabaseAdmin
-      .from("pricing_config")
-      .select("lead_fee_cents, reload_step_cents, reload_below_cents, signup_credit_cents, sms_free_monthly, website_assistant_cents, website_assistant_trial_days")
-      .is("metro_slug", null)
-      .maybeSingle();
-    return (data as VendorPricing | null) ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -43,33 +31,31 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
-const usd = (cents: number) => (cents % 100 ? `$${(cents / 100).toFixed(2)}` : `$${cents / 100}`);
+const STEPS = [
+  { title: "Add your business", body: "Category, home city and how far you travel." },
+  { title: "Show your work", body: "Packages with prices, a few photos and your availability." },
+  { title: "Train your assistant", body: "Your rules and common answers, so it replies like you." },
+  { title: "Send estimates", body: "Review leads that fit and send. Pay only when one is opened." },
+];
 
 export default async function ForVendorsPage() {
-  const p = await loadPricing();
+  const p = await loadVendorPricing();
   const fee = p ? usd(p.lead_fee_cents) : null;
   const faq = vendorLandingFaq(p, REFERRAL_CREDIT_CENTS);
   const base = siteUrl();
 
-  const features: [string, string][] = [
-    [
-      "Leads that fit, nothing else",
-      "Couples post their date, venue, guest count and budget once. You only see weddings where you're free that day and your packages fit the budget. A lead outside your service area is flagged, and passing on it is free.",
-    ],
-    [
-      "A free public page that shows up on Google",
-      "Your packages and starting prices, portfolio photos and video, service area and client reviews on one page, listed with other wedding vendors in your city.",
-    ],
-    [
-      "An assistant that answers like you",
-      "Your Knotly agent replies to couples from your packages, rules and FAQs, drafts estimates for you to approve, follows up, and brings you in for anything outside your rules.",
-    ],
-    [
-      "Pay per real lead, not for visibility",
-      fee
-        ? `No subscription. Sending an estimate is free; you pay ${fee} only when a couple opens it. Leads that turn out to be spam are credited back.`
-        : "No subscription. Sending an estimate is free; you pay a small fee only when a couple opens it. Leads that turn out to be spam are credited back.",
-    ],
+  const features: { icon: IconName; title: string; body: string }[] = [
+    { icon: "inbox", title: "Leads that fit", body: "Matched on date, service area and budget. Passing on a lead is free." },
+    { icon: "pin", title: "A free public page", body: "Packages, photos, service area and reviews. Shows up on Google." },
+    { icon: "chat", title: "Your assistant", body: "Replies like you and drafts estimates for you to approve." },
+    { icon: "dollar", title: "Pay per lead", body: "No subscription. Sending estimates is free." },
+  ];
+
+  const checks = [
+    "Your public page and sending estimates are free",
+    "No subscription, no contract",
+    "Leads that turn out to be spam are credited back",
+    ...(p ? [`Prepaid: add ${usd(p.reload_step_cents)} at a time when your balance runs low`] : []),
   ];
 
   const ld = vendorLandingJsonLd({ base, url: `${base}/for-vendors`, title: TITLE, description: DESCRIPTION });
@@ -78,22 +64,27 @@ export default async function ForVendorsPage() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main className="flex-1">
-        <section className="py-16 sm:py-20">
+        {/* Hero */}
+        <section className="py-12 sm:py-20">
           <Container>
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="text-sm font-semibold text-cyan-700">For wedding vendors · Charlotte &amp; the Carolinas</p>
-              <h1 className="mt-3 text-4xl font-medium tracking-tight text-gray-900 sm:text-5xl">
+            <div className="max-w-3xl">
+              <Eyebrow>Now open to vendors in NC and SC</Eyebrow>
+              <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-gray-900 sm:text-6xl sm:leading-[1.05]">
                 Wedding leads in Charlotte and the Carolinas, free to join
               </h1>
-              <p className="mt-6 text-lg text-gray-600">
-                {SITE_NAME} sends you couples whose date, area and budget already match you. Set up your page and packages
-                once{p?.signup_credit_cents ? `, and start with ${usd(p.signup_credit_cents)} of free credit` : ""}.
+              <p className="mt-5 max-w-xl text-lg text-gray-600">
+                Couples whose date, area and budget already match you.
+                {p?.signup_credit_cents ? (
+                  <>
+                    {" "}Start with <strong className="text-gray-900">{usd(p.signup_credit_cents)} of free credit</strong>.
+                  </>
+                ) : null}
               </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-4">
-                <Button href={SIGNUP} color="cyan">
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Button href={SIGNUP} color="cyan" className="min-h-12 px-5 text-base">
                   Join as a vendor, free
                 </Button>
-                <Button href="/wedding-vendors" variant="outline">
+                <Button href="/wedding-vendors" variant="outline" className="min-h-12 px-5 text-base">
                   See vendor pages
                 </Button>
               </div>
@@ -101,92 +92,110 @@ export default async function ForVendorsPage() {
           </Container>
         </section>
 
-        <section aria-labelledby="why" className="border-t border-gray-100 bg-gray-50 py-16">
+        {/* What you get */}
+        <section aria-labelledby="why" className="pb-16">
           <Container>
-            <h2 id="why" className="text-center text-3xl font-medium tracking-tight text-gray-900">
+            <h2 id="why" className="sr-only">
               How {SITE_NAME} works for vendors
             </h2>
-            <ul className="mx-auto mt-10 grid max-w-5xl gap-6 sm:grid-cols-2">
-              {features.map(([t, b]) => (
-                <li key={t} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                  <h3 className="text-lg font-semibold text-gray-900">{t}</h3>
-                  <p className="mt-2 text-sm text-gray-600">{b}</p>
-                </li>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {features.map((f) => (
+                <IconCard key={f.title} icon={f.icon} title={f.title} body={f.body} />
               ))}
-            </ul>
-          </Container>
-        </section>
-
-        <section aria-labelledby="steps" className="py-16">
-          <Container>
-            <div className="mx-auto max-w-3xl">
-              <h2 id="steps" className="text-2xl font-medium tracking-tight text-gray-900">
-                Getting started takes an afternoon
-              </h2>
-              <ol className="mt-6 list-decimal space-y-3 pl-5 text-gray-700">
-                <li>Sign up and add your business: category, home city and how far you travel.</li>
-                <li>Add your packages with prices, a few portfolio photos and your availability.</li>
-                <li>Tell your assistant your rules and common answers, so it replies the way you would.</li>
-                <li>Get leads that fit. Review and send estimates; you pay only when a couple opens one.</li>
-              </ol>
-              <h2 className="mt-12 text-2xl font-medium tracking-tight text-gray-900">Pricing</h2>
-              <ul className="mt-4 space-y-2 text-gray-700">
-                <li>Joining, your public page and sending estimates: free.</li>
-                <li>{fee ? `${fee} when a couple opens your estimate, from a prepaid balance.` : "A small fee when a couple opens your estimate, from a prepaid balance."}</li>
-                {p && (
-                  <li>
-                    Top up in {usd(p.reload_step_cents)} steps when your balance runs low. No subscription, no contract.
-                  </li>
-                )}
-                {p?.website_assistant_cents ? (
-                  <li>
-                    Optional: put your assistant on your own website for {usd(p.website_assistant_cents)}/month
-                    {p.website_assistant_trial_days ? `, with a ${p.website_assistant_trial_days}-day free trial` : ""}.
-                  </li>
-                ) : null}
-              </ul>
-              <p className="mt-4 text-sm text-gray-600">
-                Get Verified to show a verified badge on your page, and refer other vendors to earn credit.
-              </p>
             </div>
           </Container>
         </section>
 
-        <section aria-labelledby="faq" className="border-t border-gray-100 bg-gray-50 py-16">
+        {/* Steps + pricing side by side on desktop */}
+        <section className="border-t border-gray-100 bg-gray-50 py-16">
           <Container>
-            <div className="mx-auto max-w-3xl">
-              <h2 id="faq" className="text-2xl font-medium tracking-tight text-gray-900">
-                Questions vendors ask
-              </h2>
-              <dl className="mt-6 space-y-6">
-                {faq.map((f) => (
-                  <div key={f.q}>
-                    <dt className="font-medium text-gray-900">{f.q}</dt>
-                    <dd className="mt-1 text-gray-700">{f.a}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </Container>
-        </section>
-
-        <section className="py-16">
-          <Container>
-            <div className="mx-auto max-w-2xl rounded-3xl bg-cyan-500 px-6 py-12 text-center text-white">
-              <h2 className="text-3xl font-medium tracking-tight">Be one of the first vendors couples see</h2>
-              <p className="mt-3 text-cyan-50">Free to join. Set up your page today.</p>
-              <div className="mt-8">
-                <Button href={SIGNUP} color="white">
-                  Join as a vendor
+            <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+              <div>
+                <SectionHeading id="steps" title="Getting started takes an afternoon" lead="Set it up once. Then get leads that fit." />
+                <div className="mt-8">
+                  <StepTimeline steps={STEPS} />
+                </div>
+                <Button href={SIGNUP} color="cyan" className="mt-2 min-h-12 w-full px-5 text-base sm:w-auto">
+                  Join as a vendor, free
                 </Button>
               </div>
-              <p className="mt-6 text-sm text-cyan-50">
-                Already on {SITE_NAME}?{" "}
-                <Link href="/signin" className="underline">
-                  Sign in
-                </Link>
-              </p>
+
+              <div id="pricing" className="scroll-mt-8">
+                <SectionHeading id="pricing-h" title="Pricing" />
+                <div className="mt-6 space-y-5 rounded-3xl bg-white p-6 shadow-lg shadow-gray-900/5 ring-1 ring-gray-200/70">
+                  <span className="inline-flex rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800">Free to join</span>
+                  <BigNumber value={fee ?? "Small fee"} label="only when a couple opens your estimate" />
+                  <CheckList items={checks} />
+                  {p && p.lead_fee_cents > 0 && <LeadCostEstimator feeCents={p.lead_fee_cents} reloadStepCents={p.reload_step_cents} />}
+                  <Button href={SIGNUP} color="cyan" className="min-h-12 w-full text-base">
+                    Join as a vendor, free
+                  </Button>
+                </div>
+
+                {p?.website_assistant_cents ? (
+                  <div className="mt-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200/70">
+                    <p className="text-xs font-semibold tracking-widest text-gray-500 uppercase">Optional add-on</p>
+                    <div className="mt-2 flex items-start justify-between gap-4">
+                      <h3 className="font-display text-base font-bold text-gray-900">Your assistant on your own website</h3>
+                      <p className="font-display text-base font-bold whitespace-nowrap text-gray-900">
+                        {usd(p.website_assistant_cents)}
+                        <span className="text-sm font-medium text-gray-500">/mo</span>
+                      </p>
+                    </div>
+                    <p className="mt-1 text-sm text-gray-600">
+                      Answers couples on your site the same way it does on {SITE_NAME}
+                      {p.website_assistant_trial_days ? `. ${p.website_assistant_trial_days}-day free trial.` : "."}
+                    </p>
+                  </div>
+                ) : null}
+
+                <ul className="mt-4 divide-y divide-gray-100 rounded-2xl bg-white shadow-sm ring-1 ring-gray-200/70">
+                  {[
+                    { icon: "shield" as const, t: "Get verified", d: "Show a verified badge on your page" },
+                    { icon: "gift" as const, t: "Refer a vendor", d: "Earn credit toward your balance" },
+                  ].map((r) => (
+                    <li key={r.t} className="flex items-center gap-4 px-5 py-4">
+                      <span className="flex size-9 flex-none items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
+                        <Icon name={r.icon} />
+                      </span>
+                      <div>
+                        <p className="text-[0.9375rem] font-semibold text-gray-900">{r.t}</p>
+                        <p className="text-sm text-gray-600">{r.d}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
+          </Container>
+        </section>
+
+        {/* FAQ */}
+        <section aria-labelledby="faq" className="py-16">
+          <Container>
+            <div className="mx-auto max-w-3xl">
+              <SectionHeading id="faq" title="Questions vendors ask" className="mb-6" />
+              <FaqList items={faq} />
+            </div>
+          </Container>
+        </section>
+
+        {/* Closing call to action */}
+        <section className="pb-20">
+          <Container>
+            <DarkBand eyebrow="Free to join" title="Be one of the first vendors couples see">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Button href={SIGNUP} color="white" className="min-h-12 px-5 text-base">
+                  Join as a vendor
+                </Button>
+                <p className="text-sm text-gray-300">
+                  Already on {SITE_NAME}?{" "}
+                  <Link href="/signin" className="text-cyan-300 underline">
+                    Sign in
+                  </Link>
+                </p>
+              </div>
+            </DarkBand>
           </Container>
         </section>
       </main>
