@@ -16,6 +16,7 @@ import Assignee from "@/components/admin/dashboard/Assignee";
 import MeetingActions from "@/components/admin/dashboard/MeetingActions";
 import { NudgeButton } from "@/components/admin/dashboard/NudgeControls";
 import { NoteForm, RevokeVerification, TestVendorToggle, WalletForm } from "@/components/admin/dashboard/VendorAdminActions";
+import { ReleaseCategory } from "@/components/admin/CategoryRequestActions";
 
 export const metadata = { title: "Vendor · Knotly admin" };
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
-  const [{ progress, events }, team, meetings, assignments, notes, audit, nudges, wallet, leads, verEvents, ai, aiReplies, listing] = await Promise.all([
+  const [{ progress, events }, team, meetings, assignments, notes, audit, nudges, wallet, leads, verEvents, ai, aiReplies, listing, lockRow] = await Promise.all([
     loadVendors(me.userId, { vendorId: id }),
     loadTeam(me.userId),
     loadMeetings(me.userId, id),
@@ -48,7 +49,10 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
     // For "View public page": the SEO page lives at /wedding-vendors/{city}/{category}/{slug}, not /vendors/{id}
     // (that one is the couples-only profile and 404s for admins).
     db.from("vendors").select("slug, metro_slug, category, published").eq("id", id).maybeSingle(),
+    // "What you do" lock (vendor-category-lock-spec.md); separate so the page works before that migration.
+    db.from("vendors").select("category_locked_at").eq("id", id).maybeSingle(),
   ]);
+  const categoryLocked = !!(lockRow.data as { category_locked_at?: string | null } | null)?.category_locked_at;
   const p = progress[0];
   if (!p) notFound();
   const r = p.row;
@@ -192,6 +196,11 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
               <p className="text-xs text-gray-500">Each one needs a reason and is logged. {me.isOwner ? "" : "Owner-only ones send a request to the owners."}</p>
               <TestVendorToggle vendorId={id} isTest={r.is_test} isOwner={me.isOwner} />
               {r.verified_at && <RevokeVerification vendorId={id} isOwner={me.isOwner} />}
+              {categoryLocked ? (
+                <ReleaseCategory vendorId={id} />
+              ) : (
+                <p className="text-sm text-gray-600">Category unlocked: the vendor can choose it on their Business page.</p>
+              )}
               <p className="text-sm">
                 <Link href="/admin/verifications" className="text-cyan-700 hover:underline">
                   Verification queue →

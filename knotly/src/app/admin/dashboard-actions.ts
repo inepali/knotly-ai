@@ -13,6 +13,13 @@ import { loadSetting, loadVendors } from "@/lib/admin/data";
 import { NUDGE_BULK_MAX, NUDGE_FROM, firstNameOf, mayNudge, renderNudge, templateFor, unsubscribeToken, NUDGE_STEPS } from "@/lib/admin/nudges";
 import { STEPS, type StepKey } from "@/lib/admin/onboarding";
 import { fromEtLocalInput } from "@/lib/admin/time";
+import { notify } from "@/lib/email";
+import {
+  decideCategoryRequest,
+  releaseVendorCategory,
+  type DecideCategoryRequestInput,
+  type ReleaseVendorCategoryInput,
+} from "@/lib/actions/category-lock";
 
 type Result<T = unknown> = { ok: true; data?: T } | { ok: false; error: string };
 const Uuid = z.string().uuid();
@@ -27,7 +34,7 @@ async function me() {
 
 // Assignment ----------------------------------------------------------------------------------------
 
-const TargetType = z.enum(["meeting", "identity_review", "followup", "approval"]);
+const TargetType = z.enum(["meeting", "identity_review", "followup", "approval", "category_request"]);
 
 export async function takeAction(type: string, id: string): Promise<Result<{ mine: boolean; adminId: string }>> {
   const m = await me();
@@ -405,5 +412,25 @@ export async function saveNudgeTemplateAction(step: string, value: { subject: st
   const { error } = await db.rpc("owner_set_nudge_template", { p_owner: m.userId, p_step: step, p_value: v ? JSON.stringify(v.data) : null });
   if (error) return dbError(error.message);
   revalidatePath("/admin/nudges");
+  return { ok: true };
+}
+
+// Category change requests (vendor-category-lock-spec.md §4). Admin level: no money moves.
+
+export async function decideCategoryRequestAction(input: DecideCategoryRequestInput): Promise<Result> {
+  const m = await me();
+  if (!m) return fail("This is for Knotly admins.");
+  const r = await decideCategoryRequest(db, m.userId, input, { send: notify, siteUrl: siteUrl() });
+  if (!r.ok) return fail(r.error);
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+export async function releaseVendorCategoryAction(input: ReleaseVendorCategoryInput): Promise<Result> {
+  const m = await me();
+  if (!m) return fail("This is for Knotly admins.");
+  const r = await releaseVendorCategory(db, m.userId, input, { send: notify, siteUrl: siteUrl() });
+  if (!r.ok) return fail(r.error);
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }

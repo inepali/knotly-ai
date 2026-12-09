@@ -46,6 +46,8 @@ type PostThread = {
   vendor_id?: string;
   status: string;
   queue_rank: number | null;
+  /** The category this post was sent for (kept if the vendor later changes theirs). */
+  category?: string | null;
   vendors: { category: string } | null;
   quotes: { id: string }[];
 };
@@ -143,6 +145,7 @@ async function queueMatches(project: ProjectRow, category: string) {
         vendor_id: m.vendor_id,
         status: "queued",
         origin: "post",
+        category,
         queue_rank: start + i,
       })),
       { onConflict: "project_id,vendor_id", ignoreDuplicates: true }
@@ -179,7 +182,7 @@ async function queueMatches(project: ProjectRow, category: string) {
 async function lockThreads(project: ProjectRow, category: string, vendorIds: string[]) {
   const db = supabaseAdmin;
   const { error } = await db.from("threads").upsert(
-    vendorIds.map((vendor_id) => ({ project_id: project.id, vendor_id, status: "locked", origin: "post", queue_rank: null })),
+    vendorIds.map((vendor_id) => ({ project_id: project.id, vendor_id, status: "locked", origin: "post", category, queue_rank: null })),
     { onConflict: "project_id,vendor_id", ignoreDuplicates: true }
   );
   if (error) return error.message;
@@ -248,11 +251,13 @@ export async function postProject(sb: Sb, userId: string) {
   if (!first) {
     const { data: threads } = await supabaseAdmin
       .from("threads")
-      .select("vendors(category)")
+      .select("category, vendors(category)")
       .eq("project_id", project.id)
       .eq("origin", "post");
     const have = new Set(
-      ((threads ?? []) as unknown as { vendors: { category: string } | null }[]).map((t) => t.vendors?.category)
+      ((threads ?? []) as unknown as { category?: string | null; vendors: { category: string } | null }[]).map(
+        (t) => t.category ?? t.vendors?.category
+      )
     );
     toMatch = toMatch.filter((c) => !have.has(c));
   }
@@ -316,13 +321,13 @@ async function loadCategoryState(projectId: string) {
     db.from("project_needs").select("category, budget, estimate_cap, service_hours").eq("project_id", projectId),
     db
       .from("threads")
-      .select("id, vendor_id, status, queue_rank, vendors(category), quotes(id)")
+      .select("id, vendor_id, status, queue_rank, category, vendors(category), quotes(id)")
       .eq("project_id", projectId)
       .eq("origin", "post"),
   ]);
   const all = (threads ?? []) as unknown as PostThread[];
   return ((needs ?? []) as NeedRow[]).map((n) => {
-    const mine = all.filter((t) => t.vendors?.category === n.category);
+    const mine = all.filter((t) => (t.category ?? t.vendors?.category) === n.category);
     return {
       need: n,
       estimates: mine.filter((t) => t.quotes.length > 0).length,

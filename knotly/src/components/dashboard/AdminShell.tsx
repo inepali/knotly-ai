@@ -24,6 +24,14 @@ async function approvalsWaiting() {
   return count ?? 0;
 }
 
+async function categoryRequestsWaiting() {
+  const { count } = await supabaseAdmin
+    .from("vendor_category_change_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+  return count ?? 0;
+}
+
 /** Vendors waiting on the Knotly team: a booked owner call, or business details to review. */
 async function verificationsWaiting() {
   const { count } = await supabaseAdmin
@@ -36,12 +44,13 @@ async function verificationsWaiting() {
 export default async function AdminShell({ children }: { children: React.ReactNode }) {
   const { userId, isOwner } = await requireAdmin();
   const sb = await supabaseServer();
-  const [{ data: profile }, spam, verify, meetings, approvals] = await Promise.all([
+  const [{ data: profile }, spam, verify, meetings, approvals, categoryRequests] = await Promise.all([
     sb.from("profiles").select("full_name, email, avatar_path").eq("id", userId).maybeSingle(),
     loadSpamQueue(supabaseAdmin).catch(() => []),
     verificationsWaiting().catch(() => 0),
     meetingsWaiting().catch(() => 0),
     approvalsWaiting().catch(() => 0),
+    categoryRequestsWaiting().catch(() => 0),
   ]);
   const photo = await avatarUrl(sb, profile?.avatar_path);
 
@@ -52,6 +61,7 @@ export default async function AdminShell({ children }: { children: React.ReactNo
     { href: "/admin/verifications", label: "Verifications", badge: verify },
     { href: "/admin/approvals", label: isOwner ? "Approvals" : "My requests", badge: isOwner ? approvals : undefined },
     { href: "/admin/spam-reports", label: "Spam reports", badge: spam.length },
+    { href: "/admin/category-requests", label: "Category requests", badge: categoryRequests },
     { href: "/admin/nudges", label: "Nudge emails" },
     { href: "/admin/team", label: "Team" },
     { href: "/admin/audit", label: "Audit log" },
