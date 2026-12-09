@@ -159,7 +159,7 @@ function Active(p: WebsiteAssistantProps) {
           </div>
         </fieldset>
         <div className="flex flex-wrap gap-6">
-          <label className="text-sm font-medium">
+          <label className="block text-sm font-medium text-gray-900">
             Button color
             <input type="color" className="ml-2 h-8 w-12 cursor-pointer align-middle" value={color} onChange={(e) => setColor(e.target.value)} />
           </label>
@@ -173,7 +173,7 @@ function Active(p: WebsiteAssistantProps) {
             ))}
           </fieldset>
         </div>
-        <label className="block text-sm font-medium">
+        <label className="block text-sm font-medium text-gray-900">
           Opening message <span className="font-normal text-gray-500">(optional)</span>
           <input className={`${fieldClasses} mt-1`} maxLength={200} value={greeting} onChange={(e) => setGreeting(e.target.value)} placeholder="Hi! Ask me about packages or check your date." />
         </label>

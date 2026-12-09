@@ -161,7 +161,7 @@ function GiftForm({ households, initial, onDone }: { households: Data["household
         );
       }}
     >
-      <label className="text-xs text-gray-600">
+      <label className="block text-sm font-medium text-gray-900">
         From (household)
         <select className={`${fieldClasses} mt-1`} value={householdId} onChange={(e) => setHouseholdId(e.target.value)}>
           <option value="">Someone not on the list…</option>
@@ -169,18 +169,18 @@ function GiftForm({ households, initial, onDone }: { households: Data["household
         </select>
       </label>
       {!householdId && (
-        <label className="text-xs text-gray-600">
+        <label className="block text-sm font-medium text-gray-900">
           Their name
           <input className={`${fieldClasses} mt-1`} maxLength={80} value={giver} onChange={(e) => setGiver(e.target.value)} />
         </label>
       )}
-      <label className="text-xs text-gray-600 sm:col-span-2">
+      <label className="block sm:col-span-2 text-sm font-medium text-gray-900">
         Gift
         <input className={`${fieldClasses} mt-1`} maxLength={200} placeholder="Stand mixer, card with $100…" value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
-      <label className="text-xs text-gray-600">Amount (optional)<input inputMode="decimal" className={`${fieldClasses} mt-1`} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-      <label className="text-xs text-gray-600">Received<input type="date" className={`${fieldClasses} mt-1`} value={received} onChange={(e) => setReceived(e.target.value)} /></label>
-      <label className="text-xs text-gray-600 sm:col-span-2">Notes<input className={`${fieldClasses} mt-1`} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+      <label className="block text-sm font-medium text-gray-900">Amount (optional)<input inputMode="decimal" className={`${fieldClasses} mt-1`} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label className="block text-sm font-medium text-gray-900">Received<input type="date" className={`${fieldClasses} mt-1`} value={received} onChange={(e) => setReceived(e.target.value)} /></label>
+      <label className="block sm:col-span-2 text-sm font-medium text-gray-900">Notes<input className={`${fieldClasses} mt-1`} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" color="cyan" disabled={save.pending || !description.trim() || cents === undefined || (!householdId && !giver.trim())}>Save gift</Button>
         <button type="button" className="text-gray-600" onClick={onDone}>Cancel</button>

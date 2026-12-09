@@ -58,7 +58,7 @@ export default function SeatingBoard({ data }: { data: Data }) {
       type="button"
       {...dragProps(s)}
       aria-pressed={picked.includes(s.key)}
-      className={clsx("rounded-full border px-2.5 py-1 text-xs", picked.includes(s.key) ? "border-cyan-500 bg-cyan-50" : "border-gray-200 bg-white", s.plus_index !== null && "italic")}
+      className={clsx("rounded-full border px-2.5 py-1 text-xs", picked.includes(s.key) ? "border-cyan-700 bg-cyan-50" : "border-gray-200 bg-white", s.plus_index !== null && "italic")}
       title={s.household}
     >
       {s.name}
@@ -174,15 +174,15 @@ function AddTables({ count }: { count: number }) {
         add.run(() => addTablesAction({ count: n, capacity: cap, shape }));
       }}
     >
-      <label className="text-xs text-gray-600">Add<input type="number" min={1} max={50} className={`${fieldClasses} mt-1 w-20`} value={n} onChange={(e) => setN(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} /></label>
-      <label className="text-xs text-gray-600">
+      <label className="block text-sm font-medium text-gray-900">Add<input type="number" min={1} max={50} className={`${fieldClasses} mt-1 w-20`} value={n} onChange={(e) => setN(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} /></label>
+      <label className="block text-sm font-medium text-gray-900">
         Shape
         <select className={`${fieldClasses} mt-1 w-28`} value={shape} onChange={(e) => setShape(e.target.value as "round" | "long")}>
           <option value="round">Round</option>
           <option value="long">Long</option>
         </select>
       </label>
-      <label className="text-xs text-gray-600">Seats each<input type="number" min={1} max={40} className={`${fieldClasses} mt-1 w-20`} value={cap} onChange={(e) => setCap(Math.max(1, Math.min(40, Number(e.target.value) || 1)))} /></label>
+      <label className="block text-sm font-medium text-gray-900">Seats each<input type="number" min={1} max={40} className={`${fieldClasses} mt-1 w-20`} value={cap} onChange={(e) => setCap(Math.max(1, Math.min(40, Number(e.target.value) || 1)))} /></label>
       <Button type="submit" color="cyan" disabled={add.pending}>Add table{n === 1 ? "" : "s"}</Button>
       {add.error && <p role="alert" className="w-full text-red-600">{add.error}</p>}
     </form>

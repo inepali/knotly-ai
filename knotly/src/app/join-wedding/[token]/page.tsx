@@ -8,6 +8,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ACCEPT_ERRORS, hashInviteToken, isInviteToken, maskEmail } from "@/lib/actions/partner";
 import { weddingDateLabel } from "@/lib/timeline";
 import JoinWeddingButton from "@/components/auth/JoinWeddingButton";
+import { buttonClasses } from "@/components/ui/fields";
 
 export const metadata: Metadata = { title: "Join your wedding · Knotly", robots: { index: false, follow: false } };
 
@@ -58,10 +59,10 @@ export default async function JoinWeddingPage(props: PageProps<"/join-wedding/[t
               Use <strong>{maskEmail(invite.email)}</strong>, the email the invite was sent to.
             </p>
             <div className="mt-4 flex justify-center gap-3">
-              <Link href={`/signup?role=couple&next=${encodeURIComponent(here)}`} className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800">
+              <Link href={`/signup?role=couple&next=${encodeURIComponent(here)}`} className={buttonClasses("primary", "md")}>
                 Create my account
               </Link>
-              <Link href={`/signin?next=${encodeURIComponent(here)}`} className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:border-gray-400">
+              <Link href={`/signin?next=${encodeURIComponent(here)}`} className={buttonClasses("outline", "md")}>
                 I have an account
               </Link>
             </div>

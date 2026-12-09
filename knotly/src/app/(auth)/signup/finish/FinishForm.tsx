@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { finishGoogleSignup } from "./actions";
+import { buttonClasses } from "@/components/ui/fields";
 
 export default function FinishForm({ email, couplesOpen, initialRole }: { email: string; couplesOpen: boolean; initialRole: "couple" | "vendor" }) {
   const [state, action, pending] = useActionState(finishGoogleSignup, {});
@@ -30,7 +31,7 @@ export default function FinishForm({ email, couplesOpen, initialRole }: { email:
               aria-checked={role === value}
               onClick={() => setRole(value)}
               className={`rounded-lg border px-3 py-2 text-sm ${
-                role === value ? "border-cyan-500 bg-cyan-700 text-white" : "border-gray-300 text-gray-700"
+                role === value ? "border-cyan-700 bg-cyan-700 text-white" : "border-gray-300 text-gray-700"
               }`}
             >
               {label}
@@ -46,13 +47,13 @@ export default function FinishForm({ email, couplesOpen, initialRole }: { email:
           .
         </p>
       )}
-      <label className="flex gap-2 text-xs text-gray-600">
+      <label className="flex gap-2 text-sm text-gray-800">
         <input type="checkbox" name="terms" />
         I agree to Knotly&apos;s Terms and Privacy Policy, including AI-assisted messaging.
       </label>
       <button
         disabled={pending}
-        className="w-full rounded-lg bg-cyan-700 px-3 py-2 font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
+        className={`${buttonClasses("primary", "md")} w-full`}
       >
         {pending ? "Please wait…" : role === "vendor" ? "Create vendor account" : "Create account"}
       </button>

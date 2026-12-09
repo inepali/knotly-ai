@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { fieldClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, panelClasses, buttonClasses } from "@/components/ui/fields";
 import { uploadWithTicket } from "@/lib/storage/client";
 import { US_STATES, checklist, type StepState, type VerificationStatus } from "@/lib/verification";
 import {
@@ -118,7 +118,7 @@ function CallStep({ booked, bookingUrl }: { booked: boolean; bookingUrl: string 
             href={bookingUrl}
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg bg-cyan-700 px-3 py-2 font-semibold text-white hover:bg-cyan-800"
+            className={buttonClasses("primary", "md")}
           >
             {booked ? "Change my time" : "Book your call"} ↗
           </a>
@@ -136,7 +136,7 @@ function CallStep({ booked, bookingUrl }: { booked: boolean; bookingUrl: string 
               if (!r.ok) setError(r.error);
               else router.refresh();
             }}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-gray-700 hover:border-gray-400 disabled:opacity-50"
+            className={buttonClasses("outline", "md")}
           >
             I&apos;ve booked
           </button>
@@ -209,11 +209,11 @@ function BusinessStep({ s }: { s: VerificationStatus }) {
         </p>
       ) : (
         <form onSubmit={submit} className="space-y-3">
-          <label className="block font-medium text-gray-700">
+          <label className="block text-sm font-medium text-gray-900">
             Legal business name
             <input className={input} required minLength={2} maxLength={160} value={f.legalName} onChange={set("legalName")} placeholder="Big Day Story LLC" />
           </label>
-          <label className="block font-medium text-gray-700">
+          <label className="block text-sm font-medium text-gray-900">
             EIN
             <input
               className={input}
@@ -229,7 +229,7 @@ function BusinessStep({ s }: { s: VerificationStatus }) {
               We keep only the last 4 digits. The full number is used once to check your letter, then discarded.
             </span>
           </label>
-          <label className="block font-medium text-gray-700">
+          <label className="block text-sm font-medium text-gray-900">
             Business address
             <input className={input} required maxLength={160} value={f.line1} onChange={set("line1")} placeholder="Street address" autoComplete="street-address" />
           </label>
@@ -242,7 +242,7 @@ function BusinessStep({ s }: { s: VerificationStatus }) {
             </select>
             <input className={fieldClasses} required inputMode="numeric" maxLength={10} value={f.zip} onChange={set("zip")} placeholder="ZIP" aria-label="ZIP code" />
           </div>
-          <label className="block font-medium text-gray-700">
+          <label className="block text-sm font-medium text-gray-900">
             IRS EIN letter (CP 575 or 147C) or state registration
             <input
               type="file"
@@ -254,7 +254,7 @@ function BusinessStep({ s }: { s: VerificationStatus }) {
             <span className="mt-1 block text-xs font-normal text-gray-500">PDF, JPG or PNG, up to 10 MB. Only the Knotly team can see it.</span>
           </label>
           {error && <p role="alert" className="text-red-600">{error}</p>}
-          <button disabled={pending} className="rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white hover:bg-cyan-800 disabled:opacity-50">
+          <button disabled={pending} className={buttonClasses("primary", "md")}>
             {pending ? "Sending…" : "Send for review"}
           </button>
         </form>

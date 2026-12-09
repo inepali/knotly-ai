@@ -28,7 +28,7 @@ export default function MailShell({
             aria-current={active === f.key ? "page" : undefined}
             className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium ${
               active === f.key
-                ? "border-cyan-600 text-cyan-800"
+                ? "border-cyan-700 text-cyan-800"
                 : "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900"
             }`}
           >

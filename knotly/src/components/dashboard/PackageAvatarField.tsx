@@ -161,7 +161,7 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
                 type="button"
                 disabled={working}
                 onClick={() => fromPortfolio(ph.thumb_path)}
-                className="block aspect-square w-full overflow-hidden rounded-lg ring-1 ring-gray-900/10 hover:ring-2 hover:ring-cyan-500 disabled:opacity-50"
+                className="block aspect-square w-full overflow-hidden rounded-lg ring-1 ring-gray-900/10 hover:ring-2 hover:ring-cyan-700 disabled:opacity-50"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- /media redirects to storage */}
                 <img src={portfolioUrl(ph.thumb_path)} alt={ph.caption ?? "Portfolio photo"} loading="lazy" className="h-full w-full object-cover" />

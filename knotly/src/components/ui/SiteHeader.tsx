@@ -5,6 +5,7 @@ import { Popover, PopoverBackdrop, PopoverButton, PopoverPanel } from "@headless
 import { Button } from "./Button";
 import { Container } from "./Container";
 import { Logo } from "./Logo";
+import { buttonClasses } from "@/components/ui/fields";
 
 const links = [
   ["How it works", "/#how"],
@@ -26,7 +27,7 @@ export function SiteHeader() {
     <header>
       <a
         href="#main"
-        className="sr-only z-[60] rounded-lg bg-white px-4 py-3 text-sm font-semibold text-cyan-800 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className={`${buttonClasses("white", "lg")} sr-only z-[60] focus:not-sr-only focus:fixed focus:top-3 focus:left-3`}
       >
         Skip to main content
       </a>

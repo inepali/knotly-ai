@@ -27,7 +27,7 @@ export function LeadCostEstimator({ feeCents, reloadStepCents }: { feeCents: num
             onClick={() => setOpens(n)}
             className={clsx(
               "min-h-11 cursor-pointer rounded-lg text-[0.9375rem] font-semibold tabular-nums ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 motion-reduce:transition-none",
-              n === opens ? "bg-gray-900 text-white ring-gray-900" : "bg-white text-gray-900 ring-gray-300 hover:ring-cyan-700"
+              n === opens ? "bg-cyan-700 text-white ring-cyan-700" : "bg-white text-gray-900 ring-gray-300 hover:ring-cyan-700"
             )}
           >
             {n}

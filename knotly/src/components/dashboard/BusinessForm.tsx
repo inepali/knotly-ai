@@ -2,7 +2,7 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, labelClasses, panelClasses, buttonClasses } from "@/components/ui/fields";
 import { VENDOR_CATEGORIES } from "@/lib/categories";
 import { deleteReviewAction, publishAction, saveBusinessAction } from "@/app/vendor/dashboard/actions";
 import { useAction } from "./useAction";
@@ -149,7 +149,7 @@ export default function BusinessForm({
                 href={publicPath}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                className={buttonClasses("outline", "md")}
               >
                 View public page ↗
               </a>

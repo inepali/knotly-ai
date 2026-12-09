@@ -4,7 +4,7 @@ import { requireVendor } from "@/lib/vendor-session";
 import EscalationCard, { type EscalationArea } from "@/components/vendor/EscalationCard";
 import { serviceAreaOf } from "@/agent/vendor/context-area";
 import { travelLines, TRAVEL_FEE_LABEL, ACCOMMODATION_LABEL } from "@/agent/vendor/pricing";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, buttonClasses } from "@/components/ui/fields";
 import PageLeads from "@/components/vendor/PageLeads";
 import { listPageLeads } from "@/lib/page-leads";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -176,7 +176,7 @@ export default async function NeedsYouPage() {
             {leadRows.map((l) => (
               <li key={l.id} className={`${panelClasses} flex flex-wrap items-center justify-between gap-3 p-4 text-sm`}>
                 <p className="max-w-xl text-gray-700">{l.request}</p>
-                <Link href={`/inbox/${l.id}`} className="rounded-lg bg-cyan-700 px-3 py-2 font-semibold text-white hover:bg-cyan-800">
+                <Link href={`/inbox/${l.id}`} className={buttonClasses("primary", "md")}>
                   Reply
                 </Link>
               </li>

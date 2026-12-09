@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 import { HELP_MAX_INPUT_CHARS } from "@/agent/help";
 import { linkify } from "@/lib/linkify";
 
@@ -94,7 +94,7 @@ export default function HelpChat({
         />
         <button
           disabled={busy || !input.trim()}
-          className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-40"
+          className={buttonClasses("primary", "md")}
         >
           Ask
         </button>

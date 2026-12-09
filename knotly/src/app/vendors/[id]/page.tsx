@@ -9,7 +9,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { categoryLabel } from "@/lib/categories";
 import { VendorOffer, type AddOn, type Package } from "@/components/vendor/Offer";
 import HelpChat from "@/components/help/HelpChat";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, buttonClasses } from "@/components/ui/fields";
 import { getPortfolio } from "@/lib/actions/vendor-portfolio";
 import { toGallery } from "@/lib/portfolio";
 import { PortfolioGallery } from "@/components/vendor/PortfolioGallery";
@@ -62,7 +62,7 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
         {thread && (
           <Link
             href={`/inbox/${thread.id}`}
-            className="mt-4 inline-flex rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
+            className={`${buttonClasses("primary", "md")} mt-4`}
           >
             Open conversation
           </Link>

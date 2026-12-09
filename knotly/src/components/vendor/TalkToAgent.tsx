@@ -9,7 +9,7 @@ import clsx from "clsx";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
 import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 import Turnstile from "@/components/ui/Turnstile";
 import { HELP_MAX_INPUT_CHARS } from "@/agent/help";
 import {
@@ -113,7 +113,7 @@ export default function TalkToAgent(p: Props) {
       aria-controls="talk-to-agent"
       onClick={() => setOpen(true)}
       className={clsx(
-        "inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-500 bg-white px-4 py-2.5 text-sm font-semibold text-cyan-700 hover:bg-cyan-50",
+        "inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-700 bg-white px-4 py-2.5 text-sm font-semibold text-cyan-700 hover:bg-cyan-50",
         className
       )}
     >
@@ -128,7 +128,7 @@ export default function TalkToAgent(p: Props) {
       {/* Phones: both actions stay in reach at the bottom of the screen. */}
       {!open && (
         <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-gray-200 bg-white/95 p-3 backdrop-blur sm:hidden">
-          <Link href={p.estimateHref} className="flex-1 rounded-lg bg-cyan-700 px-3 py-2.5 text-center text-sm font-semibold text-white hover:bg-cyan-800">
+          <Link href={p.estimateHref} className={`${buttonClasses("primary", "lg")} flex-1 text-center`}>
             {p.estimateLabel ?? "Get a free estimate"}
           </Link>
           {button("flex-1 px-3")}
@@ -198,7 +198,7 @@ export function WidgetChat(p: Props & { widget: WidgetInfo; color: string }) {
         href="https://knotly.net/?ref=widget"
         target="_blank"
         rel="noopener"
-        className="border-t border-gray-100 py-1.5 text-center text-xs text-gray-500 hover:text-gray-600"
+        className={`${buttonClasses("outline", "sm")} text-center`}
       >
         Powered by Knotly
       </a>
@@ -292,7 +292,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
                 key={q}
                 type="button"
                 onClick={() => (q === "Get a quote" ? setCardOpen(true) : send(q))}
-                className="rounded-full border border-gray-300 bg-white px-3 py-1 text-xs text-gray-700 hover:border-gray-400"
+                className={buttonClasses("outline", "sm")}
               >
                 {q}
               </button>
@@ -330,7 +330,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
             ) : (
               !p.loaded.signedIn &&
               !p.widget && (
-                <Link href={signupHref} className="mt-2 inline-flex rounded-lg bg-cyan-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-800">
+                <Link href={signupHref} className={`${buttonClasses("primary", "sm")} mt-2`}>
                   Save this chat: create your account
                 </Link>
               )
@@ -374,7 +374,7 @@ function ChatBody(p: Props & { loaded: Loaded }) {
           />
           <button
             disabled={busy || !input.trim() || (needsCheck && !token)}
-            className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-40"
+            className={buttonClasses("primary", "md")}
           >
             Send
           </button>
@@ -438,20 +438,20 @@ function ContactCard(
   return (
     <form onSubmit={submit} className="space-y-2 rounded-xl border border-gray-200 p-3" aria-label={`Send your details to ${p.businessName}`}>
       <p className="font-semibold">Get a reply from {p.businessName}</p>
-      <label className="block text-xs font-medium text-gray-700">
+      <label className="block text-sm font-medium text-gray-900">
         Name
         <input className={input} required minLength={2} maxLength={80} autoComplete="name" value={form.name} onChange={set("name")} />
       </label>
-      <label className="block text-xs font-medium text-gray-700">
+      <label className="block text-sm font-medium text-gray-900">
         Email
         <input className={input} required type="email" maxLength={254} autoComplete="email" value={form.email} onChange={set("email")} />
       </label>
       <div className="grid grid-cols-2 gap-2">
-        <label className="block text-xs font-medium text-gray-700">
+        <label className="block text-sm font-medium text-gray-900">
           Phone <span className="font-normal text-gray-500">(optional)</span>
           <input className={input} type="tel" maxLength={25} autoComplete="tel" value={form.phone} onChange={set("phone")} />
         </label>
-        <label className="block text-xs font-medium text-gray-700">
+        <label className="block text-sm font-medium text-gray-900">
           Wedding date
           <input className={input} type="date" value={form.weddingDate} onChange={set("weddingDate")} />
         </label>
@@ -463,14 +463,14 @@ function ContactCard(
           <PlaceInput id={`${p.vendorId}-where`} value={place} onChange={setPlace} placeholder="Venue, or city if not booked" />
         </div>
       </div>
-      <label className="block text-xs font-medium text-gray-700">
+      <label className="block text-sm font-medium text-gray-900">
         What do you need?
         <textarea className={input} required minLength={10} maxLength={1000} rows={3} value={form.need} onChange={set("need")} />
       </label>
       {/* Honeypot: hidden from people, tempting to bots. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" value={form.website} onChange={set("website")} aria-hidden />
       {!p.widget && (
-        <label className="flex items-start gap-2 text-xs text-gray-700">
+        <label className="flex items-start gap-2 text-sm text-gray-800">
           <input type="checkbox" className="mt-0.5" checked={more} onChange={(e) => setMore(e.target.checked)} />
           Also get free estimates from other {p.categoryPlural}
         </label>
@@ -481,7 +481,7 @@ function ContactCard(
           {error}
         </p>
       )}
-      <button disabled={pending} className="w-full rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50">
+      <button disabled={pending} className={`${buttonClasses("primary", "md")} w-full`}>
         {pending ? "Sending…" : `Send to ${p.businessName}`}
       </button>
       {!p.loaded.signedIn && !p.widget && (

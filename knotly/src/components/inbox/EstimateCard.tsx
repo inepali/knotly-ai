@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { openEstimateAction } from "@/app/inbox/actions";
 import { isExpired, type Estimate, type EstimateLine } from "@/lib/estimates";
+import { buttonClasses } from "@/components/ui/fields";
 
 const usd = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n).toLocaleString("en-US")}`;
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -70,7 +71,7 @@ export default function EstimateCard({ estimate, side }: { estimate: Estimate; s
             type="button"
             onClick={open}
             disabled={busy}
-            className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
+            className={buttonClasses("primary", "md")}
           >
             {busy ? "Opening…" : "Review estimate"}
           </button>

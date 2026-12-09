@@ -65,7 +65,7 @@ export default function HouseholdForm({
             <input aria-label="Last name" placeholder="Last name" className={fieldClasses} value={g.last_name} onChange={(e) => setGuest(i, { last_name: e.target.value })} />
             <input aria-label="Email" type="email" placeholder="Email (optional)" className={fieldClasses} value={g.email ?? ""} onChange={(e) => setGuest(i, { email: e.target.value })} />
             <input aria-label="Phone" type="tel" placeholder="Phone (optional)" className={fieldClasses} value={g.phone ?? ""} onChange={(e) => setGuest(i, { phone: e.target.value })} />
-            <label className="flex items-center gap-1 text-xs text-gray-600">
+            <label className="flex items-center gap-1 text-sm text-gray-800">
               <input type="checkbox" checked={g.is_child} onChange={(e) => setGuest(i, { is_child: e.target.checked })} /> Child
             </label>
             <button
@@ -87,11 +87,11 @@ export default function HouseholdForm({
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           Household name
           <input className={`${fieldClasses} mt-1`} placeholder={defaultLabel(named)} value={label} onChange={(e) => setLabel(e.target.value)} />
         </label>
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           Guest of
           <select className={`${fieldClasses} mt-1`} value={side} onChange={(e) => setSide(e.target.value as Side)}>
             <option value="a">{names.a}</option>
@@ -99,7 +99,7 @@ export default function HouseholdForm({
             <option value="both">Both</option>
           </select>
         </label>
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           Plus-ones allowed
           <select className={`${fieldClasses} mt-1`} value={plusOnes} onChange={(e) => setPlusOnes(Number(e.target.value))}>
             {[0, 1, 2, 3, 4, 5].map((n) => (
@@ -109,7 +109,7 @@ export default function HouseholdForm({
             ))}
           </select>
         </label>
-        <label className="text-sm sm:col-span-3">
+        <label className="block sm:col-span-3 text-sm font-medium text-gray-900">
           Tags (comma-separated)
           <input className={`${fieldClasses} mt-1`} placeholder="Family, College, Work" value={tags} onChange={(e) => setTags(e.target.value)} />
         </label>

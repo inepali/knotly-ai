@@ -4,7 +4,7 @@ import { useState } from "react";
 import { reportSpamLeadAction } from "@/app/vendor/dashboard/actions";
 import { useAction } from "./useAction";
 import { SPAM_REASON_LABELS } from "@/lib/actions/spam";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 
 type Reason = keyof typeof SPAM_REASON_LABELS;
 
@@ -29,7 +29,7 @@ export default function ReportSpamButton({ quoteId }: { quoteId: string }) {
         act.run(() => reportSpamLeadAction({ quoteId, reason, details: details.trim() || undefined }), undefined, "Reported. We'll review it and return the $1 if it's spam.");
       }}
     >
-      <label className="block text-xs font-semibold text-gray-900">
+      <label className="block text-sm font-medium text-gray-900">
         What was wrong?
         <select className={`${fieldClasses} mt-1`} value={reason} onChange={(e) => setReason(e.target.value as Reason)}>
           {Object.entries(SPAM_REASON_LABELS).map(([k, label]) => (
@@ -39,12 +39,12 @@ export default function ReportSpamButton({ quoteId }: { quoteId: string }) {
           ))}
         </select>
       </label>
-      <label className="block text-xs font-semibold text-gray-900">
+      <label className="block text-sm font-medium text-gray-900">
         Anything we should know? (optional)
         <textarea className={`${fieldClasses} mt-1`} rows={2} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} />
       </label>
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={act.pending} className="rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
+        <button type="submit" disabled={act.pending} className={buttonClasses("primary", "sm")}>
           {act.pending ? "Sending…" : "Send report"}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="text-xs text-gray-600">

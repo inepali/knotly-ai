@@ -62,6 +62,19 @@
   :where(button, input, select, textarea):disabled {
     cursor: not-allowed;
   }
+
+  /* The forms plugin paints checkboxes, radios and focus rings blue-600 by default. Knotly is
+     cyan: every unstyled control (and every styled one) gets cyan-700 and gray borders. */
+  :where([type="checkbox"], [type="radio"]) {
+    color: var(--color-cyan-700);
+    border-color: var(--color-gray-400);
+  }
+  :where([type="text"], [type="email"], [type="url"], [type="password"], [type="number"], [type="date"],
+      [type="datetime-local"], [type="month"], [type="search"], [type="tel"], [type="time"], [type="week"],
+      [type="checkbox"], [type="radio"], textarea, select, select[multiple]):focus {
+    --tw-ring-color: var(--color-cyan-700);
+    border-color: var(--color-cyan-700);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

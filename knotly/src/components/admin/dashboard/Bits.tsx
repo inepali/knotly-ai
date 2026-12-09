@@ -3,7 +3,7 @@
 // No chart library: plain SVG and Tailwind, so nothing extra ships to the browser.
 import Link from "next/link";
 import clsx from "clsx";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, fieldSmClasses } from "@/components/ui/fields";
 import type { DateRange } from "@/lib/admin/time";
 
 export type Filters = { range: DateRange; includeTest: boolean; who: "all" | "mine" | "unassigned" };
@@ -28,7 +28,7 @@ export function withParams(path: string, sp: Record<string, string | string[] | 
 const chip = (on: boolean) =>
   clsx(
     "rounded-full px-3 py-1 text-xs font-semibold ring-1 transition-colors",
-    on ? "bg-[#2E1F63] text-white ring-[#2E1F63]" : "bg-white text-gray-700 ring-gray-200 hover:ring-gray-300"
+    on ? "bg-cyan-700 text-white ring-cyan-700" : "bg-white text-gray-700 ring-gray-200 hover:ring-gray-300"
   );
 
 export function FilterBar({
@@ -73,9 +73,9 @@ export function FilterBar({
             {Object.entries(sp).map(([k, v]) =>
               typeof v === "string" && !["from", "to", "range"].includes(k) ? <input key={k} type="hidden" name={k} value={v} /> : null
             )}
-            <input type="date" name="from" defaultValue={r.preset === "custom" ? r.fromKey : ""} aria-label="From" className="rounded-md border-gray-200 py-0.5 text-xs" />
+            <input type="date" name="from" defaultValue={r.preset === "custom" ? r.fromKey : ""} aria-label="From" className={fieldSmClasses} />
             <span aria-hidden>–</span>
-            <input type="date" name="to" defaultValue={r.preset === "custom" ? r.toKey : ""} aria-label="To" className="rounded-md border-gray-200 py-0.5 text-xs" />
+            <input type="date" name="to" defaultValue={r.preset === "custom" ? r.toKey : ""} aria-label="To" className={fieldSmClasses} />
             <button className={chip(r.preset === "custom")}>Go</button>
           </form>
         </nav>

@@ -3,6 +3,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { AVATAR_ACCEPT, AVATAR_READ_ERROR, avatarFormData } from "./avatar-upload";
+import { buttonClasses } from "@/components/ui/fields";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -109,7 +110,7 @@ export default function AccountBlock({
       <form action={signOutAction} className="mt-3">
         <button
           type="submit"
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+          className={`${buttonClasses("outline", "md")} w-full`}
         >
           Sign out
         </button>

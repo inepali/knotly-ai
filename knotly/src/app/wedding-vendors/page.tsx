@@ -106,7 +106,7 @@ export default async function WeddingVendorsIndex() {
                 </div>
               ))}
             </div>
-            <Button href={cta.href} color="cyan" className="min-h-12 px-5 text-base">
+            <Button href={cta.href} color="cyan" size="lg">
               {cta.label} →
             </Button>
           </div>
@@ -178,7 +178,7 @@ export default async function WeddingVendorsIndex() {
                   "Nobody pays to be shown first. The order changes every day.",
                 ]}
               />
-              <Button href={cta.href} color="cyan" className="min-h-12 w-full text-base">
+              <Button href={cta.href} color="cyan" size="lg" className="w-full">
                 {cta.label}
               </Button>
             </div>
@@ -201,7 +201,7 @@ export default async function WeddingVendorsIndex() {
           </section>
 
           <DarkBand eyebrow="Are you a wedding vendor?" title={`Get wedding leads on ${SITE_NAME}, free to join.`}>
-            <Button href="/for-vendors" color="white" className="min-h-12 px-5 text-base">
+            <Button href="/for-vendors" color="white" size="lg">
               How it works for vendors →
             </Button>
           </DarkBand>

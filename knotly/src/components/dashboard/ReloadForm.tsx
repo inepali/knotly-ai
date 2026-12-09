@@ -39,7 +39,7 @@ export default function ReloadForm({
             <label
               key={c.steps}
               className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium ${
-                steps === c.steps ? "border-cyan-500 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"
+                steps === c.steps ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"
               }`}
             >
               <input type="radio" name="steps" value={c.steps} checked={steps === c.steps} onChange={() => setSteps(c.steps)} className="sr-only" />

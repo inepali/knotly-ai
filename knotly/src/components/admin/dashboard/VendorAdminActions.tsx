@@ -11,11 +11,11 @@ import {
   setTestVendorAction,
   walletAdjustAction,
 } from "@/app/admin/dashboard-actions";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 
 const LIMIT_CENTS = 2000;
-const btn = "rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40";
-const primary = "rounded-lg bg-gray-800 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40";
+const btn = buttonClasses("outline", "sm");
+const primary = buttonClasses("primary", "sm");
 
 function Feedback({ act }: { act: ReturnType<typeof useAction> }) {
   return (
@@ -68,7 +68,7 @@ export function WalletForm({ vendorId, isOwner }: { vendorId: string; isOwner: b
       }}
     >
       <div className="flex gap-2">
-        <label className="w-32 text-xs text-gray-600">
+        <label className="block w-32 text-sm font-medium text-gray-900">
           Amount ($)
           <input
             inputMode="decimal"
@@ -78,7 +78,7 @@ export function WalletForm({ vendorId, isOwner }: { vendorId: string; isOwner: b
             className={fieldClasses}
           />
         </label>
-        <label className="flex-1 text-xs text-gray-600">
+        <label className="block flex-1 text-sm font-medium text-gray-900">
           Reason (the vendor sees it in their wallet)
           <input value={note} onChange={(e) => setNote(e.target.value)} className={fieldClasses} />
         </label>

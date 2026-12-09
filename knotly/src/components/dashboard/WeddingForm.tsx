@@ -343,7 +343,7 @@ export default function WeddingForm({ initial, metros, today }: { initial: Weddi
                 <li key={c.slug} className="flex items-end gap-2 rounded-xl border border-gray-200 p-2.5">
                   <span className="min-w-0 flex-1 self-center text-sm font-semibold break-words text-gray-900">{c.name}</span>
                   {HOURLY_CATEGORIES.has(c.slug) && (
-                    <label className="w-16 flex-none text-xs font-semibold text-gray-600">
+                    <label className="block w-16 flex-none text-sm font-medium text-gray-900">
                       Hours
                       <input
                         inputMode="numeric"
@@ -354,7 +354,7 @@ export default function WeddingForm({ initial, metros, today }: { initial: Weddi
                       />
                     </label>
                   )}
-                  <label className="w-24 flex-none text-xs font-semibold text-gray-600">
+                  <label className="block w-24 flex-none text-sm font-medium text-gray-900">
                     Budget
                     <span className="relative mt-0.5 block">
                       <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-sm text-gray-500">
@@ -427,10 +427,10 @@ export default function WeddingForm({ initial, metros, today }: { initial: Weddi
       {/* Save / Post, pinned to the bottom of the screen */}
       <div className="sticky bottom-0 z-10 rounded-t-2xl border-t border-gray-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(17,24,39,0.06)] backdrop-blur-sm print:hidden">
         <div className="flex gap-3">
-          <Button type="submit" variant="outline" disabled={pending} className="min-h-12 px-5 text-base">
+          <Button type="submit" variant="outline" disabled={pending} size="lg">
             {pending ? "Saving…" : "Save"}
           </Button>
-          <Button type="button" color="cyan" disabled={pending || !canPost} onClick={post} className="min-h-12 flex-1 text-base">
+          <Button type="button" color="cyan" disabled={pending || !canPost} onClick={post} size="lg" className="flex-1">
             {posted ? "Update post" : "Post to vendors"}
           </Button>
         </div>

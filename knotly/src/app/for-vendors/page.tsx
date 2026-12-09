@@ -81,10 +81,10 @@ export default async function ForVendorsPage() {
                 ) : null}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button href={SIGNUP} color="cyan" className="min-h-12 px-5 text-base">
+                <Button href={SIGNUP} color="cyan" size="lg">
                   Join as a vendor, free
                 </Button>
-                <Button href="/wedding-vendors" variant="outline" className="min-h-12 px-5 text-base">
+                <Button href="/wedding-vendors" variant="outline" size="lg">
                   See vendor pages
                 </Button>
               </div>
@@ -115,7 +115,7 @@ export default async function ForVendorsPage() {
                 <div className="mt-8">
                   <StepTimeline steps={STEPS} />
                 </div>
-                <Button href={SIGNUP} color="cyan" className="mt-2 min-h-12 w-full px-5 text-base sm:w-auto">
+                <Button href={SIGNUP} color="cyan" size="lg" className="mt-2 w-full sm:w-auto">
                   Join as a vendor, free
                 </Button>
               </div>
@@ -127,7 +127,7 @@ export default async function ForVendorsPage() {
                   <BigNumber value={fee ?? "Small fee"} label="only when a couple opens your estimate" />
                   <CheckList items={checks} />
                   {p && p.lead_fee_cents > 0 && <LeadCostEstimator feeCents={p.lead_fee_cents} reloadStepCents={p.reload_step_cents} />}
-                  <Button href={SIGNUP} color="cyan" className="min-h-12 w-full text-base">
+                  <Button href={SIGNUP} color="cyan" size="lg" className="w-full">
                     Join as a vendor, free
                   </Button>
                 </div>
@@ -185,7 +185,7 @@ export default async function ForVendorsPage() {
           <Container>
             <DarkBand eyebrow="Free to join" title="Be one of the first vendors couples see">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-                <Button href={SIGNUP} color="white" className="min-h-12 px-5 text-base">
+                <Button href={SIGNUP} color="white" size="lg">
                   Join as a vendor
                 </Button>
                 <p className="text-sm text-gray-300">

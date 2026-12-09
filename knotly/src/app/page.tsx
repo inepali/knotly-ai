@@ -90,20 +90,20 @@ export default async function Home() {
                 )}
                 <div className="mt-7 flex flex-wrap gap-3">
                   {couplesOpen ? (
-                    <Button href="/signup" color="cyan" className="min-h-12 px-5 text-base">
+                    <Button href="/signup" color="cyan" size="lg">
                       Post your wedding, free
                     </Button>
                   ) : (
                     <>
-                      <Button href="/for-vendors" color="cyan" className="min-h-12 px-5 text-base">
+                      <Button href="/for-vendors" color="cyan" size="lg">
                         Join as a vendor, free
                       </Button>
-                      <Button href="/coming-soon" variant="outline" className="min-h-12 px-5 text-base">
+                      <Button href="/coming-soon" variant="outline" size="lg">
                         Couples: join the waitlist
                       </Button>
                     </>
                   )}
-                  <Button href="/wedding-vendors" variant="outline" className="min-h-12 px-5 text-base">
+                  <Button href="/wedding-vendors" variant="outline" size="lg">
                     Browse vendors
                   </Button>
                 </div>
@@ -127,7 +127,7 @@ export default async function Home() {
           <Container>
             <SectionHeading title="How it works" className="mb-8" />
             <StepCards steps={STEPS} />
-            <Button href={coupleCta.href} color="cyan" className="mt-8 min-h-12 w-full px-5 text-base sm:w-auto">
+            <Button href={coupleCta.href} color="cyan" size="lg" className="mt-8 w-full sm:w-auto">
               {coupleCta.label}
             </Button>
           </Container>
@@ -164,7 +164,7 @@ export default async function Home() {
               {bundles.length > 0 && (
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {bundles.map((b, i) => (
-                    <div key={b.key} className={i === bundles.length - 1 ? "rounded-xl p-4 ring-2 ring-cyan-500" : "rounded-xl p-4 ring-1 ring-gray-200"}>
+                    <div key={b.key} className={i === bundles.length - 1 ? "rounded-xl p-4 ring-2 ring-cyan-700" : "rounded-xl p-4 ring-1 ring-gray-200"}>
                       <p className="text-sm text-gray-600">{b.name}</p>
                       <p className="font-display text-2xl font-extrabold text-gray-900">{formatUsd(b.price_cents)}</p>
                     </div>
@@ -186,7 +186,7 @@ export default async function Home() {
                 />
                 <div className="space-y-5">
                   {leadFee && <BigNumber value={leadFee} label="only when a couple opens your estimate" size="md" tone="dark" />}
-                  <Button href="/for-vendors" color="white" className="min-h-12 px-5 text-base">
+                  <Button href="/for-vendors" color="white" size="lg">
                     How Knotly works for vendors →
                   </Button>
                 </div>
@@ -202,7 +202,7 @@ export default async function Home() {
               <h2 className="font-display text-3xl font-bold tracking-tight">Ready when you are</h2>
               <p className="mt-3 text-cyan-50">It takes a few minutes, and it&apos;s free.</p>
               <div className="mt-8">
-                <Button href="/signup" color="white" className="min-h-12 px-5 text-base">
+                <Button href="/signup" color="white" size="lg">
                   Post your wedding
                 </Button>
               </div>

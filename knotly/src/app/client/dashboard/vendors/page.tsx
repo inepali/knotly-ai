@@ -4,7 +4,7 @@ import { requireCouple } from "@/lib/couple-session";
 import { estimateProgress } from "@/lib/actions/posting";
 import { categoryLabel } from "@/lib/categories";
 import MoreEstimatesButton from "@/components/dashboard/MoreEstimatesButton";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, buttonClasses } from "@/components/ui/fields";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
@@ -95,7 +95,7 @@ export default async function EstimatesPage() {
                         </p>
                         <Link
                           href={`/inbox/${r.id}`}
-                          className="mt-4 inline-flex justify-center rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
+                          className={`${buttonClasses("primary", "md")} mt-4`}
                         >
                           {q.first_viewed_at ? "Open conversation" : "Open estimate"}
                         </Link>

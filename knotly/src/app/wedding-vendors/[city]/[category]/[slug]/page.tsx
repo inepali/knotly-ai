@@ -25,6 +25,7 @@ import GoogleRating from "@/components/vendor/GoogleRating";
 import { ConnectedAccounts, KnotlyScore } from "@/components/vendor/KnotlyScore";
 import type { ScoreParts } from "@/lib/knotly-score";
 import { PLATFORMS } from "@/lib/social-links";
+import { buttonClasses } from "@/components/ui/fields";
 
 type Params = Promise<{ city: string; category: string; slug: string }>;
 
@@ -259,7 +260,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           )}
           {v.bio && <p className="mt-4 text-lg whitespace-pre-line text-gray-700">{v.bio}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href={cta.href} className="rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-800">
+            <Link href={cta.href} className={buttonClasses("primary", "lg")}>
               {cta.label === "Get free estimates" ? "Get a free estimate" : cta.label}
             </Link>
             {v.chat && (
@@ -337,7 +338,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           <p className="mt-1 text-sm text-gray-700">
             Post your wedding once on {SITE_NAME}. Vendors who are free on your date and fit your budget send you estimates.
           </p>
-          <Link href={cta.href} className="mt-4 inline-flex rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-800">
+          <Link href={cta.href} className={`${buttonClasses("primary", "lg")} mt-4`}>
             {cta.label}
           </Link>
         </section>

@@ -97,15 +97,15 @@ function CallHours({ hours, callLink, minNotice, callsPerDay }: { hours: Window[
         </button>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block text-xs text-gray-600 sm:col-span-3">
+          <label className="block sm:col-span-3 text-sm font-medium text-gray-900">
             Call link or phone instructions
             <input className={`${fieldClasses} mt-1`} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://zoom.us/j/… or “I'll call you”" maxLength={500} />
           </label>
-          <label className="block text-xs text-gray-600">
+          <label className="block text-sm font-medium text-gray-900">
             Minimum notice (hours)
             <input inputMode="numeric" className={`${fieldClasses} mt-1`} value={notice} onChange={(e) => setNotice(e.target.value)} />
           </label>
-          <label className="block text-xs text-gray-600">
+          <label className="block text-sm font-medium text-gray-900">
             Calls per day (max)
             <input inputMode="numeric" className={`${fieldClasses} mt-1`} value={perDay} onChange={(e) => setPerDay(e.target.value)} />
           </label>

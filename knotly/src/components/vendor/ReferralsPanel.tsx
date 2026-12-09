@@ -3,7 +3,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { fieldClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, panelClasses, buttonClasses } from "@/components/ui/fields";
 import { useAction } from "@/components/dashboard/useAction";
 import { applyReferralCodeAction, setReferralCodeAction } from "@/app/vendor/dashboard/actions";
 import { REFERRAL_CAP_PER_YEAR, type Invitee } from "@/lib/referrals";
@@ -52,7 +52,7 @@ export default function ReferralsPanel(p: {
           <>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <input readOnly value={p.url} aria-label="Your referral link" className={clsx(fieldClasses, "min-w-0 flex-1")} onFocus={(e) => e.currentTarget.select()} />
-              <button type="button" onClick={() => copy("link", p.url!)} className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800">
+              <button type="button" onClick={() => copy("link", p.url!)} className={buttonClasses("primary", "md")}>
                 {copied === "link" ? "Copied ✔" : "Copy link"}
               </button>
             </div>
@@ -65,13 +65,13 @@ export default function ReferralsPanel(p: {
             <EditCode current={p.code} nextChange={p.nextCodeChange ?? null} />
             {p.message && (
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
-                <a href={`mailto:?subject=${encodeURIComponent("Join me on Knotly")}&body=${encodeURIComponent(p.message)}`} className="rounded-lg border border-gray-300 px-3 py-1.5 text-gray-700 hover:border-gray-400">
+                <a href={`mailto:?subject=${encodeURIComponent("Join me on Knotly")}&body=${encodeURIComponent(p.message)}`} className={buttonClasses("outline", "sm")}>
                   Email
                 </a>
-                <a href={`sms:?&body=${encodeURIComponent(p.message)}`} className="rounded-lg border border-gray-300 px-3 py-1.5 text-gray-700 hover:border-gray-400">
+                <a href={`sms:?&body=${encodeURIComponent(p.message)}`} className={buttonClasses("outline", "sm")}>
                   Text
                 </a>
-                <button type="button" onClick={() => copy("msg", p.message!)} className="rounded-lg border border-gray-300 px-3 py-1.5 text-gray-700 hover:border-gray-400">
+                <button type="button" onClick={() => copy("msg", p.message!)} className={buttonClasses("outline", "sm")}>
                   {copied === "msg" ? "Copied ✔" : "Copy message"}
                 </button>
               </div>
@@ -141,13 +141,13 @@ function AddCode() {
         run(() => applyReferralCodeAction(code), () => router.refresh(), "Referral added.");
       }}
     >
-      <label htmlFor="ref-code" className="font-semibold">
+      <label htmlFor="ref-code" className="block text-sm font-medium text-gray-900">
         Did another vendor refer you?
       </label>
       <p className="mt-1 text-sm text-gray-600">Add their code within your first 14 days.</p>
       <div className="mt-3 flex gap-2">
         <input id="ref-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="GOLDEN7" className={clsx(fieldClasses, "max-w-48 uppercase")} />
-        <button type="submit" disabled={pending || !code.trim()} className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:border-gray-400 disabled:opacity-50">
+        <button type="submit" disabled={pending || !code.trim()} className={buttonClasses("outline", "md")}>
           Add code
         </button>
       </div>
@@ -189,7 +189,7 @@ function EditCode({ current, nextChange }: { current: string; nextChange: string
         );
       }}
     >
-      <label htmlFor="my-ref-code" className="text-sm font-semibold">
+      <label htmlFor="my-ref-code" className="block text-sm font-medium text-gray-900">
         Your new code
       </label>
       <p className="text-xs text-gray-600">
@@ -206,11 +206,11 @@ function EditCode({ current, nextChange }: { current: string; nextChange: string
         <button
           type="submit"
           disabled={pending || !code.trim() || code === current}
-          className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
+          className={buttonClasses("primary", "md")}
         >
           Save
         </button>
-        <button type="button" onClick={() => { setOpen(false); setCode(current); }} className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700">
+        <button type="button" onClick={() => { setOpen(false); setCode(current); }} className={buttonClasses("outline", "md")}>
           Cancel
         </button>
       </div>

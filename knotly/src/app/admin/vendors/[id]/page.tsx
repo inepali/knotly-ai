@@ -138,7 +138,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
           <Link
             key={t}
             href={tabLink(t)}
-            className={clsx("-mb-px border-b-2 px-3 py-2 text-sm capitalize", tab === t ? "border-[#5037C3] font-semibold text-gray-900" : "border-transparent text-gray-600 hover:text-gray-900")}
+            className={clsx("-mb-px border-b-2 px-3 py-2 text-sm capitalize", tab === t ? "border-cyan-700 font-semibold text-cyan-800" : "border-transparent text-gray-600 hover:text-gray-900")}
           >
             {t}
           </Link>

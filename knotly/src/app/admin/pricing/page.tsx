@@ -8,7 +8,7 @@ import AiPricingForm from "@/components/admin/AiPricingForm";
 import VendorAiOverrideForm from "@/components/admin/VendorAiOverrideForm";
 import { loadAiPricing, loadWebsiteAssistantPricing } from "@/lib/actions/ai-pricing";
 import WebsiteAssistantPricingForm from "@/components/admin/WebsiteAssistantPricingForm";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, fieldSmClasses, buttonClasses } from "@/components/ui/fields";
 
 export const metadata = { title: "Pricing · Knotly admin" };
 
@@ -71,17 +71,17 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
 
       {metrosWithoutOverride.length > 0 && (
         <form className="mt-6 flex flex-wrap items-center gap-2 text-sm" action="/admin/pricing">
-          <label htmlFor="add-metro" className="text-gray-700">
+          <label htmlFor="add-metro" className="block text-sm font-medium text-gray-900">
             Set different prices for
           </label>
-          <select id="add-metro" name="add" defaultValue={add} className="rounded-lg border border-gray-300 px-2 py-1.5">
+          <select id="add-metro" name="add" defaultValue={add} className={fieldSmClasses}>
             {metrosWithoutOverride.map((m) => (
               <option key={m.slug} value={m.slug}>
                 {m.name}, {m.state}
               </option>
             ))}
           </select>
-          <button type="submit" className="rounded-lg border border-gray-300 px-3 py-1.5 text-gray-700">
+          <button type="submit" className={buttonClasses("outline", "sm")}>
             Add
           </button>
         </form>

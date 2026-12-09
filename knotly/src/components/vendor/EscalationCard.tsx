@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { fieldClasses, labelClasses, buttonClasses } from "@/components/ui/fields";
 
 export type EscalationArea = {
   miles: number;
@@ -133,30 +134,30 @@ export default function EscalationCard({
                 ? "e.g. Offer 6 hours at $3,600 without the album"
                 : ""
             }
-            className="w-full rounded border p-2"
+            className={fieldClasses}
           />
         )}
       </div>
       {outOfArea && isQuote && (
         <div className="grid gap-3 rounded-xl border border-amber-100 p-3 text-sm sm:grid-cols-2">
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-gray-700">Travel fee ($)</span>
+            <span className={labelClasses}>Travel fee ($)</span>
             <input
               inputMode="numeric"
               value={travel}
               onChange={(e) => setTravel(e.target.value.replace(/[^0-9]/g, ""))}
               placeholder="None"
-              className="w-full rounded border p-2 text-right tabular-nums"
+              className={`${fieldClasses} text-right tabular-nums`}
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-gray-700">Accommodation ($)</span>
+            <span className={labelClasses}>Accommodation ($)</span>
             <input
               inputMode="numeric"
               value={accommodation}
               onChange={(e) => setAccommodation(e.target.value.replace(/[^0-9]/g, ""))}
               placeholder="None"
-              className="w-full rounded border p-2 text-right tabular-nums"
+              className={`${fieldClasses} text-right tabular-nums`}
             />
           </label>
           <p className="text-xs text-gray-500 sm:col-span-2">
@@ -171,7 +172,7 @@ export default function EscalationCard({
           </p>
           <div className="flex gap-2">
             <button
-              className="rounded-full bg-black px-3 py-1 text-white"
+              className={buttonClasses("primary", "sm")}
               onClick={() => {
                 const c = confirming;
                 setConfirming(null);
@@ -180,7 +181,7 @@ export default function EscalationCard({
             >
               Send estimate
             </button>
-            <button className="rounded-full border px-3 py-1" onClick={() => setConfirming(null)}>
+            <button className={buttonClasses("outline", "sm")} onClick={() => setConfirming(null)}>
               Cancel
             </button>
           </div>
@@ -195,27 +196,27 @@ export default function EscalationCard({
         {mode === "view" && (
           <>
             <button
-              className="rounded-full bg-black px-3 py-1 text-white"
+              className={buttonClasses("primary", "sm")}
               onClick={() => send({ action: "approve" }, "Sent")}
             >
               {outOfArea && isQuote ? "Send estimate anyway" : "Approve & send"}
             </button>
             {outOfArea && canPass && (
               <button
-                className="rounded-full border border-amber-300 px-3 py-1 text-amber-900"
+                className={buttonClasses("outline", "sm")}
                 onClick={() => resolve({ action: "pass" }, "Passed. No charge, and the couple isn't told.")}
               >
                 Pass (free)
               </button>
             )}
             <button
-              className="rounded-full border px-3 py-1"
+              className={buttonClasses("outline", "sm")}
               onClick={() => setMode("edit")}
             >
               Edit
             </button>
             <button
-              className="rounded-full border px-3 py-1"
+              className={buttonClasses("outline", "sm")}
               onClick={() => {
                 setText("");
                 setMode("guide");
@@ -224,7 +225,7 @@ export default function EscalationCard({
               Guide the agent
             </button>
             <button
-              className="rounded-full border px-3 py-1"
+              className={buttonClasses("outline", "sm")}
               onClick={() =>
                 resolve({ action: "take_over" }, "You're handling this thread")
               }
@@ -241,7 +242,7 @@ export default function EscalationCard({
         )}
         {mode === "edit" && (
           <button
-            className="rounded-full bg-black px-3 py-1 text-white"
+            className={buttonClasses("primary", "sm")}
             onClick={() =>
               send({ action: "edit", message: text }, "Sent your version")
             }
@@ -251,7 +252,7 @@ export default function EscalationCard({
         )}
         {mode === "guide" && (
           <button
-            className="rounded-full bg-black px-3 py-1 text-white"
+            className={buttonClasses("primary", "sm")}
             onClick={() =>
               resolve(
                 { action: "guide", guidance: text },
