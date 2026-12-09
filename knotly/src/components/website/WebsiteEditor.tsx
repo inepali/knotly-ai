@@ -72,7 +72,7 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
             )}
             <Button
               type="button"
-              color={published ? "gray" : "cyan"}
+              look={published ? "outline" : "primary"}
               disabled={pub.pending || dirty}
               title={dirty ? "Save your changes first" : undefined}
               onClick={() => pub.run(() => publishSiteAction({ published: !published }))}

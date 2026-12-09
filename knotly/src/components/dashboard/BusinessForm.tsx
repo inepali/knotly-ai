@@ -138,7 +138,7 @@ export default function BusinessForm({
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button
               type="button"
-              color={vendor.published ? "gray" : "cyan"}
+              look={vendor.published ? "outline" : "primary"}
               disabled={publish.pending || (!vendor.published && missing.length > 0)}
               onClick={() => publish.run(() => publishAction({ publish: !vendor.published }))}
             >
