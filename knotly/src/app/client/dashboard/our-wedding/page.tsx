@@ -3,6 +3,7 @@ import { requireCouple } from "@/lib/couple-session";
 import { getProject } from "@/lib/actions/wedding";
 import WeddingForm, { type WeddingFormInitial, type WeddingProgress } from "@/components/dashboard/WeddingForm";
 import { estimateProgress } from "@/lib/actions/posting";
+import { loadCoupleEstimateCards } from "@/lib/estimates";
 import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
 import PartnerCard from "@/components/dashboard/PartnerCard";
@@ -16,7 +17,7 @@ const one = (p: Param) => (Array.isArray(p) ? p[0] : p);
 
 // ?metro=charlotte-nc&need=photographer comes from a public listing page via sign-up. It only fills
 // blanks on screen; nothing is saved until the couple saves or posts.
-export default async function OurWeddingPage({ searchParams }: { searchParams: Promise<{ metro?: Param; need?: Param; joined?: Param }> }) {
+export default async function OurWeddingPage({ searchParams }: { searchParams: Promise<{ metro?: Param; need?: Param; joined?: Param; step?: Param }> }) {
   const { sb, userId } = await requireCouple();
   const prefill = await searchParams;
   const [project, { data: metros }, partners] = await Promise.all([
@@ -31,14 +32,18 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
     ? await sb.from("couple_venue_details").select("status").eq("project_id", project.id).maybeSingle()
     : { data: null };
   // For the tracker's last two steps (display only): estimates so far, and which vendor types are booked.
-  const [estimates, { data: bookedRows }] = await Promise.all([
+  const [estimates, cards, { data: bookedRows }] = await Promise.all([
     estimateProgress(sb, userId),
+    loadCoupleEstimateCards(sb),
     project
       ? sb.from("budget_items").select("category").eq("project_id", project.id).not("booked", "is", null)
       : Promise.resolve({ data: [] as { category: string }[] }),
   ]);
   const progress: WeddingProgress = {
-    estimates: estimates.ok ? estimates.data.categories.map((c) => ({ category: c.category, estimates: c.estimates, cap: c.cap })) : [],
+    estimates: estimates.ok
+      ? estimates.data.categories.map((c) => ({ category: c.category, estimates: c.estimates, cap: c.cap, waiting: c.waiting, remaining: c.remaining }))
+      : [],
+    cards,
     bookedCategories: [...new Set((bookedRows ?? []).map((r: { category: string }) => r.category))],
   };
 
@@ -88,6 +93,8 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
         metros={metros ?? []}
         today={todayInCarolinas()}
         progress={progress}
+        // ?step=4 opens "Estimates in" (old Estimates links and notifications land there).
+        startStep={Number(one(prefill.step)) || undefined}
         partnerLabel={partnerLabel}
         partnerSlot={
           partnerData ? <PartnerCard {...partnerData} suggestedName={invitee} justJoined={one(prefill.joined) === "1"} /> : undefined

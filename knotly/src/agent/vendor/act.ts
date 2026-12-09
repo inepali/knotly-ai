@@ -108,7 +108,7 @@ export async function act(
   // Both partners hear about it.
   const projectId = await projectOf(ctx.threadId);
   for (const to of projectId ? await coupleEmails(projectId) : [])
-    await notify(to, `New reply from ${ctx.vendor.business_name}`, `${ctx.vendor.business_name} replied to your inquiry.`, `${APP}/client/dashboard/vendors`);
+    await notify(to, `New reply from ${ctx.vendor.business_name}`, `${ctx.vendor.business_name} replied to your inquiry.`, `${APP}/client/dashboard/our-wedding?step=4`);
   return "sent";
 }
 

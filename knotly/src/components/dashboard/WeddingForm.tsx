@@ -10,10 +10,15 @@ import { buttonClasses, fieldClasses, labelClasses, panelClasses } from "@/compo
 import { HOURLY_CATEGORIES, VENDOR_CATEGORIES } from "@/lib/categories";
 import { saveAndPostAction, saveWeddingAction } from "@/app/client/dashboard/actions";
 import type { VenueStatus } from "@/lib/venue";
+import { THREAD_STATUS_LABEL, type EstimateCardData } from "@/lib/estimates";
+import EstimateCard from "@/components/inbox/EstimateCard";
+import MoreEstimatesButton from "@/components/dashboard/MoreEstimatesButton";
 
 /** What has happened since posting (read on the server; display only). */
 export type WeddingProgress = {
-  estimates: { category: string; estimates: number; cap: number }[];
+  estimates: { category: string; estimates: number; cap: number; waiting: number; remaining: number }[];
+  /** One card per vendor that sent an estimate (prices only once opened). */
+  cards: EstimateCardData[];
   bookedCategories: string[];
 };
 
@@ -44,7 +49,8 @@ export default function WeddingForm({
   initial,
   metros,
   today,
-  progress = { estimates: [], bookedCategories: [] },
+  progress = { estimates: [], cards: [], bookedCategories: [] },
+  startStep,
   partnerSlot,
   partnerLabel,
 }: {
@@ -52,6 +58,8 @@ export default function WeddingForm({
   metros: Metro[];
   today?: string;
   progress?: WeddingProgress;
+  /** Open on this step (1-5) instead of the first unfinished one. */
+  startStep?: number;
   /** The partner card (invite / members), shown from the header button. */
   partnerSlot?: React.ReactNode;
   /** Header button text, e.g. "Invite Sam" or "Planning with Sam". */
@@ -127,7 +135,7 @@ export default function WeddingForm({
       if (r.ok) setView(4);
       setMessage(
         r.ok
-          ? { tone: "ok", text: "Posted. Matching vendors are being asked now; their estimates will show up here and under Estimates." }
+          ? { tone: "ok", text: "Posted. Matching vendors are being asked now; their estimates will show up in step 4." }
           : { tone: "bad", text: r.error }
       );
     });
@@ -153,12 +161,12 @@ export default function WeddingForm({
     neededCount > 0 && bookedCount >= neededCount, // 5. every vendor type booked
   ];
   const current = Math.max(1, done.findIndex((d) => !d) + 1 || 5);
-  const [view, setView] = useState(current);
+  const [view, setView] = useState(startStep && startStep >= 1 && startStep <= 5 ? startStep : current);
   const STEPS = [
     { title: "The basics", heading: "Start with the basics", lead: "Your date and city are all vendors need to check they're free." },
     { title: "Pick vendors", heading: "Pick your vendors", lead: "Tell us who you still need. Vendors quote on exactly this." },
     { title: "Post to vendors", heading: "Post to vendors", lead: "Vendors free on your date who fit your budget will send estimates." },
-    { title: "Estimates in", heading: "Estimates coming in", lead: "Up to 5 per vendor type. Open one to see the price and message the vendor." },
+    { title: "Estimates in", heading: "Estimates coming in", lead: "Review an estimate to see the price. Then you can message that vendor." },
     { title: "Booked", heading: "Book your team", lead: "Record each booking in Budget so your numbers stay right." },
   ];
   const statusOf = (i: number) => (done[i] ? "Done" : i + 1 === current ? "In progress" : "Up next");
@@ -484,26 +492,74 @@ export default function WeddingForm({
             {!posted ? (
               <Empty text="Estimates start once you post to vendors." action="Go to Post to vendors" onClick={() => setView(3)} />
             ) : (
-              <>
-                <ul className="divide-y divide-gray-100">
-                  {(progress.estimates.length ? progress.estimates : picked.map((c) => ({ category: c.slug, estimates: 0, cap: 5 }))).map((c) => {
-                    const name = VENDOR_CATEGORIES.find((x) => x.slug === c.category)?.name ?? c.category;
-                    return (
-                      <li key={c.category} className="flex items-center justify-between gap-4 py-3">
-                        <span className="text-base font-semibold text-gray-900">{name}</span>
-                        <span className={clsx("rounded-full px-3 py-1 text-sm font-medium tabular-nums", c.estimates ? "bg-cyan-50 text-cyan-800" : "bg-gray-100 text-gray-600")}>
-                          {c.estimates ? `${c.estimates} of ${c.cap} estimates` : "Waiting for estimates"}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <StepFooter>
-                  <Link href="/client/dashboard/vendors" className={buttonClasses("primary", "lg")}>
-                    See estimates
-                  </Link>
-                </StepFooter>
-              </>
+              <div className="space-y-8">
+                {[...new Set([...progress.estimates.map((c) => c.category), ...progress.cards.map((c) => c.vendor?.category ?? "other")])].map((category) => {
+                  const p = progress.estimates.find((c) => c.category === category);
+                  const list = progress.cards.filter((c) => (c.vendor?.category ?? "other") === category);
+                  const name = VENDOR_CATEGORIES.find((x) => x.slug === category)?.name ?? category;
+                  return (
+                    <section key={category} aria-labelledby={`est-${category}`}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 id={`est-${category}`} className="font-display text-xl font-bold text-gray-900">
+                          {name}
+                        </h3>
+                        {p && (
+                          <p className="text-sm text-gray-600 tabular-nums">
+                            {p.estimates} of {p.cap} estimates
+                            {p.waiting > 0 && ` · ${p.waiting} still responding`}
+                          </p>
+                        )}
+                      </div>
+
+                      {list.length > 0 ? (
+                        <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+                          {list.map((c) => (
+                            <li key={c.threadId} className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="text-base font-semibold break-words text-gray-900">
+                                    {c.vendor ? (
+                                      <Link href={`/vendors/${c.vendor.id}`} className="hover:underline">
+                                        {c.vendor.name}
+                                      </Link>
+                                    ) : (
+                                      "Vendor"
+                                    )}
+                                  </p>
+                                  <p className="text-sm text-gray-600">{THREAD_STATUS_LABEL[c.threadStatus] ?? "Estimate received"}</p>
+                                </div>
+                              </div>
+                              {/* "Review estimate" reveals the price. That first open is the paid moment for
+                                  the vendor (view_quote), and unlocks messages. */}
+                              <EstimateCard estimate={c.estimate} side="couple" />
+                              {c.estimate.opened && (
+                                <Link href={`/inbox/${c.threadId}`} className={clsx(buttonClasses("outline", "md"), "mt-3 self-start")}>
+                                  Message {c.vendor?.name ?? "vendor"}
+                                </Link>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-3 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600">
+                          {p && p.remaining === 0 && p.waiting === 0
+                            ? "No available vendors for this category yet."
+                            : "Matching vendors are looking at your post. Estimates will appear here."}
+                        </p>
+                      )}
+
+                      {p && p.estimates >= p.cap && p.remaining > 0 && (
+                        <div className="mt-3">
+                          <MoreEstimatesButton category={category} />
+                        </div>
+                      )}
+                      {p && list.length > 0 && p.remaining === 0 && p.waiting === 0 && p.estimates < p.cap && (
+                        <p className="mt-3 text-sm text-gray-600">No more available vendors for this category yet.</p>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}
@@ -526,9 +582,9 @@ export default function WeddingForm({
               })}
             </ul>
             <StepFooter>
-              <Link href="/client/dashboard/vendors" className={buttonClasses("outline", "lg")}>
+              <button type="button" onClick={() => setView(4)} className={buttonClasses("outline", "lg")}>
                 Estimates
-              </Link>
+              </button>
               <Link href="/client/dashboard/budget" className={buttonClasses("primary", "lg")}>
                 Record a booking in Budget
               </Link>

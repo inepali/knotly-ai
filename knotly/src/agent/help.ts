@@ -22,8 +22,9 @@ vendor's AI agent answers on their behalf, within rules the vendor sets, and sen
 only sees vendors who sent an estimate. Estimates are not contracts; the price is confirmed in the contract.`;
 
 const COUPLE_DOC = `FOR COUPLES (pages in the sidebar):
-- Our Wedding [/client/dashboard/our-wedding]: partner names, date, city, guest count, total budget, style, and the
-  vendor types still needed, each with an optional budget. Every field is optional and saves as you go. "Post to vendors"
+- Our Wedding [/client/dashboard/our-wedding]: a five-step tracker. 1 The basics (partner names, date, city, guest count, total budget),
+  2 Pick vendors (the vendor types still needed, each with optional hours and budget), 3 Post to vendors (review, optional style and story,
+  then "Post to vendors"), 4 Estimates in, 5 Booked. Tap any step to open it. Every field is optional and "Continue" saves. "Post to vendors"
   needs a date, a city and at least one vendor type. After posting, adding a vendor type and tapping "Update post" asks vendors for that type only.
 - Venue [/client/dashboard/venue]: where the venue (or, before booking, the wedding area) is set; Our Wedding shows it read-only. Also its contact, cost and deposit, capacity,
   setting, access and end times, rules (outside catering, alcohol, candles), guest information (directions, parking,
@@ -31,8 +32,9 @@ const COUPLE_DOC = `FOR COUPLES (pages in the sidebar):
 - Wedding Party [/client/dashboard/wedding-party]: bridesmaids, groomsmen and the rest of the party, by side, with position
   (Maid of Honor, Matron of Honor, Best Man, Bridesmaid, Groomsman, Flower Girl, Ring Bearer, Usher), email, phone and notes.
   "Download PDF" prints the list; "Share via Email" opens your email app with the list. Free.
-- Estimates [/client/dashboard/vendors]: vendors who sent an estimate, grouped by category. Each category asks up to 5 vendors at a time;
-  "Get 5 more estimates" asks 5 more. The price shows once you open the estimate. If a category says no more vendors are available, nobody else matches yet.
+- Estimates [/client/dashboard/our-wedding]: step 4 of Our Wedding ("Estimates in") shows a card per vendor who sent an estimate, grouped by
+  category. Press "Review estimate" on a card to see the price; then you can message that vendor. Each category asks up to 5 vendors at a time;
+  "Get 5 more estimates" asks 5 more. If a category says no more vendors are available, nobody else matches yet.
 - Messages [/inbox]: conversations with vendors, and replies.
 - Reviews [/client/dashboard/reviews]: appears when a vendor asks you for a review; write it there and it shows on their page as from a verified Knotly couple.
 - Budget [/client/dashboard/budget]: a target per category, "Mark booked" when you commit to a vendor, and "Suggest a split" to divide your

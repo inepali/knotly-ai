@@ -48,7 +48,7 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
-      <Link href="/client/dashboard/vendors" className="text-sm text-cyan-700 underline">
+      <Link href="/client/dashboard/our-wedding?step=4" className="text-sm text-cyan-700 underline">
         ← Back to estimates
       </Link>
 
