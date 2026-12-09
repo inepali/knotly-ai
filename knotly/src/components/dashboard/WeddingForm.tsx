@@ -368,26 +368,33 @@ export default function WeddingForm({
                     <li key={c.slug} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-gray-50 px-4 py-3">
                       <span className="min-w-0 flex-1 text-base font-semibold break-words text-gray-900">{c.name}</span>
                       {HOURLY_CATEGORIES.has(c.slug) && (
-                        <label className="flex items-center gap-2 text-sm text-gray-600">
+                        <label className="flex items-center gap-2 text-sm whitespace-nowrap text-gray-600">
                           Hours
                           <input
                             inputMode="numeric"
+                            maxLength={2}
                             placeholder="6"
                             value={hours[c.slug] ?? ""}
                             onChange={(e) => setHours((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
-                            className={clsx(fieldClasses, "w-20 tabular-nums")}
+                            className={clsx(fieldClasses, "w-14! text-center tabular-nums")}
                           />
                         </label>
                       )}
-                      <label className="flex items-center gap-2 text-sm text-gray-600">
-                        Budget $
-                        <input
-                          inputMode="numeric"
-                          placeholder="optional"
-                          value={needs[c.slug]}
-                          onChange={(e) => setNeeds((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "") }))}
-                          className={clsx(fieldClasses, "w-32 tabular-nums")}
-                        />
+                      <label className="flex items-center gap-2 text-sm whitespace-nowrap text-gray-600">
+                        Budget
+                        <span className="relative">
+                          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500">
+                            $
+                          </span>
+                          <input
+                            inputMode="numeric"
+                            maxLength={5}
+                            placeholder="optional"
+                            value={needs[c.slug]}
+                            onChange={(e) => setNeeds((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "").slice(0, 5) }))}
+                            className={clsx(fieldClasses, "w-28! pl-6! tabular-nums")}
+                          />
+                        </span>
                       </label>
                       <button
                         type="button"
