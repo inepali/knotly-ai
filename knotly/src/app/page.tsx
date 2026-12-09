@@ -127,6 +127,14 @@ export default async function Home() {
           <Container>
             <SectionHeading title="How it works" className="mb-8" />
             <StepCards steps={STEPS} />
+            {/* Accurate on purpose: verification is optional for NC/SC vendors, so we point to the badge
+                rather than claiming every vendor is verified (vendor-referrals-verification-spec.md). */}
+            <IconCard
+              className="mt-4"
+              icon="shield"
+              title="Look for the Verified by Knotly badge"
+              body="We confirm the business, hear from a past client and talk with the owner before a vendor gets it."
+            />
             <Button href={coupleCta.href} color="cyan" size="lg" className="mt-8 w-full sm:w-auto">
               {coupleCta.label}
             </Button>
