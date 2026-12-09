@@ -1,14 +1,21 @@
-// src/components/dashboard/WeddingForm.tsx — the Our Wedding form. Every field is optional and
-// partial saves are fine; "Post to vendors" saves what's on screen, then posts it.
+// src/components/dashboard/WeddingForm.tsx — Our Wedding as a five-step tracker: The basics →
+// Pick vendors → Post to vendors → Estimates in → Booked. Saving and posting are unchanged: every
+// field is optional, partial saves are fine, and "Post to vendors" saves what's on screen, then
+// posts it. The tracker only decides which step's fields are on screen.
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
 import clsx from "clsx";
-import { fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
+import { buttonClasses, fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 import { HOURLY_CATEGORIES, VENDOR_CATEGORIES } from "@/lib/categories";
 import { saveAndPostAction, saveWeddingAction } from "@/app/client/dashboard/actions";
 import type { VenueStatus } from "@/lib/venue";
+
+/** What has happened since posting (read on the server; display only). */
+export type WeddingProgress = {
+  estimates: { category: string; estimates: number; cap: number }[];
+  bookedCategories: string[];
+};
 
 export type WeddingFormInitial = {
   partnerNames: string;
@@ -33,7 +40,23 @@ type Metro = { slug: string; name: string; state: string };
 const groups = [...new Set(VENDOR_CATEGORIES.map((c) => c.group))];
 
 /** `today` (YYYY-MM-DD) comes from the server, so the countdown is the same on server and client. */
-export default function WeddingForm({ initial, metros, today }: { initial: WeddingFormInitial; metros: Metro[]; today?: string }) {
+export default function WeddingForm({
+  initial,
+  metros,
+  today,
+  progress = { estimates: [], bookedCategories: [] },
+  partnerSlot,
+  partnerLabel,
+}: {
+  initial: WeddingFormInitial;
+  metros: Metro[];
+  today?: string;
+  progress?: WeddingProgress;
+  /** The partner card (invite / members), shown from the header button. */
+  partnerSlot?: React.ReactNode;
+  /** Header button text, e.g. "Invite Sam" or "Planning with Sam". */
+  partnerLabel?: string;
+}) {
   const [v, setV] = useState({
     partnerNames: initial.partnerNames,
     weddingDate: initial.weddingDate,
@@ -54,10 +77,6 @@ export default function WeddingForm({ initial, metros, today }: { initial: Weddi
   );
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
-  // Display only: which vendor group is open (the first one with a pick, else the first).
-  const [openGroup, setOpenGroup] = useState<string | null>(
-    () => groups.find((g) => VENDOR_CATEGORIES.some((c) => c.group === g && initial.needs.some((n) => n.category === c.slug))) ?? groups[0]
-  );
 
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setV((s) => ({ ...s, [k]: e.target.value }));
@@ -92,218 +111,223 @@ export default function WeddingForm({ initial, metros, today }: { initial: Weddi
   const canPost = !!v.weddingDate && !!v.metro && Object.keys(needs).length > 0;
   const posted = !!initial.postedAt;
 
-  function save() {
+  function save(then?: () => void) {
     setMessage(null);
     start(async () => {
       // The server action's input type is the shared Zod schema's; categories are validated there.
       const r = await saveWeddingAction(payload() as never);
-      setMessage(r.ok ? { tone: "ok", text: "Saved." } : { tone: "bad", text: r.error });
+      if (r.ok && then) then();
+      else setMessage(r.ok ? { tone: "ok", text: "Saved." } : { tone: "bad", text: r.error });
     });
   }
   function post() {
     setMessage(null);
     start(async () => {
       const r = await saveAndPostAction(payload() as never);
+      if (r.ok) setView(4);
       setMessage(
         r.ok
-          ? {
-              tone: "ok",
-              text: "Posted. Matching vendors are being asked now; their estimates will show up under Estimates.",
-            }
+          ? { tone: "ok", text: "Posted. Matching vendors are being asked now; their estimates will show up here and under Estimates." }
           : { tone: "bad", text: r.error }
       );
     });
   }
 
-  // ---- display-only values for the summary card and the checklist (no effect on what's saved) ----
+  // ---- the tracker (display only; nothing here changes what's saved) ----
   const city = metros.find((m) => m.slug === v.metro);
   const picked = VENDOR_CATEGORIES.filter((c) => c.slug in needs);
   const money = (n: number) => `$${n.toLocaleString("en-US")}`;
   const totalBudget = whole(v.budgetTotal);
-  const setAside = Object.values(needs).reduce((n, b) => n + (whole(b) ?? 0), 0);
+  const guests = whole(v.guestCount);
   const date = v.weddingDate ? new Date(`${v.weddingDate}T12:00:00`) : null;
   const daysToGo = date && today ? Math.round((date.getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000) : null;
-  const checks = [
-    { label: "Date", done: !!v.weddingDate },
-    { label: "City", done: !!v.metro },
-    { label: "At least one vendor type", done: picked.length > 0 },
+  const estimatesIn = progress.estimates.reduce((n, c) => n + c.estimates, 0);
+  const bookedCount = progress.bookedCategories.length;
+  const neededCount = Math.max(initial.needs.length, picked.length);
+
+  const done = [
+    !!initial.weddingDate && !!initial.metro, // 1. basics saved (what posting needs)
+    initial.needs.length > 0, // 2. vendor types saved
+    posted, // 3. posted
+    estimatesIn > 0, // 4. at least one estimate
+    neededCount > 0 && bookedCount >= neededCount, // 5. every vendor type booked
   ];
-  const doneCount = checks.filter((c) => c.done).length;
-  const hasStory = !!(v.style || v.loveStory || v.projectDetails);
+  const current = Math.max(1, done.findIndex((d) => !d) + 1 || 5);
+  const [view, setView] = useState(current);
+  const STEPS = [
+    { title: "The basics", heading: "Start with the basics", lead: "Your date and city are all vendors need to check they're free." },
+    { title: "Pick vendors", heading: "Pick your vendors", lead: "Tell us who you still need. Vendors quote on exactly this." },
+    { title: "Post to vendors", heading: "Post to vendors", lead: "Vendors free on your date who fit your budget will send estimates." },
+    { title: "Estimates in", heading: "Estimates coming in", lead: "Up to 5 per vendor type. Open one to see the price and message the vendor." },
+    { title: "Booked", heading: "Book your team", lead: "Record each booking in Budget so your numbers stay right." },
+  ];
+  const statusOf = (i: number) => (done[i] ? "Done" : i + 1 === current ? "In progress" : "Up next");
+  const step = STEPS[view - 1];
 
   return (
-    <form
-      className="mt-6 space-y-5 pb-4 [scroll-padding-bottom:8rem]"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-    >
-      {/* Summary */}
-      <section aria-label="Wedding summary" className="rounded-3xl bg-gray-900 p-5 text-white sm:p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="font-display text-2xl font-extrabold tracking-tight break-words">{v.partnerNames.trim() || "Your wedding"}</p>
-            <p className="mt-1 text-[0.9375rem] text-gray-300">
-              {date ? date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Date not set"}
-              {city ? ` · ${city.name}, ${city.state}` : ""}
-            </p>
-          </div>
+    // A div, not a form: the partner card in the header has its own <form>, and forms can't nest.
+    <div className="space-y-6">
+      {/* Header: who, when, where; days to go; invite */}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl font-bold tracking-tight break-words text-gray-900 sm:text-4xl">
+            {v.partnerNames.trim() || "Our Wedding"}
+          </h1>
+          <p className="mt-1.5 text-base text-gray-600">
+            {[
+              date ? date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Date not set",
+              city && `${city.name}, ${city.state}`,
+              guests && `${guests.toLocaleString("en-US")} guests`,
+              totalBudget && money(totalBudget),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           {daysToGo !== null && daysToGo >= 0 && (
-            <div className="flex-none rounded-2xl bg-white/10 px-3 py-2 text-center">
-              <p className="font-display text-2xl leading-none font-extrabold tabular-nums">
-                {daysToGo}
-              </p>
-              <p className="mt-1 text-xs text-gray-300">{daysToGo === 1 ? "day to go" : "days to go"}</p>
-            </div>
+            <span className="inline-flex min-h-10 items-center rounded-full bg-gray-900 px-4 text-sm font-semibold text-white tabular-nums">
+              {daysToGo} {daysToGo === 1 ? "day" : "days"} to go
+            </span>
+          )}
+          {partnerSlot && (
+            <details className="group relative">
+              <summary className={clsx(buttonClasses("outline", "md"), "list-none rounded-full [&::-webkit-details-marker]:hidden")}>
+                {partnerLabel ?? "Invite your partner"}
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 w-[min(32rem,calc(100vw-2rem))]">{partnerSlot}</div>
+            </details>
           )}
         </div>
-        <dl className="mt-4 grid grid-cols-3 gap-2">
-          {[
-            ["Guests", whole(v.guestCount)?.toLocaleString("en-US") ?? "—"],
-            ["Budget", totalBudget ? money(totalBudget) : "—"],
-            ["Vendors", `${picked.length} ${picked.length === 1 ? "type" : "types"}`],
-          ].map(([k, val]) => (
-            <div key={k} className="rounded-xl bg-white/10 p-3">
-              <dt className="text-xs text-gray-300">{k}</dt>
-              <dd className="text-base font-bold tabular-nums">{val}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      </header>
 
-      {/* Ready to post: the same three things canPost checks */}
-      {!posted && (
-        <section aria-labelledby="ready-h" className={clsx(panelClasses, "p-4")}>
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="ready-h" className="font-display text-base font-bold">
-              Ready to post
-            </h2>
-            <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800">{doneCount} of 3</span>
-          </div>
-          <div className="mt-3 h-1.5 rounded-full bg-gray-200" aria-hidden="true">
-            <div className="h-1.5 rounded-full bg-cyan-600 transition-[width] motion-reduce:transition-none" style={{ width: `${(doneCount / 3) * 100}%` }} />
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-            {checks.map((c) => (
-              <li key={c.label} className={clsx("flex items-center gap-1.5", c.done ? "text-cyan-800" : "text-gray-600")}>
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="size-4">
-                  <path d={c.done ? "M5 12.5l4.5 4.5L19 7.5" : "M12 5v14M5 12h14"} />
-                </svg>
-                {c.label}
-                <span className="sr-only">{c.done ? "(done)" : "(missing)"}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* Tracker */}
+      <section aria-labelledby="step-h" className={clsx(panelClasses, "p-5 sm:p-8")}>
+        <p className="text-xs font-semibold tracking-widest text-cyan-800 uppercase">
+          Step {view} of 5{posted ? " · Live" : ""}
+        </p>
+        <h2 id="step-h" className="mt-1 font-display text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+          {step.heading}
+        </h2>
+        <p className="mt-1 text-base text-gray-600">{step.lead}</p>
 
-      {/* 1. The basics */}
-      <section aria-labelledby="basics-h" className={clsx(panelClasses, "space-y-4 p-5 sm:p-6")}>
-        <StepHeading n={1} id="basics-h">
-          The basics
-        </StepHeading>
-        <Field label="Partner names">
-          <input className={fieldClasses} value={v.partnerNames} onChange={set("partnerNames")} placeholder="Priya & Sam" />
-        </Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Wedding date">
-            <input type="date" className={fieldClasses} value={v.weddingDate} onChange={set("weddingDate")} />
-          </Field>
-          <Field label="City">
-            <select className={fieldClasses} value={v.metro} onChange={set("metro")}>
-              <option value="">Choose a city</option>
-              {metros.map((m) => (
-                <option key={m.slug} value={m.slug}>
-                  {m.name}, {m.state}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Guests">
-            <input inputMode="numeric" className={fieldClasses} value={v.guestCount} onChange={set("guestCount")} placeholder="120" />
-          </Field>
-          <Field label="Total budget (USD)">
-            <input inputMode="numeric" className={fieldClasses} value={v.budgetTotal} onChange={set("budgetTotal")} placeholder="30000" />
-          </Field>
-        </div>
-        {/* The venue is edited on the Venue page (same columns); shown here read-only. */}
-        <div>
-          <span className={labelClasses}>Venue</span>
-          <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
-            <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-lg bg-cyan-50 text-cyan-700">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5">
-                <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
-                <circle cx="12" cy="9.5" r="2.5" />
-              </svg>
-            </span>
-            <div className="min-w-0 flex-1 text-sm">
-              {initial.venue ? (
-                <>
-                  <span className="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
-                    {initial.venue}
-                    <span
-                      className={clsx(
-                        "rounded-full px-2 py-0.5 text-xs font-medium",
-                        initial.venueStatus === "booked" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"
-                      )}
-                    >
-                      {initial.venueStatus === "booked" ? "Booked" : "Considering"}
-                    </span>
-                  </span>
-                  <span className="block text-xs text-gray-600">{initial.venueAddress ?? "Vendors use this to check if they travel to your wedding."}</span>
-                </>
-              ) : initial.area ? (
-                <span className="text-gray-700">
-                  Not booked yet · <span className="font-semibold text-gray-900">{initial.area}</span>
-                </span>
-              ) : (
-                <span className="text-gray-600">No venue yet. Vendors use it to check if they travel to you.</span>
+        <div className="mt-6 grid grid-cols-5 gap-2" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <span
+              key={s.title}
+              className={clsx(
+                "h-2 rounded-full",
+                done[i]
+                  ? "bg-cyan-700"
+                  : i + 1 === current
+                    ? "bg-[repeating-linear-gradient(135deg,var(--color-cyan-700)_0_6px,var(--color-cyan-300)_6px_12px)]"
+                    : "bg-gray-200"
               )}
-            </div>
-            <Link
-              href="/client/dashboard/venue"
-              className="flex min-h-11 flex-none items-center rounded-lg px-2 text-sm font-semibold text-cyan-700 hover:underline focus-visible:outline-2 focus-visible:outline-cyan-700"
-            >
-              {initial.venue || initial.area ? "Edit" : "Add"}
-              <span className="sr-only"> venue on the Venue page</span>
-            </Link>
-          </div>
+            />
+          ))}
         </div>
-      </section>
 
-      {/* 2. Vendors you need */}
-      <section aria-labelledby="vendors-h" className={clsx(panelClasses, "p-5 sm:p-6")}>
-        <StepHeading n={2} id="vendors-h">
-          Vendors you need
-        </StepHeading>
-        <p className="mt-1 text-sm text-gray-600">Tap to add. Hours and budget are optional; without a budget, your total is used.</p>
-        <div className="mt-3 divide-y divide-gray-100 border-y border-gray-100">
-          {groups.map((g) => {
-            const items = VENDOR_CATEGORIES.filter((c) => c.group === g);
-            const count = items.filter((c) => c.slug in needs).length;
-            const open = openGroup === g;
-            const panelId = `group-${g.replace(/\W+/g, "-").toLowerCase()}`;
+        <ol className="mt-4 grid grid-cols-5 gap-2">
+          {STEPS.map((s, i) => {
+            const n = i + 1;
+            const selected = n === view;
             return (
-              <div key={g}>
+              <li key={s.title}>
                 <button
                   type="button"
-                  aria-expanded={open}
-                  aria-controls={panelId}
-                  onClick={() => setOpenGroup(open ? null : g)}
-                  className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 text-left text-[0.9375rem] font-semibold text-gray-900 focus-visible:outline-2 focus-visible:outline-cyan-700"
+                  onClick={() => {
+                    setMessage(null);
+                    setView(n);
+                  }}
+                  aria-current={n === current ? "step" : undefined}
+                  aria-pressed={selected}
+                  className={clsx(
+                    "flex h-full w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 px-1 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700",
+                    selected ? "border-cyan-700 bg-white" : "border-transparent hover:bg-gray-50"
+                  )}
                 >
-                  <span>
-                    {g}
-                    {count > 0 && <span className="ml-1.5 font-medium text-cyan-700">· {count}</span>}
+                  <span
+                    className={clsx(
+                      "flex size-9 items-center justify-center rounded-full text-sm font-semibold",
+                      done[i]
+                        ? "bg-cyan-700 text-white"
+                        : n === current
+                          ? "bg-white text-cyan-800 ring-2 ring-cyan-700 ring-offset-2 ring-offset-cyan-50"
+                          : "bg-gray-100 text-gray-600"
+                    )}
+                  >
+                    {done[i] ? (
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="size-4">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    ) : (
+                      n
+                    )}
                   </span>
-                  <span aria-hidden="true" className="text-xl text-gray-500">
-                    {open ? "−" : "+"}
-                  </span>
+                  <span className="text-xs font-semibold break-words text-gray-900 sm:text-sm">{s.title}</span>
+                  <span className="hidden text-xs text-gray-600 sm:block">{statusOf(i)}</span>
+                  <span className="sr-only sm:hidden">{statusOf(i)}</span>
                 </button>
-                {open && (
-                  <div id={panelId} className="flex flex-wrap gap-2 pb-4">
-                    {items.map((c) => {
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      {/* The selected step */}
+      <form
+        aria-label={step.title}
+        className={clsx(panelClasses, "p-5 sm:p-8")}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        {view === 1 && (
+          <div className="space-y-5">
+            <Field label="Partner names">
+              <input className={fieldClasses} value={v.partnerNames} onChange={set("partnerNames")} placeholder="Priya & Sam" />
+            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Wedding date">
+                <input type="date" className={fieldClasses} value={v.weddingDate} onChange={set("weddingDate")} />
+              </Field>
+              <Field label="City">
+                <select className={fieldClasses} value={v.metro} onChange={set("metro")}>
+                  <option value="">Choose a city</option>
+                  {metros.map((m) => (
+                    <option key={m.slug} value={m.slug}>
+                      {m.name}, {m.state}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Guests">
+                <input inputMode="numeric" className={fieldClasses} value={v.guestCount} onChange={set("guestCount")} placeholder="120" />
+              </Field>
+              <Field label="Total budget (USD)">
+                <input inputMode="numeric" className={fieldClasses} value={v.budgetTotal} onChange={set("budgetTotal")} placeholder="30000" />
+              </Field>
+            </div>
+            <VenueRow initial={initial} />
+            <StepFooter>
+              <button type="button" disabled={pending} onClick={() => save(() => setView(2))} className={buttonClasses("primary", "lg")}>
+                {pending ? "Saving…" : "Continue"}
+              </button>
+            </StepFooter>
+          </div>
+        )}
+
+        {view === 2 && (
+          <div>
+            <h3 className="font-display text-xl font-bold text-gray-900">What do you still need?</h3>
+            <p className="mt-1 text-base text-gray-600">Tap to add. Leave budgets blank and we&apos;ll use your total.</p>
+            <div className="mt-5 space-y-5">
+              {groups.map((g) => (
+                <fieldset key={g}>
+                  <legend className="text-xs font-semibold tracking-widest text-gray-600 uppercase">{g}</legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {VENDOR_CATEGORIES.filter((c) => c.group === g).map((c) => {
                       const on = c.slug in needs;
                       return (
                         <button
@@ -312,8 +336,8 @@ export default function WeddingForm({ initial, metros, today }: { initial: Weddi
                           aria-pressed={on}
                           onClick={() => toggle(c.slug)}
                           className={clsx(
-                            "min-h-11 cursor-pointer rounded-full px-4 text-sm font-medium ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 motion-reduce:transition-none",
-                            on ? "bg-cyan-700 text-white ring-cyan-700" : "bg-white text-gray-900 ring-gray-300 hover:ring-cyan-700"
+                            "min-h-11 cursor-pointer rounded-full px-4 text-base font-medium ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700",
+                            on ? "bg-cyan-700 text-white ring-cyan-700" : "bg-white text-gray-900 ring-gray-300 hover:ring-gray-400"
                           )}
                         >
                           <span aria-hidden="true">{on ? "✓ " : "+ "}</span>
@@ -322,150 +346,263 @@ export default function WeddingForm({ initial, metros, today }: { initial: Weddi
                       );
                     })}
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {picked.length > 0 && (
-          <div className="mt-5">
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <h3 className="font-semibold text-gray-900">Your list</h3>
-              {totalBudget ? (
-                <span className="text-gray-600 tabular-nums">
-                  {money(setAside)} of {money(totalBudget)} set aside
-                </span>
-              ) : null}
-            </div>
-            <ul className="mt-2 space-y-2">
-              {picked.map((c) => (
-                <li key={c.slug} className="flex items-end gap-2 rounded-xl border border-gray-200 p-2.5">
-                  <span className="min-w-0 flex-1 self-center text-sm font-semibold break-words text-gray-900">{c.name}</span>
-                  {HOURLY_CATEGORIES.has(c.slug) && (
-                    <label className="block w-16 flex-none text-sm font-medium text-gray-900">
-                      Hours
-                      <input
-                        inputMode="numeric"
-                        placeholder="6"
-                        value={hours[c.slug] ?? ""}
-                        onChange={(e) => setHours((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
-                        className={clsx(fieldClasses, "mt-0.5 min-h-11 text-right tabular-nums")}
-                      />
-                    </label>
-                  )}
-                  <label className="block w-24 flex-none text-sm font-medium text-gray-900">
-                    Budget
-                    <span className="relative mt-0.5 block">
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-sm text-gray-500">
-                        $
-                      </span>
-                      <input
-                        inputMode="numeric"
-                        placeholder="0"
-                        value={needs[c.slug]}
-                        onChange={(e) => setNeeds((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "") }))}
-                        className={clsx(fieldClasses, "min-h-11 pl-6 text-right tabular-nums")}
-                      />
-                    </span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => toggle(c.slug)}
-                    aria-label={`Remove ${c.name}`}
-                    className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-lg text-xl text-gray-600 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-cyan-700"
-                  >
-                    ×
-                  </button>
-                </li>
+                </fieldset>
               ))}
-            </ul>
+            </div>
+
+            {picked.length > 0 && (
+              <div className="mt-6 border-t border-gray-200 pt-5">
+                <h4 className="text-base font-semibold text-gray-900">
+                  Your list · {picked.length} {picked.length === 1 ? "vendor" : "vendors"}
+                </h4>
+                <ul className="mt-3 space-y-2">
+                  {picked.map((c) => (
+                    <li key={c.slug} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-gray-50 px-4 py-3">
+                      <span className="min-w-0 flex-1 text-base font-semibold break-words text-gray-900">{c.name}</span>
+                      {HOURLY_CATEGORIES.has(c.slug) && (
+                        <label className="flex items-center gap-2 text-sm text-gray-600">
+                          Hours
+                          <input
+                            inputMode="numeric"
+                            placeholder="6"
+                            value={hours[c.slug] ?? ""}
+                            onChange={(e) => setHours((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
+                            className={clsx(fieldClasses, "w-20 tabular-nums")}
+                          />
+                        </label>
+                      )}
+                      <label className="flex items-center gap-2 text-sm text-gray-600">
+                        Budget $
+                        <input
+                          inputMode="numeric"
+                          placeholder="optional"
+                          value={needs[c.slug]}
+                          onChange={(e) => setNeeds((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "") }))}
+                          className={clsx(fieldClasses, "w-32 tabular-nums")}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => toggle(c.slug)}
+                        aria-label={`Remove ${c.name}`}
+                        className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-lg text-xl text-gray-600 hover:bg-gray-200"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <StepFooter>
+              <button
+                type="button"
+                disabled={pending || picked.length === 0}
+                onClick={() => save(() => setView(3))}
+                className={buttonClasses("primary", "lg")}
+              >
+                {pending ? "Saving…" : picked.length ? `Continue with ${picked.length} ${picked.length === 1 ? "vendor" : "vendors"}` : "Pick at least one vendor"}
+              </button>
+            </StepFooter>
           </div>
         )}
-      </section>
 
-      {/* 3. Style & story (optional, folded unless there's something in it) */}
-      <details open={hasStory} className={clsx(panelClasses, "group p-5 sm:p-6")}>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 [&::-webkit-details-marker]:hidden">
-          <span className="flex items-center gap-3">
-            <StepNumber n={3} />
-            <span className="font-display text-lg font-bold">Style &amp; story</span>
-            <span className="text-xs font-medium text-gray-600">optional</span>
-          </span>
-          <span aria-hidden="true" className="text-xl text-gray-500 transition-transform group-open:rotate-45 motion-reduce:transition-none">
-            +
-          </span>
-        </summary>
-        <div className="mt-4 space-y-4">
-          <Field label="Style">
-            <input className={fieldClasses} value={v.style} onChange={set("style")} placeholder="boho, outdoor, golden hour" />
-          </Field>
-          <Field label="Your love story">
-            <textarea
-              className={fieldClasses}
-              rows={4}
-              maxLength={2000}
-              value={v.loveStory}
-              onChange={set("loveStory")}
-              placeholder="How you met, what your day means to you."
-            />
-          </Field>
-          <Field label="Details for vendors">
-            <textarea
-              className={fieldClasses}
-              rows={4}
-              maxLength={2000}
-              value={v.projectDetails}
-              onChange={set("projectDetails")}
-              placeholder="Timeline, must-have shots or songs, venue rules, what you expect from them."
-            />
-          </Field>
-          <p className="text-xs text-gray-600">Vendors read this to understand what matters to you.</p>
-        </div>
-      </details>
+        {view === 3 && (
+          <div className="space-y-6">
+            <div>
+              <h3 className="font-display text-xl font-bold text-gray-900">What vendors will see</h3>
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                {[
+                  ["Date", date ? date.toLocaleDateString("en-US", { dateStyle: "long" }) : null, 1],
+                  ["City", city ? `${city.name}, ${city.state}` : null, 1],
+                  ["Guests", guests ? guests.toLocaleString("en-US") : null, 1],
+                  ["Budget", totalBudget ? money(totalBudget) : null, 1],
+                  ["Vendors", picked.length ? picked.map((c) => c.name).join(", ") : null, 2],
+                ].map(([k, val, go]) => (
+                  <div key={k as string} className={clsx("rounded-xl bg-gray-50 px-4 py-3", k === "Vendors" && "sm:col-span-2")}>
+                    <dt className="text-sm text-gray-600">{k}</dt>
+                    <dd className="mt-0.5 flex items-center justify-between gap-3 text-base font-semibold text-gray-900">
+                      {val ?? <span className="font-normal text-gray-600">Not set</span>}
+                      <button type="button" onClick={() => setView(go as number)} className="text-sm font-semibold text-cyan-700 hover:underline">
+                        Edit<span className="sr-only"> {k}</span>
+                      </button>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <details open={!!(v.style || v.loveStory || v.projectDetails)} className="group rounded-xl border border-gray-200 p-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span>
+                  <span className="text-base font-semibold text-gray-900">Tell vendors more</span>{" "}
+                  <span className="text-sm text-gray-600">optional</span>
+                </span>
+                <span aria-hidden="true" className="text-xl text-gray-500 transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <div className="mt-4 space-y-4">
+                <Field label="Style">
+                  <input className={fieldClasses} value={v.style} onChange={set("style")} placeholder="boho, outdoor, golden hour" />
+                </Field>
+                <Field label="Your love story">
+                  <textarea className={fieldClasses} rows={4} maxLength={2000} value={v.loveStory} onChange={set("loveStory")} placeholder="How you met, what your day means to you." />
+                </Field>
+                <Field label="Details for vendors">
+                  <textarea
+                    className={fieldClasses}
+                    rows={4}
+                    maxLength={2000}
+                    value={v.projectDetails}
+                    onChange={set("projectDetails")}
+                    placeholder="Timeline, must-have shots or songs, venue rules, what you expect from them."
+                  />
+                </Field>
+              </div>
+            </details>
+            <StepFooter
+              hint={
+                !canPost
+                  ? "To post, add your date, city and at least one vendor type."
+                  : posted
+                    ? `Posted ${new Date(initial.postedAt!).toLocaleDateString("en-US", { dateStyle: "medium" })}. Adding a vendor type and updating asks vendors for that type only.`
+                    : undefined
+              }
+            >
+              <button type="submit" disabled={pending} className={buttonClasses("outline", "lg")}>
+                Save
+              </button>
+              <button type="button" disabled={pending || !canPost} onClick={post} className={buttonClasses("primary", "lg")}>
+                {pending ? "Posting…" : posted ? "Update post" : "Post to vendors"}
+              </button>
+            </StepFooter>
+          </div>
+        )}
 
-      {/* Save / Post, pinned to the bottom of the screen */}
-      <div className="sticky bottom-0 z-10 rounded-t-2xl border-t border-gray-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(17,24,39,0.06)] backdrop-blur-sm print:hidden">
-        <div className="flex gap-3">
-          <Button type="submit" variant="outline" disabled={pending} size="lg">
-            {pending ? "Saving…" : "Save"}
-          </Button>
-          <Button type="button" color="cyan" disabled={pending || !canPost} onClick={post} size="lg" className="flex-1">
-            {posted ? "Update post" : "Post to vendors"}
-          </Button>
-        </div>
-        {message ? (
-          <p role="status" className={clsx("mt-2 text-center text-sm", message.tone === "ok" ? "text-emerald-700" : "text-red-600")}>
+        {view === 4 && (
+          <div>
+            {!posted ? (
+              <Empty text="Estimates start once you post to vendors." action="Go to Post to vendors" onClick={() => setView(3)} />
+            ) : (
+              <>
+                <ul className="divide-y divide-gray-100">
+                  {(progress.estimates.length ? progress.estimates : picked.map((c) => ({ category: c.slug, estimates: 0, cap: 5 }))).map((c) => {
+                    const name = VENDOR_CATEGORIES.find((x) => x.slug === c.category)?.name ?? c.category;
+                    return (
+                      <li key={c.category} className="flex items-center justify-between gap-4 py-3">
+                        <span className="text-base font-semibold text-gray-900">{name}</span>
+                        <span className={clsx("rounded-full px-3 py-1 text-sm font-medium tabular-nums", c.estimates ? "bg-cyan-50 text-cyan-800" : "bg-gray-100 text-gray-600")}>
+                          {c.estimates ? `${c.estimates} of ${c.cap} estimates` : "Waiting for estimates"}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <StepFooter>
+                  <Link href="/client/dashboard/vendors" className={buttonClasses("primary", "lg")}>
+                    See estimates
+                  </Link>
+                </StepFooter>
+              </>
+            )}
+          </div>
+        )}
+
+        {view === 5 && (
+          <div>
+            <p className="font-display text-4xl font-extrabold tracking-tight text-gray-900 tabular-nums">
+              {bookedCount} <span className="text-xl font-semibold text-gray-600">of {neededCount || 0} vendor types booked</span>
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {picked.map((c) => {
+                const isBooked = progress.bookedCategories.includes(c.slug);
+                return (
+                  <li key={c.slug} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", isBooked ? "bg-cyan-700 text-white" : "bg-gray-100 text-gray-700")}>
+                    {isBooked ? "✓ " : ""}
+                    {c.name}
+                    <span className="sr-only">{isBooked ? " (booked)" : " (not booked yet)"}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <StepFooter>
+              <Link href="/client/dashboard/vendors" className={buttonClasses("outline", "lg")}>
+                Estimates
+              </Link>
+              <Link href="/client/dashboard/budget" className={buttonClasses("primary", "lg")}>
+                Record a booking in Budget
+              </Link>
+            </StepFooter>
+          </div>
+        )}
+
+        {message && (
+          <p role="status" className={clsx("mt-4 text-right text-sm", message.tone === "ok" ? "text-emerald-700" : "text-red-600")}>
             {message.text}
           </p>
-        ) : (
-          <p className="mt-2 text-center text-xs text-gray-600">
-            {!canPost
-              ? "To post, add your date, city and at least one vendor type."
-              : posted
-                ? `Posted ${new Date(initial.postedAt!).toLocaleDateString("en-US", { dateStyle: "medium" })}. Adding a vendor type and updating asks vendors for that type only.`
-                : "Vendors free on your date who fit your budget will send estimates."}
-          </p>
         )}
+      </form>
+    </div>
+  );
+}
+
+function StepFooter({ children, hint }: { children: React.ReactNode; hint?: string }) {
+  return (
+    <div className="mt-6 border-t border-gray-200 pt-5">
+      <div className="flex flex-wrap justify-end gap-3">{children}</div>
+      {hint && <p className="mt-2 text-right text-sm text-gray-600">{hint}</p>}
+    </div>
+  );
+}
+
+function Empty({ text, action, onClick }: { text: string; action: string; onClick: () => void }) {
+  return (
+    <div className="rounded-xl bg-gray-50 px-5 py-8 text-center">
+      <p className="text-base text-gray-700">{text}</p>
+      <button type="button" onClick={onClick} className={clsx(buttonClasses("outline", "md"), "mt-4")}>
+        {action}
+      </button>
+    </div>
+  );
+}
+
+/** The venue is edited on the Venue page (same columns); shown here read-only. */
+function VenueRow({ initial }: { initial: WeddingFormInitial }) {
+  return (
+    <div>
+      <span className={labelClasses}>Venue</span>
+      <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
+        <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-lg bg-cyan-50 text-cyan-700">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5">
+            <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+            <circle cx="12" cy="9.5" r="2.5" />
+          </svg>
+        </span>
+        <div className="min-w-0 flex-1 text-sm">
+          {initial.venue ? (
+            <>
+              <span className="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
+                {initial.venue}
+                <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", initial.venueStatus === "booked" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800")}>
+                  {initial.venueStatus === "booked" ? "Booked" : "Considering"}
+                </span>
+              </span>
+              <span className="block text-xs text-gray-600">{initial.venueAddress ?? "Vendors use this to check if they travel to your wedding."}</span>
+            </>
+          ) : initial.area ? (
+            <span className="text-gray-700">
+              Not booked yet · <span className="font-semibold text-gray-900">{initial.area}</span>
+            </span>
+          ) : (
+            <span className="text-gray-600">No venue yet. Vendors use it to check if they travel to you.</span>
+          )}
+        </div>
+        <Link href="/client/dashboard/venue" className="flex min-h-10 flex-none items-center rounded-lg px-2 text-sm font-semibold text-cyan-700 hover:underline">
+          {initial.venue || initial.area ? "Edit" : "Add"}
+          <span className="sr-only"> venue on the Venue page</span>
+        </Link>
       </div>
-    </form>
-  );
-}
-
-function StepNumber({ n }: { n: number }) {
-  return (
-    <span aria-hidden="true" className="flex size-7 flex-none items-center justify-center rounded-full bg-gray-900 text-xs font-bold text-white">
-      {n}
-    </span>
-  );
-}
-
-function StepHeading({ n, id, children }: { n: number; id: string; children: React.ReactNode }) {
-  return (
-    <h2 id={id} className="flex items-center gap-3 font-display text-lg font-bold">
-      <StepNumber n={n} />
-      {children}
-    </h2>
+    </div>
   );
 }
 

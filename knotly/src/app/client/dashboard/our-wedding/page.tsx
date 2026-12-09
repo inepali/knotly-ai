@@ -1,7 +1,8 @@
 // Our Wedding: who's planning (partner invite), the form, and "Post to vendors".
 import { requireCouple } from "@/lib/couple-session";
 import { getProject } from "@/lib/actions/wedding";
-import WeddingForm, { type WeddingFormInitial } from "@/components/dashboard/WeddingForm";
+import WeddingForm, { type WeddingFormInitial, type WeddingProgress } from "@/components/dashboard/WeddingForm";
+import { estimateProgress } from "@/lib/actions/posting";
 import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
 import PartnerCard from "@/components/dashboard/PartnerCard";
@@ -29,6 +30,17 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
   const { data: venueDetails } = project
     ? await sb.from("couple_venue_details").select("status").eq("project_id", project.id).maybeSingle()
     : { data: null };
+  // For the tracker's last two steps (display only): estimates so far, and which vendor types are booked.
+  const [estimates, { data: bookedRows }] = await Promise.all([
+    estimateProgress(sb, userId),
+    project
+      ? sb.from("budget_items").select("category").eq("project_id", project.id).not("booked", "is", null)
+      : Promise.resolve({ data: [] as { category: string }[] }),
+  ]);
+  const progress: WeddingProgress = {
+    estimates: estimates.ok ? estimates.data.categories.map((c) => ({ category: c.category, estimates: c.estimates, cap: c.cap })) : [],
+    bookedCategories: [...new Set((bookedRows ?? []).map((r: { category: string }) => r.category))],
+  };
 
   const initial: WeddingFormInitial = {
     partnerNames: project?.partner_names ?? "",
@@ -58,20 +70,29 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
     initial.needs.push({ category: needParam, budget: null, hours: null });
   }
 
+  const partnerData = project && partners.ok ? partners.data : null;
+  const invitee = project && partnerData ? secondName(project.partner_names, partnerData.owner?.full_name ?? null) : "";
+  const other = partnerData ? (partnerData.isOwner ? partnerData.partner : partnerData.owner) : null;
+  const partnerLabel = partnerData?.partner
+    ? `Planning with ${other?.full_name?.split(" ")[0] || "your partner"}`
+    : partnerData?.invite
+      ? "Invite sent"
+      : `+ Invite ${invitee || "your partner"}`;
+
   return (
     <div>
-      <h1 className="font-display text-3xl font-bold tracking-tight">Our Wedding</h1>
-      <p className="mt-1 text-[0.9375rem] text-gray-600">Fill in what you know. Post to vendors when you&apos;re ready.</p>
-      {/* Before the wedding is saved there's nothing to share yet; the card appears after the first save. */}
-      {project && partners.ok && (
-        <PartnerCard
-          {...partners.data}
-          suggestedName={secondName(project.partner_names, partners.data.owner?.full_name ?? null)}
-          justJoined={one(prefill.joined) === "1"}
-        />
-      )}
-      {/* Request time on the server; the form only uses it for the "days to go" count. */}
-      <WeddingForm initial={initial} metros={metros ?? []} today={todayInCarolinas()} />
+      {/* The header (names, date, days to go, invite) is part of the form so it updates as you type. Before the
+          wedding is saved there's nothing to share yet, so the invite appears after the first save. */}
+      <WeddingForm
+        initial={initial}
+        metros={metros ?? []}
+        today={todayInCarolinas()}
+        progress={progress}
+        partnerLabel={partnerLabel}
+        partnerSlot={
+          partnerData ? <PartnerCard {...partnerData} suggestedName={invitee} justJoined={one(prefill.joined) === "1"} /> : undefined
+        }
+      />
     </div>
   );
 }
