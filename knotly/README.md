@@ -67,3 +67,58 @@ How files are served:
 - Private files (avatars, guest photos, PDFs) get short signed links, only after the app checks who's asking.
 - The browser uploads with a one-time ticket from the server, signed for that exact type and size.
   The server checks the file after upload (and deletes it if it doesn't fit).
+
+## Dialogs and confirms
+
+Never use the browser's `window.confirm`, `window.alert` or `window.prompt`. They show the
+"www.knotly.net says" box, which looks off-brand, can't be styled, and blocks the page. Use the
+app's own dialogs instead.
+
+### Confirm before an action: `useConfirm()`
+
+`src/components/ui/ConfirmDialog.tsx` gives you an async `confirm()` and the dialog element to render:
+
+```tsx
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+
+const [confirm, confirmDialog] = useConfirm();
+
+const remove = async () => {
+  const ok = await confirm({
+    title: "Remove this photo?",              // a short question
+    message: "Couples won't see it any more.", // optional: what happens, in plain words
+    confirmLabel: "Remove",                    // the action verb, never "OK"
+    tone: "danger",                            // red button for destructive or hard-to-undo actions
+  });
+  if (!ok) return;
+  // ...run the action
+};
+
+return (
+  <>
+    {/* ...the component */}
+    {confirmDialog}
+  </>
+);
+```
+
+- Render `{confirmDialog}` **once** in the component. When the component is itself inside a
+  `<dialog>`, render it inside that dialog. Native modals stack, so the confirm shows on top.
+- Focus starts on **Cancel**. Esc and a click on the backdrop answer "no".
+- Make `title` the question, and name the action on the button ("Switch off", "Delete").
+
+### Any other popup: native `<dialog>`
+
+Build popups (details, edit forms) on the native `<dialog>` element with `showModal()`, the same way
+`MetroAdmin.tsx` and `WeddingPartyBoard.tsx` do it:
+
+- Keep a `ref`, and open or close it in an effect: `el.showModal()` when open and `!el.open`,
+  `el.close()` when closed.
+- Close on Esc with `onClose`, and on a backdrop click with `onClick={(e) => e.target === ref.current && onClose()}`.
+- Classes: `m-auto w-full max-w-md rounded-2xl p-0 shadow-xl backdrop:bg-gray-900/40`. Use
+  `max-w-2xl` for forms with many fields.
+- Layout: a header (title + close ✕ button with `aria-label="Close"`), then a body that scrolls
+  (`overflow-y-auto`, with `max-h-[90vh]` on the wrapper), then a footer with the buttons:
+  secondary actions on the left, Cancel + the primary action on the right.
+- Give the dialog `aria-labelledby` pointing at its title.
+- Don't use a hand-rolled `fixed inset-0` overlay or a third-party modal library.

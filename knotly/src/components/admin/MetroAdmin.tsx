@@ -4,6 +4,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { saveMetroAction, setMetroActiveAction } from "@/app/admin/actions";
 import { buttonClasses, checkClasses, fieldClasses, hintClasses, inlineLabelClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 
@@ -83,6 +84,7 @@ function MetroDialog({
   const [active, setActive] = useState(true);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  const [confirm, confirmDialog] = useConfirm();
 
   // Open/close the native dialog and load the row's values each time it opens.
   useEffect(() => {
@@ -137,14 +139,21 @@ function MetroDialog({
     });
   };
 
-  const toggle = () => {
+  const toggle = async () => {
     if (!row) return;
     if (
       row.active &&
-      !window.confirm(
-        `${row.label} has ${plural(row.vendors, "vendor")} and ${plural(row.projects, "wedding")}. ` +
-          "They keep it, but no one new can pick it, and its listing pages leave search. Switch it off?"
-      )
+      !(await confirm({
+        title: `Switch off ${row.label}?`,
+        message: (
+          <>
+            It has {plural(row.vendors, "vendor")} and {plural(row.projects, "wedding")}. They keep it, but no one new can pick it, and
+            its listing pages leave search. You can turn it back on any time.
+          </>
+        ),
+        confirmLabel: "Switch off",
+        tone: "danger",
+      }))
     )
       return;
     setError("");
@@ -286,6 +295,7 @@ function MetroDialog({
           </div>
         </div>
       </form>
+      {confirmDialog}
     </dialog>
   );
 }
