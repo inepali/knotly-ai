@@ -24,7 +24,7 @@ function Label({ l, active }: { l: NavLink; active: boolean }) {
       {l.icon && (
         <NavIcon
           name={l.icon}
-          className={clsx("h-[18px] w-[18px] flex-none", active ? "text-cyan-700" : "text-gray-400 group-hover:text-gray-600")}
+          className={clsx("h-[18px] w-[18px] flex-none", active ? "text-cyan-700" : "text-gray-500 group-hover:text-gray-600")}
         />
       )}
       <span className="truncate">{l.label}</span>
@@ -43,7 +43,7 @@ function LockIcon(props: React.ComponentPropsWithoutRef<"svg">) {
 
 function Chevron({ open }: { open: boolean }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={clsx("h-4 w-4 flex-none text-gray-400 transition-transform", open && "rotate-180")}>
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={clsx("h-4 w-4 flex-none text-gray-500 transition-transform", open && "rotate-180")}>
       <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -56,7 +56,7 @@ function Item({ l, path, nested = false }: { l: NavLink; path: string; nested?: 
       <Label l={l} active={active} />
       {l.locked && (
         <>
-          <LockIcon className="h-3.5 w-3.5 flex-none text-gray-400" />
+          <LockIcon className="h-3.5 w-3.5 flex-none text-gray-500" />
           <span className="sr-only">(not unlocked)</span>
         </>
       )}

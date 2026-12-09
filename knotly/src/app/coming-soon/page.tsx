@@ -33,7 +33,7 @@ export default async function ComingSoonPage({ searchParams }: { searchParams: P
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1 py-12 sm:py-20">
+      <main id="main" className="flex-1 py-12 sm:py-20">
         <Container>
           <div className="mx-auto max-w-lg">
           <h1 className="text-3xl font-medium tracking-tight text-gray-900">

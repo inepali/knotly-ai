@@ -4,7 +4,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, labelClasses, panelClasses, buttonClasses } from "@/components/ui/fields";
 import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
 import { addSocialLinkAction, removeSocialLinkAction } from "@/app/vendor/dashboard/actions";
 import { MAX_SOCIAL_LINKS, PLATFORMS, cleanLink, platformLabel, type Platform } from "@/lib/social-links";
@@ -123,7 +123,7 @@ export default function SocialLinksForm({ links }: { links: SocialLink[] }) {
           <button
             type="submit"
             disabled={add.pending || (isGoogle ? !google.placeId : !url.trim() || !!(preview && "error" in preview))}
-            className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-50"
+            className={buttonClasses("primary", "md")}
           >
             Add
           </button>

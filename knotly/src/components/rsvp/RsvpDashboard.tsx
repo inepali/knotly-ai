@@ -149,7 +149,7 @@ export default function RsvpDashboard({
                       {householdEvents(h, events).map((e) => {
                         const r = status(g.id, e.id);
                         return (
-                          <span key={e.id} className={clsx("mr-2", !r ? "text-gray-400" : r.status === "attending" ? "text-emerald-700" : "text-red-600")}>
+                          <span key={e.id} className={clsx("mr-2", !r ? "text-gray-500" : r.status === "attending" ? "text-emerald-700" : "text-red-600")}>
                             {evs.length > 1 ? `${e.name} ` : ""}
                             {!r ? "waiting" : r.status === "attending" ? `yes${r.meal ? ` (${r.meal})` : ""}` : "no"}
                           </span>
@@ -215,7 +215,7 @@ function SettingsForm({ settings }: { settings: RsvpSettings }) {
           {questions.map((q, i) => (
             <div key={q.id} className="flex gap-2">
               <input aria-label={`Question ${i + 1}`} className={fieldClasses} value={q.label} maxLength={200} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
-              <button type="button" className="text-red-600" aria-label="Remove question" onClick={() => setQuestions(questions.filter((_, j) => j !== i))}>✕</button>
+              <button type="button" className="inline-flex size-10 flex-none items-center justify-center rounded-md hover:bg-gray-100 text-red-600" aria-label="Remove question" onClick={() => setQuestions(questions.filter((_, j) => j !== i))}>✕</button>
             </div>
           ))}
           {questions.length < 3 && (

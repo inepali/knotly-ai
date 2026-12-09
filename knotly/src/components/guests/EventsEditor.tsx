@@ -64,7 +64,7 @@ export default function EventsEditor({ events }: { events: WeddingEvent[] }) {
           );
         }}
       >
-        <label className="text-xs text-gray-600">
+        <label className="block text-sm font-medium text-gray-900">
           Event
           <input list="event-suggestions" className={`${fieldClasses} mt-1 w-48`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ceremony" />
           <datalist id="event-suggestions">
@@ -73,11 +73,11 @@ export default function EventsEditor({ events }: { events: WeddingEvent[] }) {
             ))}
           </datalist>
         </label>
-        <label className="text-xs text-gray-600">
+        <label className="block text-sm font-medium text-gray-900">
           When (optional)
           <input type="datetime-local" className={`${fieldClasses} mt-1 w-56`} value={at} onChange={(e) => setAt(e.target.value)} />
         </label>
-        <label className="text-xs text-gray-600">
+        <label className="block text-sm font-medium text-gray-900">
           Where (optional)
           <input className={`${fieldClasses} mt-1 w-48`} value={venue} onChange={(e) => setVenue(e.target.value)} />
         </label>

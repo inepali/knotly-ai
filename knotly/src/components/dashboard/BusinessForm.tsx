@@ -2,7 +2,7 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, labelClasses, panelClasses, buttonClasses } from "@/components/ui/fields";
 import { VENDOR_CATEGORIES } from "@/lib/categories";
 import { deleteReviewAction, publishAction, saveBusinessAction } from "@/app/vendor/dashboard/actions";
 import { useAction } from "./useAction";
@@ -120,7 +120,7 @@ export default function BusinessForm({
           />
         </label>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <Button type="submit" color="gray" disabled={save.pending}>
+          <Button type="submit" color="cyan" disabled={save.pending}>
             {save.pending ? "Saving…" : "Save"}
           </Button>
           <Status error={save.error} notice={save.notice} />
@@ -138,7 +138,7 @@ export default function BusinessForm({
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button
               type="button"
-              color={vendor.published ? "gray" : "cyan"}
+              look={vendor.published ? "outline" : "primary"}
               disabled={publish.pending || (!vendor.published && missing.length > 0)}
               onClick={() => publish.run(() => publishAction({ publish: !vendor.published }))}
             >
@@ -149,7 +149,7 @@ export default function BusinessForm({
                 href={publicPath}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                className={buttonClasses("outline", "md")}
               >
                 View public page ↗
               </a>

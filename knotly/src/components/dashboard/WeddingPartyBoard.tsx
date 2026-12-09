@@ -115,7 +115,7 @@ export default function WeddingPartyBoard({
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Wedding Party</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Wedding Party</h1>
           <p className="mt-1 text-sm text-gray-600">Manage your bridesmaids, groomsmen, and wedding party members</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -182,7 +182,7 @@ export default function WeddingPartyBoard({
                           <span
                             className={clsx(
                               "rounded-md px-2 py-0.5 text-xs font-semibold",
-                              HONOR_POSITIONS.has(m.position) ? "bg-[#5037C3] text-white" : "bg-gray-200 text-gray-700"
+                              HONOR_POSITIONS.has(m.position) ? "bg-cyan-700 text-white" : "bg-gray-200 text-gray-700"
                             )}
                           >
                             {m.position}
@@ -193,7 +193,7 @@ export default function WeddingPartyBoard({
                         <button
                           type="button"
                           aria-label={`Edit ${m.name}`}
-                          className="rounded-md p-1.5 text-gray-600 hover:bg-gray-100"
+                          className="rounded-md p-2.5 text-gray-600 hover:bg-gray-100"
                           onClick={() => {
                             setError("");
                             setEditing({
@@ -212,7 +212,7 @@ export default function WeddingPartyBoard({
                         <button
                           type="button"
                           aria-label={`Remove ${m.name}`}
-                          className="rounded-md p-1.5 text-gray-600 hover:bg-gray-100"
+                          className="rounded-md p-2.5 text-gray-600 hover:bg-gray-100"
                           onClick={() => setConfirmDelete(m.id)}
                         >
                           <Icon name="trash" />
@@ -326,7 +326,7 @@ function MemberDialog({
             </h2>
             <p className="mt-1 text-sm text-gray-600">{editing ? "Update the member's information" : "Add a new member to your wedding party"}</p>
           </div>
-          <button type="button" aria-label="Close" className="rounded-md p-1 text-gray-500 hover:bg-gray-100" onClick={onClose}>
+          <button type="button" aria-label="Close" className="rounded-md p-2.5 text-gray-500 hover:bg-gray-100" onClick={onClose}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>

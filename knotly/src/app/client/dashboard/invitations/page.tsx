@@ -10,7 +10,7 @@ export default async function InvitationsPage() {
   if (!r.ok) return <p className="text-sm text-red-600">{r.error}</p>;
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Save-the-Dates & Invitations</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Save-the-Dates & Invitations</h1>
       <p className="mt-1 text-sm text-gray-600">Design once, email every household its own link, and print cards with a QR code.</p>
       <InvitationsEditor data={r.data} baseUrl={await requestSiteUrl()} />
     </div>

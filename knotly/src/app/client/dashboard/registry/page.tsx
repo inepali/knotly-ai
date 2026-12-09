@@ -9,7 +9,7 @@ export default async function RegistryPage() {
   if (!r.ok) return <p className="text-sm text-red-600">{r.error}</p>;
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Gift Registry</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Gift Registry</h1>
       <p className="mt-1 text-sm text-gray-600">
         Shown on your wedding website. Gifts and money go straight to you through the stores and apps you link. Knotly
         never handles payments.

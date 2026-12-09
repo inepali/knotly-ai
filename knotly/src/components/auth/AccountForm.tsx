@@ -2,7 +2,7 @@
 // Talks to /api/auth/*; the role is chosen only when creating an account.
 "use client";
 import { useState } from "react";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 import GoogleButton from "./GoogleButton";
 
 // signup → code: create an account.  signin: password sign-in.
@@ -130,7 +130,7 @@ export default function AccountForm({
   const field = fieldClasses;
   const tab = (m: Method) =>
     `flex-1 rounded-md px-3 py-1 text-sm ${
-      method === m ? "bg-cyan-500 text-white" : "text-gray-600"
+      method === m ? "bg-cyan-700 text-white" : "text-gray-600"
     }`;
   const link = "underline disabled:opacity-50";
   const askIdentifier = mode === "signup" || mode === "signin" || mode === "forgot";
@@ -179,7 +179,7 @@ export default function AccountForm({
               onClick={() => setRole(value)}
               className={`rounded-lg border px-3 py-2 text-sm ${
                 role === value
-                  ? "border-cyan-500 bg-cyan-500 text-white"
+                  ? "border-cyan-700 bg-cyan-700 text-white"
                   : "border-gray-300 text-gray-700"
               }`}
             >
@@ -198,7 +198,7 @@ export default function AccountForm({
             next={next}
             disabledHint={mode === "signup" && !terms ? "Tick the terms box below first." : undefined}
           />
-          <div className="flex items-center gap-3 text-xs text-gray-400">
+          <div className="flex items-center gap-3 text-xs text-gray-500">
             <span className="h-px flex-1 bg-gray-200" />
             or
             <span className="h-px flex-1 bg-gray-200" />
@@ -276,7 +276,7 @@ export default function AccountForm({
       )}
 
       {mode === "signup" && (
-        <label className="flex gap-2 text-xs text-gray-600">
+        <label className="flex gap-2 text-sm text-gray-800">
           <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
           I agree to Knotly&apos;s Terms and Privacy Policy, including AI-assisted messaging.
         </label>
@@ -284,7 +284,7 @@ export default function AccountForm({
 
       <button
         disabled={busy || leaving}
-        className="w-full rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-3 py-2 text-white disabled:opacity-50"
+        className={`${buttonClasses("primary", "md")} w-full`}
       >
         {leaving ? "Signing in…" : busy ? "Please wait…" : SUBMIT[mode]}
       </button>

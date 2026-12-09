@@ -2,6 +2,7 @@
 "use client";
 import { useState } from "react";
 import HelpChat from "./HelpChat";
+import { buttonClasses } from "@/components/ui/fields";
 
 const SUGGESTIONS = {
   couple: ["How do I get estimates from vendors?", "What does Post to vendors do?", "How does the budget page work?"],
@@ -31,7 +32,7 @@ export default function HelpWidget({ role }: { role: "couple" | "vendor" }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="rounded-full bg-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-gray-900/20 hover:bg-cyan-600"
+        className={buttonClasses("primary", "md")}
       >
         {open ? "Hide help" : "Help"}
       </button>

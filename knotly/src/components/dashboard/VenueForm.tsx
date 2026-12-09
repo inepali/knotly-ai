@@ -177,7 +177,7 @@ export default function VenueForm({ initial }: { initial: VenueFormInitial }) {
               role="radio"
               aria-checked={status === s.value}
               onClick={() => setStatus(s.value)}
-              className={`rounded-md px-3 py-1.5 text-sm ${status === s.value ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100"}`}
+              className={`rounded-md px-3 py-1.5 text-sm ${status === s.value ? "bg-cyan-700 text-white" : "text-gray-700 hover:bg-gray-100"}`}
             >
               {s.label}
             </button>
@@ -207,7 +207,7 @@ export default function VenueForm({ initial }: { initial: VenueFormInitial }) {
         </p>
         {!notBooked && (
           <div>
-            <label className="flex items-center gap-2 text-sm text-gray-700">
+            <label className="flex items-center gap-2 text-sm text-gray-800">
               <input type="checkbox" checked={ceremonyElsewhere} onChange={(e) => setCeremonyElsewhere(e.target.checked)} />
               The ceremony is somewhere else
             </label>
@@ -335,7 +335,7 @@ export default function VenueForm({ initial }: { initial: VenueFormInitial }) {
                       type="button"
                       aria-pressed={current === value}
                       onClick={() => setRules((s) => ({ ...s, [r.key]: value }))}
-                      className={`rounded-md px-2.5 py-1 text-xs ${current === value ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100"}`}
+                      className={`rounded-md px-2.5 py-1 text-xs ${current === value ? "bg-cyan-700 text-white" : "text-gray-700 hover:bg-gray-100"}`}
                     >
                       {label}
                     </button>

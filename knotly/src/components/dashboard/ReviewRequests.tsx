@@ -140,7 +140,7 @@ export default function ReviewRequests({ clients, requests }: { clients: Client[
                 <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                   <span className="font-medium text-gray-900">{r.recipient_name}</span>
                   <span className="text-gray-500">{r.couple_id ? "on Knotly" : r.recipient_email}</span>
-                  <span className="text-gray-400">· {date(r.created_at)}</span>
+                  <span className="text-gray-500">· {date(r.created_at)}</span>
                   <span className={`ml-auto rounded-full px-2 py-0.5 text-xs ${STATE_CLASS[s]}`}>{STATE_LABEL[s]}</span>
                   {s === "open" && (
                     <button

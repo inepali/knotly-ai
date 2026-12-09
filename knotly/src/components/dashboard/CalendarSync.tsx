@@ -3,7 +3,7 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { fieldClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, panelClasses, buttonClasses } from "@/components/ui/fields";
 import { resetCalendarLinkAction } from "@/app/vendor/dashboard/actions";
 import { useAction } from "./useAction";
 
@@ -27,11 +27,11 @@ export default function CalendarSync({ feedUrl }: { feedUrl: string }) {
           href={google}
           target="_blank"
           rel="noreferrer"
-          className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-700"
+          className={buttonClasses("primary", "md")}
         >
           Add to Google Calendar
         </a>
-        <a href={webcal} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+        <a href={webcal} className={buttonClasses("outline", "md")}>
           Apple / Outlook
         </a>
       </div>

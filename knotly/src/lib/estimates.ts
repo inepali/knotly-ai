@@ -104,3 +104,53 @@ export async function loadThreadUnlock(sb: SupabaseClient, threadId: string) {
     : null;
   return { messagingOpen: open === true, contact };
 }
+
+/** One vendor's estimate as a card on Our Wedding (step 4). */
+export type EstimateCardData = {
+  threadId: string;
+  threadStatus: string;
+  vendor: { id: string; name: string; category: string } | null;
+  estimate: Estimate;
+};
+
+export const THREAD_STATUS_LABEL: Record<string, string> = {
+  quoted: "Estimate received",
+  held: "Date on hold",
+};
+
+/**
+ * Every vendor that sent this couple an estimate, newest estimate per vendor. Like
+ * loadThreadEstimates for the couple: prices only for estimates already opened, so loading this
+ * never charges a vendor (that only happens when the couple presses "Review estimate").
+ */
+export async function loadCoupleEstimateCards(sb: SupabaseClient): Promise<EstimateCardData[]> {
+  const { data } = await sb
+    .from("threads")
+    .select("id, status, vendors(id, business_name, category), quotes!inner(id, status, valid_until, created_at, first_viewed_at)");
+  type T = { id: string; status: string; vendors: { id: string; business_name: string; category: string } | null; quotes: Row[] };
+  const threads = (data ?? []) as unknown as T[];
+  const latest = threads.map((t) => {
+    const qs = [...t.quotes].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    return { t, q: qs.filter((x) => x.status !== "declined" && x.status !== "expired").at(-1) ?? qs.at(-1)! };
+  });
+  const opened = latest.filter((x) => x.q.first_viewed_at).map((x) => x.q.id);
+  const prices = new Map<string, Row>();
+  if (opened.length) {
+    const { data: p } = await sb.from("quotes").select("id, total, line_items").in("id", opened);
+    for (const r of (p ?? []) as unknown as Row[]) prices.set(r.id, r);
+  }
+  return latest.map(({ t, q }) => ({
+    threadId: t.id,
+    threadStatus: t.status,
+    vendor: t.vendors ? { id: t.vendors.id, name: t.vendors.business_name, category: t.vendors.category } : null,
+    estimate: {
+      id: q.id,
+      status: q.status,
+      validUntil: q.valid_until,
+      createdAt: q.created_at,
+      opened: !!q.first_viewed_at,
+      total: prices.get(q.id)?.total ?? null,
+      lines: prices.get(q.id)?.line_items ?? null,
+    },
+  }));
+}

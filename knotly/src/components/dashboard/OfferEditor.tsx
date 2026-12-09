@@ -109,7 +109,7 @@ function Row({ kind, item, photos }: { kind: Kind; item: Item | null; photos: Po
         <textarea aria-label="What's included" className={`${fieldClasses} sm:col-span-2`} rows={3} placeholder="What's included, one per line" value={f.inclusions} onChange={set("inclusions")} />
       )}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <Button type="submit" color={item ? "gray" : "cyan"} disabled={save.pending || price == null}>
+        <Button type="submit" color="cyan" disabled={save.pending || price == null}>
           {item ? "Save" : `Add ${noun}`}
         </Button>
         {item && (

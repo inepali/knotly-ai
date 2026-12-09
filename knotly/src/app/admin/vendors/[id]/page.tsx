@@ -109,7 +109,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
       </Link>
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{r.business_name || r.email}</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">{r.business_name || r.email}</h1>
           <p className="mt-1 text-sm text-gray-600">
             {[r.category, r.home_city_label, r.email].filter(Boolean).join(" · ")}
           </p>
@@ -138,7 +138,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
           <Link
             key={t}
             href={tabLink(t)}
-            className={clsx("-mb-px border-b-2 px-3 py-2 text-sm capitalize", tab === t ? "border-[#5037C3] font-semibold text-gray-900" : "border-transparent text-gray-600 hover:text-gray-900")}
+            className={clsx("-mb-px border-b-2 px-3 py-2 text-sm capitalize", tab === t ? "border-cyan-700 font-semibold text-cyan-800" : "border-transparent text-gray-600 hover:text-gray-900")}
           >
             {t}
           </Link>
@@ -217,7 +217,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
                   <span className={i.done ? "text-gray-900" : "text-gray-500"}>
                     {i.done ? "✔" : "○"} {i.label}
                   </span>
-                  <span className="text-xs text-gray-400">{i.weight}%</span>
+                  <span className="text-xs text-gray-500">{i.weight}%</span>
                 </li>
               ))}
             </ul>

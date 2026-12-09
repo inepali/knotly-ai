@@ -6,6 +6,7 @@ import { coupleCtaLink, ratingSummary, usd } from "@/lib/listing";
 import { isPublicRelease } from "@/lib/release";
 import { portfolioUrl } from "@/lib/portfolio";
 import type { ListedVendor } from "@/lib/public-listing";
+import { buttonClasses } from "@/components/ui/fields";
 
 export function Breadcrumbs({ items }: { items: { name: string; href?: string }[] }) {
   return (
@@ -35,7 +36,7 @@ export function Breadcrumbs({ items }: { items: { name: string; href?: string }[
 export function EstimatesButton({ metro, category, vendorId, label }: { metro?: string; category?: string; vendorId?: string; label?: string }) {
   const cta = coupleCtaLink({ open: isPublicRelease(), metro, category, vendorId });
   return (
-    <Link href={cta.href} className="inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
+    <Link href={cta.href} className={buttonClasses("primary", "lg")}>
       {label ?? cta.label} →
     </Link>
   );

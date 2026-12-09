@@ -54,7 +54,7 @@ export default async function AvailabilityPage() {
   }
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Availability</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Availability</h1>
       <p className="mt-1 text-sm text-gray-600">
         Click a day to add an event or see its details. Your agent won&apos;t offer dates you&apos;ve blocked or booked, and dates
         it is holding for a couple show up too. Past days can&apos;t be changed.

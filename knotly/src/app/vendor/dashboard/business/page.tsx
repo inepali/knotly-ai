@@ -45,7 +45,7 @@ export default async function BusinessPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Business</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Business</h1>
       <p className="mt-1 text-sm text-gray-600">
         This is what couples see once you&apos;re live. Add packages on the Packages page, then publish.
       </p>

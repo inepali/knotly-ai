@@ -127,7 +127,7 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
               <PackageAvatar pkg={pkg} />
             </span>
           ) : (
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 text-gray-400">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 text-gray-500">
               <path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
@@ -161,7 +161,7 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
                 type="button"
                 disabled={working}
                 onClick={() => fromPortfolio(ph.thumb_path)}
-                className="block aspect-square w-full overflow-hidden rounded-lg ring-1 ring-gray-900/10 hover:ring-2 hover:ring-cyan-500 disabled:opacity-50"
+                className="block aspect-square w-full overflow-hidden rounded-lg ring-1 ring-gray-900/10 hover:ring-2 hover:ring-cyan-700 disabled:opacity-50"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- /media redirects to storage */}
                 <img src={portfolioUrl(ph.thumb_path)} alt={ph.caption ?? "Portfolio photo"} loading="lazy" className="h-full w-full object-cover" />

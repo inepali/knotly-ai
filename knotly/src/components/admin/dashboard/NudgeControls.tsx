@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useAction } from "@/components/dashboard/useAction";
 import { sendNudgesAction } from "@/app/admin/dashboard-actions";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 
 const summary = (r: { ok: boolean; data?: { sent: number; skipped: number; reasons: string[] } }) =>
   r.ok && r.data
@@ -35,7 +35,7 @@ export function NudgeButton({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+        className={buttonClasses("outline", "sm")}
       >
         Send nudge · {stepLabel}
       </button>
@@ -54,7 +54,7 @@ export function NudgeButton({
           <p className="text-xs text-gray-500">From Knotly &lt;team@knotly.net&gt;, signed &quot;— The Knotly team&quot;. Placeholders fill in when sent.</p>
           <input value={s} onChange={(e) => setS(e.target.value)} className={fieldClasses} aria-label="Subject" />
           <textarea value={b} onChange={(e) => setB(e.target.value)} rows={5} className={fieldClasses} aria-label="Message" />
-          <button disabled={act.pending} className="rounded-lg bg-gray-800 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">
+          <button disabled={act.pending} className={buttonClasses("primary", "sm")}>
             Send
           </button>
         </form>
@@ -90,7 +90,7 @@ export function BulkNudge({
             if (!window.confirm(`Email ${picked.length} vendor${picked.length === 1 ? "" : "s"} from Knotly?`)) return;
             act.run(() => sendNudgesAction({ vendorIds: picked }), () => setPicked([]), summary);
           }}
-          className="rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+          className={buttonClasses("primary", "sm")}
         >
           Nudge selected ({picked.length})
         </button>

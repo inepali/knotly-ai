@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import clsx from "clsx";
 import { Button } from "@/components/ui/Button";
-import { fieldClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, panelClasses, buttonClasses, labelClasses } from "@/components/ui/fields";
 import { setAvailabilityAction } from "@/app/vendor/dashboard/actions";
 import { useAction } from "./useAction";
 
@@ -84,7 +84,7 @@ export default function AvailabilityCalendar({
             aria-label="Previous month"
             disabled={!canGoBack}
             onClick={() => move(-1)}
-            className="rounded-lg border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className={`${buttonClasses("outline", "md")} min-w-10`}
           >
             ‹
           </button>
@@ -92,7 +92,7 @@ export default function AvailabilityCalendar({
             type="button"
             aria-label="Next month"
             onClick={() => move(1)}
-            className="rounded-lg border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+            className={`${buttonClasses("outline", "md")} min-w-10`}
           >
             ›
           </button>
@@ -131,7 +131,7 @@ export default function AvailabilityCalendar({
               )}
             >
               <span>{Number(date.slice(8))}</span>
-              {label && !past && <span className="line-clamp-2 w-full text-center text-[10px] leading-tight font-medium break-words">{label}</span>}
+              {label && !past && <span className="line-clamp-2 w-full text-center text-xs leading-tight font-medium break-words">{label}</span>}
             </button>
           );
         })}
@@ -222,7 +222,7 @@ function DayDialog({
             }}
           >
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-gray-700">Event name</span>
+              <span className={labelClasses}>Event name</span>
               <input
                 className={fieldClasses}
                 maxLength={80}
@@ -233,7 +233,7 @@ function DayDialog({
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-gray-700">Type</span>
+              <span className={labelClasses}>Type</span>
               <select className={fieldClasses} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
                 <option value="booked">Booked (a job)</option>
                 <option value="blocked">Blocked (unavailable)</option>
@@ -241,13 +241,13 @@ function DayDialog({
             </label>
             {!mine && (
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-gray-700">Through (optional, for several days)</span>
+                <span className={labelClasses}>Through (optional, for several days)</span>
                 <input type="date" className={fieldClasses} value={through} min={date} onChange={(e) => setThrough(e.target.value)} />
                 {dates.length > 1 && <span className="mt-1 block text-xs text-gray-500">Covers {dates.length} days.</span>}
               </label>
             )}
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-gray-700">Details</span>
+              <span className={labelClasses}>Details</span>
               <textarea
                 className={fieldClasses}
                 rows={4}

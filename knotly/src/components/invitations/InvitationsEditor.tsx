@@ -23,7 +23,7 @@ export default function InvitationsEditor({ data, baseUrl }: { data: Invitations
       )}
       <div role="tablist" className="flex gap-2">
         {(Object.keys(KIND_LABELS) as Kind[]).map((k) => (
-          <button key={k} role="tab" aria-selected={kind === k} type="button" onClick={() => setKind(k)} className={clsx("rounded-full px-4 py-1.5 text-sm", kind === k ? "bg-cyan-500 text-white" : "bg-white ring-1 ring-gray-200")}>
+          <button key={k} role="tab" aria-selected={kind === k} type="button" onClick={() => setKind(k)} className={clsx("rounded-full px-4 py-1.5 text-sm", kind === k ? "bg-cyan-700 text-white" : "bg-white ring-1 ring-gray-200")}>
             {KIND_LABELS[k]}
           </button>
         ))}
@@ -118,7 +118,7 @@ function KindEditor({ kind, data, baseUrl }: { kind: Kind; data: InvitationsData
               const can = r.emails.length > 0 && r.sent < MAX_SENDS_PER_KIND;
               return (
                 <li key={r.householdId} className="flex items-center justify-between gap-2 py-2">
-                  <label className={clsx("flex items-center gap-2", !can && "text-gray-400")}>
+                  <label className={clsx("flex items-center gap-2", !can && "text-gray-500")}>
                     <input type="checkbox" disabled={!can} checked={selected.includes(r.householdId)} onChange={() => setSelected((s) => (s.includes(r.householdId) ? s.filter((x) => x !== r.householdId) : [...s, r.householdId]))} />
                     {r.label}
                     <span className="text-xs text-gray-500">{r.emails.length ? r.emails.join(", ") : "no email"}</span>

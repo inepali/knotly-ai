@@ -30,7 +30,7 @@ export default async function SharedTimelinePage(props: PageProps<"/t/[token]">)
         <PrintButton />
       </div>
       <TimelineSheet t={data as SharedTimeline} print />
-      <p className="mt-10 text-center text-xs text-gray-400 print:hidden">Made with Knotly</p>
+      <p className="mt-10 text-center text-xs text-gray-500 print:hidden">Made with Knotly</p>
     </main>
   );
 }

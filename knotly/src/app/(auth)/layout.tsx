@@ -22,7 +22,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1 py-12 sm:py-20">
+      <main id="main" className="flex-1 py-12 sm:py-20">
         <Container className="flex justify-center">{children}</Container>
       </main>
       <SiteFooter />

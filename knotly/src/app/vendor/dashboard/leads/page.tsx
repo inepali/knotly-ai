@@ -4,7 +4,7 @@ import { requireVendor } from "@/lib/vendor-session";
 import EscalationCard, { type EscalationArea } from "@/components/vendor/EscalationCard";
 import { serviceAreaOf } from "@/agent/vendor/context-area";
 import { travelLines, TRAVEL_FEE_LABEL, ACCOMMODATION_LABEL } from "@/agent/vendor/pricing";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, buttonClasses } from "@/components/ui/fields";
 import PageLeads from "@/components/vendor/PageLeads";
 import { listPageLeads } from "@/lib/page-leads";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -145,7 +145,7 @@ export default async function NeedsYouPage() {
           </ul>
         </section>
       )}
-      <h1 className="text-2xl font-semibold tracking-tight">Leads ({items?.length ?? 0})</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Leads ({items?.length ?? 0})</h1>
       <p className="mt-1 text-sm text-gray-600">Things your agent wants you to decide.</p>
 
       <div className="mt-6 space-y-4">
@@ -176,7 +176,7 @@ export default async function NeedsYouPage() {
             {leadRows.map((l) => (
               <li key={l.id} className={`${panelClasses} flex flex-wrap items-center justify-between gap-3 p-4 text-sm`}>
                 <p className="max-w-xl text-gray-700">{l.request}</p>
-                <Link href={`/inbox/${l.id}`} className="rounded-lg bg-cyan-500 px-3 py-2 font-semibold text-white hover:bg-cyan-600">
+                <Link href={`/inbox/${l.id}`} className={buttonClasses("primary", "md")}>
                   Reply
                 </Link>
               </li>

@@ -29,7 +29,7 @@ export default async function AddonPreviewPage({ params }: { params: Promise<{ k
   return (
     <div>
       <Link href="/client/dashboard/add-ons" className="text-sm text-cyan-700 underline">← All add-ons</Link>
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight">{item.name}</h1>
+      <h1 className="font-display mt-3 text-2xl font-semibold tracking-tight">{item.name}</h1>
       <p className="mt-1 text-sm text-gray-600">{item.blurb}</p>
 
       <section className={`${panelClasses} mt-6 p-6`}>

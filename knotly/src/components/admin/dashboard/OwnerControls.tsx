@@ -10,10 +10,10 @@ import {
   setAdminLevelAction,
   setDigestOptOutAction,
 } from "@/app/admin/dashboard-actions";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, fieldSmClasses, buttonClasses } from "@/components/ui/fields";
 
-const primary = "rounded-lg bg-gray-800 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40";
-const btn = "rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40";
+const primary = buttonClasses("primary", "sm");
+const btn = buttonClasses("outline", "sm");
 
 export function ApprovalDecision({ requestId }: { requestId: string }) {
   const act = useAction();
@@ -86,7 +86,7 @@ export function AdminLevelControl({ targetId, level, name }: { targetId: string;
         defaultValue={level}
         disabled={act.pending}
         onChange={(e) => act.run(() => setAdminLevelAction(targetId, e.target.value as "admin" | "owner"), undefined, "Saved.")}
-        className="rounded-md border border-gray-200 py-1 pr-7 pl-2 text-sm"
+        className={fieldSmClasses}
       >
         <option value="admin">Admin</option>
         <option value="owner">Owner</option>
@@ -112,7 +112,7 @@ export function DigestToggle({ optedOut }: { optedOut: boolean }) {
   const act = useAction();
   const [off, setOff] = useState(optedOut);
   return (
-    <label className="flex items-center gap-2 text-sm text-gray-700">
+    <label className="flex items-center gap-2 text-sm text-gray-800">
       <input
         type="checkbox"
         checked={!off}

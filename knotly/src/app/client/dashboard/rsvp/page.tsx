@@ -11,7 +11,7 @@ export default async function RsvpPage() {
   const d = r.data;
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">RSVP</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">RSVP</h1>
       <p className="mt-1 text-sm text-gray-600">Guests reply on your website. Each household has its own link, so they never see anyone else.</p>
       <RsvpDashboard
         baseUrl={await requestSiteUrl()}

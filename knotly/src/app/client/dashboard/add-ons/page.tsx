@@ -20,7 +20,7 @@ export default async function AddonsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Add-ons</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Add-ons</h1>
       <p className="mt-1 text-sm text-gray-600">
         Extra planning tools for your wedding. Pay once, no subscription. Each one stays on until 90 days after your
         wedding. Your guest list is always free.
@@ -106,7 +106,7 @@ export default async function AddonsPage({ searchParams }: { searchParams: Promi
                         <h3 className="text-base font-semibold">{b.name}</h3>
                         <span className="text-sm">
                           <span className="font-semibold">{formatUsd(price)}</span>{" "}
-                          <s className="text-gray-400">{formatUsd(worth)}</s>
+                          <s className="text-gray-500">{formatUsd(worth)}</s>
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-gray-600">{b.includes.map(name).join(" · ")}</p>

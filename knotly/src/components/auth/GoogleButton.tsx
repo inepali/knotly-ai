@@ -4,6 +4,7 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { buttonClasses } from "@/components/ui/fields";
 
 const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Line\/|Snapchat/i;
 const noSubscribe = () => () => {};
@@ -79,7 +80,7 @@ export default function GoogleButton({
         type="button"
         onClick={start}
         disabled={busy || !!disabledHint}
-        className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+        className={`${buttonClasses("outline", "md")} flex w-full`}
       >
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />

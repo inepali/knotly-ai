@@ -64,7 +64,7 @@ async function WalletSection({ sp }: { sp: Search }) {
     console.error("[account] wallet load failed", (summaryError ?? activityError)?.message);
     return (
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Account</h1>
         <p role="alert" className="mt-2 text-sm text-red-700">
           We couldn&apos;t load your balance right now. Please refresh in a moment.
         </p>
@@ -80,7 +80,7 @@ async function WalletSection({ sp }: { sp: Search }) {
   if (!s || !business) {
     return (
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Account</h1>
         <p className="mt-2 text-sm text-gray-600">
           Save your <Link href="/vendor/dashboard/business" className="text-cyan-700 underline">business details</Link> first.
         </p>
@@ -91,7 +91,7 @@ async function WalletSection({ sp }: { sp: Search }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Account</h1>
       <p className="mt-1 text-sm text-gray-600">
         Couples see your estimates for free. You pay {usd(s.lead_fee_cents)} only when a couple opens one.
       </p>

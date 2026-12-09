@@ -73,7 +73,7 @@ export default async function AdminHome(props: PageProps<"/admin">) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Knotly admin</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Knotly admin</h1>
       <p className="mt-1 mb-4 text-sm text-gray-600">
         {range.label}. {f.includeTest ? "Including test vendors." : "Test vendors hidden."}
       </p>
@@ -85,7 +85,7 @@ export default async function AdminHome(props: PageProps<"/admin">) {
           Needs you
         </h2>
         {needs.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-500">Nothing waiting{f.who === "mine" ? " for you" : ""}. 🎉</p>
+          <p className="mt-2 text-sm text-gray-500">Nothing waiting{f.who === "mine" ? " for you" : ""}.</p>
         ) : (
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {needs.map((n) => (
@@ -198,7 +198,7 @@ export default async function AdminHome(props: PageProps<"/admin">) {
                       </td>
                       <td className="px-3 py-2 text-gray-600">{r.verified_at ? <Badge tone="green">✔ Verified</Badge> : `${p.verificationDone}/3`}</td>
                       <td className="px-3 py-2 text-gray-600">{p.nextStep?.label ?? "—"}</td>
-                      <td className="px-3 py-2">{fu ? <AdminChip name={names.get(fu) ?? "Admin"} me={fu === me.userId} /> : <span className="text-xs text-gray-400">—</span>}</td>
+                      <td className="px-3 py-2">{fu ? <AdminChip name={names.get(fu) ?? "Admin"} me={fu === me.userId} /> : <span className="text-xs text-gray-500">—</span>}</td>
                     </tr>
                   );
                 })}
@@ -258,7 +258,7 @@ export default async function AdminHome(props: PageProps<"/admin">) {
                           {s.stuck.length} →
                         </Link>
                       ) : (
-                        <span className="text-gray-400">0</span>
+                        <span className="text-gray-500">0</span>
                       )}
                     </td>
                   </tr>

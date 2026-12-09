@@ -174,7 +174,7 @@ function TemplateStart() {
           act.run(() => applyTimelineTemplateAction({ ceremony }));
         }}
       >
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           <span className={labelClasses}>Ceremony starts</span>
           <input type="time" required value={ceremony} onChange={(e) => setCeremony(e.target.value)} className={fieldClasses} />
         </label>
@@ -224,31 +224,31 @@ function ItemForm({ item, contacts, onDone }: { item?: TimelineItem; contacts: T
       }}
     >
       <div className="grid gap-3 sm:grid-cols-[8rem_7rem_minmax(0,1fr)]">
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           <span className={labelClasses}>Starts</span>
           <input type="time" required value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} className={fieldClasses} />
         </label>
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           <span className={labelClasses}>Minutes</span>
           <input type="number" min={1} max={720} value={f.duration} onChange={(e) => setF({ ...f, duration: e.target.value })} className={fieldClasses} placeholder="30" />
         </label>
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           <span className={labelClasses}>What</span>
           <input required maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={fieldClasses} placeholder="Ceremony" />
         </label>
       </div>
       {moved && (
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm text-gray-800">
           <input type="checkbox" checked={f.shift} onChange={(e) => setF({ ...f, shift: e.target.checked })} />
           Move everything after this by the same amount
         </label>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           <span className={labelClasses}>Where</span>
           <input maxLength={120} value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} className={fieldClasses} placeholder="Garden terrace" />
         </label>
-        <label className="text-sm">
+        <label className="block text-sm font-medium text-gray-900">
           <span className={labelClasses}>Who can see it</span>
           <select value={f.visibility} onChange={(e) => setF({ ...f, visibility: e.target.value as Visibility })} className={fieldClasses}>
             {(Object.keys(VISIBILITY) as Visibility[]).map((v) => (
@@ -257,7 +257,7 @@ function ItemForm({ item, contacts, onDone }: { item?: TimelineItem; contacts: T
           </select>
         </label>
       </div>
-      <label className="block text-sm">
+      <label className="block text-sm font-medium text-gray-900">
         <span className={labelClasses}>Notes</span>
         <textarea rows={2} maxLength={1000} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} className={fieldClasses} placeholder="Shot list, song, who to gather…" />
       </label>
@@ -273,7 +273,7 @@ function ItemForm({ item, contacts, onDone }: { item?: TimelineItem; contacts: T
                 onClick={() => toggle(c.id)}
                 className={clsx(
                   "rounded-full border px-3 py-1 text-xs",
-                  f.contact_ids.includes(c.id) ? "border-cyan-500 bg-cyan-500 text-white" : "border-gray-300 text-gray-700 hover:border-gray-400"
+                  f.contact_ids.includes(c.id) ? "border-cyan-700 bg-cyan-700 text-white" : "border-gray-300 text-gray-700 hover:border-gray-400"
                 )}
               >
                 {c.name}
@@ -299,7 +299,7 @@ function ContactRow({ c, onEdit }: { c: TimelineContact; onEdit: () => void }) {
         <div className="min-w-0">
           <p className="font-medium">
             {c.name}
-            {c.vendor_id && <span className="ml-1 rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800">KNOTLY</span>}
+            {c.vendor_id && <span className="ml-1 rounded bg-cyan-50 px-1.5 py-0.5 text-xs font-semibold text-cyan-800">KNOTLY</span>}
           </p>
           <p className="text-xs text-gray-600">
             {[c.role, c.arrival_time && `arrives ${formatTime(c.arrival_time)}`, c.phone].filter(Boolean).join(" · ") || "Add arrival time and phone"}
@@ -346,11 +346,11 @@ function ContactForm({ contact, preset, onDone }: { contact?: TimelineContact; p
       <input required maxLength={100} value={f.name} onChange={set("name")} readOnly={knotly} className={clsx(fieldClasses, knotly && "bg-gray-50")} placeholder="Name (e.g. Grace Chapel)" aria-label="Name" />
       <input maxLength={60} value={f.role} onChange={set("role")} className={fieldClasses} placeholder="Role (venue, officiant, DJ…)" aria-label="Role" />
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs text-gray-600">
+        <label className="block text-sm font-medium text-gray-900">
           Arrives
           <input type="time" value={f.arrival_time} onChange={set("arrival_time")} className={fieldClasses} />
         </label>
-        <label className="text-xs text-gray-600">
+        <label className="block text-sm font-medium text-gray-900">
           Day-of contact
           <input maxLength={80} value={f.contact_name} onChange={set("contact_name")} className={fieldClasses} placeholder="Name" />
         </label>

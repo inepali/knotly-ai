@@ -10,7 +10,7 @@ export default async function WebsitePage() {
   if (!r.ok) return <p className="text-sm text-red-600">{r.error}</p>;
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Wedding Website</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Wedding Website</h1>
       <p className="mt-1 text-sm text-gray-600">
         One page for your guests. It&apos;s hidden from search engines unless you turn that on, and you can add a password.
       </p>

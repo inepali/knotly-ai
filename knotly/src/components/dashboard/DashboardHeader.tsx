@@ -111,7 +111,7 @@ export default function DashboardHeader({
               ) : (
                 <span className="flex size-full items-center justify-center">{initial}</span>
               )}
-              <span className="absolute inset-0 hidden items-center justify-center bg-gray-900/50 text-[10px] font-medium text-white group-hover:flex group-focus-visible:flex">
+              <span className="absolute inset-0 hidden items-center justify-center bg-gray-900/50 text-xs font-medium text-white group-hover:flex group-focus-visible:flex">
                 Edit
               </span>
             </button>
@@ -171,7 +171,7 @@ export default function DashboardHeader({
             <NavIcon name="message" className="h-[18px] w-[18px] flex-none" />
             <span className="hidden sm:inline">Messages</span>
             {unread > 0 && (
-              <span aria-hidden="true" className="rounded-full bg-cyan-600 px-1.5 text-xs leading-5 font-semibold text-white">
+              <span aria-hidden="true" className="rounded-full bg-cyan-700 px-1.5 text-xs leading-5 font-semibold text-white">
                 {unread > 99 ? "99+" : unread}
               </span>
             )}
