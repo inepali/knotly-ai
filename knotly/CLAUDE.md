@@ -22,7 +22,8 @@ Stripe, Vercel (cron). pnpm. UI: sidebar layout, Big Day Story palette (sidebar 
 violet #5037C3, gold #F0C13F / button #DFB33A with dark text, page #F5F4F8), Playfair Display
 headings, Manrope UI text.
 Popups and confirms: never `window.confirm`/`alert`/`prompt`; use `useConfirm()` and native
-`<dialog>` as described in README.md → "Dialogs and confirms". If the current code differs (e.g. Vite SPA), follow the migration plan
+`<dialog>` as described in README.md → "Dialogs and confirms".
+If the current code differs (e.g. Vite SPA), follow the migration plan
 in `docs/GAP_ANALYSIS.md` once it exists; never rewrite working features without a plan entry.
 
 ## Working on an existing app
