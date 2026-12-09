@@ -26,7 +26,7 @@ import {
   seededShuffle,
   usd,
 } from "@/lib/listing";
-import { allCities, cityBySlug, listedVendors } from "@/lib/public-listing";
+import { activeCities, allCities, cityBySlug, listedVendors } from "@/lib/public-listing";
 import { Breadcrumbs, EstimatesButton, Faq, VendorCard } from "@/components/listing/ListingParts";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SiteFooter } from "@/components/ui/SiteFooter";
@@ -56,7 +56,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: d.copy.description,
     alternates: { canonical: url },
     // Only vendors whose own page is indexable count toward the threshold (SEO pass 2).
-    robots: isIndexable(d.vendors.filter(isIndexableVendor).length) ? undefined : { index: false, follow: true },
+    // A metro an admin switched off stays reachable but leaves search (metro-areas-spec.md).
+    robots: d.city.active !== false && isIndexable(d.vendors.filter(isIndexableVendor).length) ? undefined : { index: false, follow: true },
     openGraph: { ...OG_BASE, title: d.copy.h1, description: d.copy.description, url },
     twitter: { card: "summary", title: d.copy.h1, description: d.copy.description },
   };
@@ -77,7 +78,7 @@ export default async function ListingPage({ params }: { params: Params }) {
 
   // Same category in nearby cities that have someone to show, and other categories here.
   const everywhere = await listedVendors(null);
-  const nearby = nearbyCities(city, cities, 8)
+  const nearby = nearbyCities(city, await activeCities(), 8)
     .filter((c) => everywhere.some((r) => r.listing_metro === c.slug && r.category === category))
     .slice(0, 5);
   const related = countByCategory(rows, VENDOR_CATEGORIES.map((c) => c.slug)).filter((c) => c.category !== category);

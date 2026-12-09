@@ -8,6 +8,7 @@ import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
 import PartnerCard from "@/components/dashboard/PartnerCard";
 import { effectiveStatus, type VenueStatus } from "@/lib/venue";
+import { loadMetros, metroChoices } from "@/lib/metros";
 
 // Posting starts the vendor agents in the background (after the response); allow them time.
 export const maxDuration = 300;
@@ -20,11 +21,13 @@ const one = (p: Param) => (Array.isArray(p) ? p[0] : p);
 export default async function OurWeddingPage({ searchParams }: { searchParams: Promise<{ metro?: Param; need?: Param; joined?: Param; step?: Param }> }) {
   const { sb, userId } = await requireCouple();
   const prefill = await searchParams;
-  const [project, { data: metros }, partners] = await Promise.all([
+  const [project, allMetros, partners] = await Promise.all([
     getProject(sb, userId),
-    sb.from("metros").select("slug, name, state").order("name"),
+    loadMetros(sb),
     getPartnerState(sb, userId),
   ]);
+  // Active metros, plus the one this wedding already has even if it was switched off.
+  const metros = metroChoices(allMetros, project?.metro_slug);
   const { data: needs } = project
     ? await sb.from("project_needs").select("category, budget, service_hours").eq("project_id", project.id)
     : { data: [] };
@@ -69,7 +72,7 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
   };
 
   const metroParam = one(prefill.metro);
-  if (!initial.metro && metroParam && (metros ?? []).some((m: { slug: string }) => m.slug === metroParam)) initial.metro = metroParam;
+  if (!initial.metro && metroParam && metros.some((m) => m.slug === metroParam && m.active)) initial.metro = metroParam;
   const needParam = one(prefill.need);
   if (needParam && (CATEGORY_SLUGS as readonly string[]).includes(needParam) && !initial.needs.some((n) => n.category === needParam)) {
     initial.needs.push({ category: needParam, budget: null, hours: null });
@@ -90,7 +93,7 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
           wedding is saved there's nothing to share yet, so the invite appears after the first save. */}
       <WeddingForm
         initial={initial}
-        metros={metros ?? []}
+        metros={metros}
         today={todayInCarolinas()}
         progress={progress}
         // ?step=4 opens "Estimates in" (old Estimates links and notifications land there).

@@ -62,9 +62,16 @@ export const listedVendors = cache(async (metro: string | null): Promise<ListedV
   return (data ?? []) as ListedVendor[];
 });
 
+/** Every metro, switched-off ones included (their pages still render, as noindex). */
 export const allCities = cache(async (): Promise<City[]> => {
+  const full = await supabaseAdmin.from("metros").select("slug, name, state, lat, lng, active").order("name");
+  if (!full.error) return (full.data ?? []) as City[];
+  // Before the metros migration (no active column): every metro is on.
   const { data } = await supabaseAdmin.from("metros").select("slug, name, state, lat, lng").order("name");
   return (data ?? []) as City[];
 });
+
+/** Metros an admin hasn't switched off: what the index, nearby links and sitemap show. */
+export const activeCities = cache(async (): Promise<City[]> => (await allCities()).filter((c) => c.active !== false));
 
 export const cityBySlug = cache(async (slug: string) => (await allCities()).find((c) => c.slug === slug) ?? null);

@@ -78,7 +78,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
 
   const lv = listing.data as { slug: string | null; metro_slug: string | null; category: string; published: boolean | null } | null;
   const publicPath = lv ? vendorPath(lv) : null;
-  const publicNote = !lv ? null : !lv.published ? "Not published yet" : !publicPath ? "No public address yet (needs a city)" : null;
+  const publicNote = !lv ? null : !lv.published ? "Not published yet" : !publicPath ? "No public address yet (needs a metro area)" : null;
 
   const leadRows = (leads.data ?? []) as { status: string; fee_cents: number | null }[];
   const leadCount = (s: string) => leadRows.filter((l) => l.status === s).length;

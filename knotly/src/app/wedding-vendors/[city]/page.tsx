@@ -8,7 +8,7 @@ import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { VENDOR_CATEGORIES } from "@/lib/categories";
 import { jsonLdString } from "@/lib/vendor-seo";
 import { cityPath, countByCategory, isIndexable, isIndexableVendor, listingJsonLd, listingNoun, listingPath, lowerNoun, nearbyCities, placeName } from "@/lib/listing";
-import { allCities, cityBySlug, listedVendors } from "@/lib/public-listing";
+import { activeCities, cityBySlug, listedVendors } from "@/lib/public-listing";
 import { Breadcrumbs, EstimatesButton } from "@/components/listing/ListingParts";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SiteFooter } from "@/components/ui/SiteFooter";
@@ -32,7 +32,9 @@ async function load(slug: string) {
           .map((c) => lowerNoun(listingNoun(c.category)).replace(/^wedding /, ""))
           .join(", ")}. Post your wedding once and get free estimates.`
       : `Wedding vendors serving ${city.name}. Post your wedding once on ${SITE_NAME} and get free estimates as vendors join.`;
-  return { city, counts, total, title, description, indexable: countByCategory(rows.filter(isIndexableVendor), VENDOR_CATEGORIES.map((c) => c.slug)).some((c) => isIndexable(c.count)) };
+  // A metro an admin switched off stays reachable but leaves search (metro-areas-spec.md).
+  return { city, counts, total, title, description,
+    indexable: city.active !== false && countByCategory(rows.filter(isIndexableVendor), VENDOR_CATEGORIES.map((c) => c.slug)).some((c) => isIndexable(c.count)) };
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -60,7 +62,7 @@ export default async function CityPage({ params }: { params: Params }) {
     groups.set(group, [...(groups.get(group) ?? []), c]);
   }
 
-  const cities = await allCities();
+  const cities = await activeCities();
   const everywhere = await listedVendors(null);
   const nearby = nearbyCities(city, cities, 8)
     .filter((c) => everywhere.some((r) => r.listing_metro === c.slug))

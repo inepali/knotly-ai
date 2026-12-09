@@ -22,6 +22,17 @@ describe("saveWeddingDetails", () => {
     expect(!r.ok && r.error).toContain("Atlantis");
   });
 
+  it("won't newly pick a metro that was switched off, but keeps one already saved", async () => {
+    const off = { metros: { data: { slug: "old-nc", name: "Old", lat: 1, lng: 1, active: false } } };
+    const a = mockSb({ ...off, couple_projects: { data: { id: "p1", metro_slug: "charlotte-nc" } } });
+    const r = await saveWeddingDetails(a.sb, "u1", { metro: "old-nc" });
+    expect(!r.ok && r.error).toContain("isn't offered any more");
+    expect(a.called("couple_projects", "update")).toHaveLength(0);
+
+    const b = mockSb({ ...off, couple_projects: { data: { id: "p1", metro_slug: "old-nc" } } });
+    expect((await saveWeddingDetails(b.sb, "u1", { metro: "old-nc" })).ok).toBe(true);
+  });
+
   it("inserts a new project and reports missing fields", async () => {
     const row = { id: "p1", partner_names: "A & B", needs: [] };
     const { sb, called } = mockSb({ couple_projects: [{ data: null }, { data: row }] });

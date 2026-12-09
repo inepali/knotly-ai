@@ -7,7 +7,7 @@ import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { VENDOR_CATEGORIES } from "@/lib/categories";
 import { jsonLdString } from "@/lib/vendor-seo";
 import { coupleCtaLink, cityPath, countByCategory, listingJsonLd, listingNoun, listingPath, lowerNoun, placeName } from "@/lib/listing";
-import { allCities, listedVendors } from "@/lib/public-listing";
+import { activeCities, listedVendors } from "@/lib/public-listing";
 import { Breadcrumbs } from "@/components/listing/ListingParts";
 import { isPublicRelease } from "@/lib/release";
 import { SiteHeader } from "@/components/ui/SiteHeader";
@@ -29,7 +29,9 @@ const STEPS = [
 
 // Cities that have vendors (most vendors first), each with its vendor types by count.
 const load = cache(async () => {
-  const [cities, rows] = await Promise.all([allCities(), listedVendors(null)]);
+  const [cities, all] = await Promise.all([activeCities(), listedVendors(null)]);
+  const on = new Set(cities.map((c) => c.slug));
+  const rows = all.filter((r) => on.has(r.listing_metro));
   const list = cities
     .map((city) => {
       const here = rows.filter((r) => r.listing_metro === city.slug);
