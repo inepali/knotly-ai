@@ -43,3 +43,9 @@ next-env.d.ts
 # Tailwind Plus templates (licensed; design reference only, don't redistribute)
 /templates/
 /.swc
+
+# playwright (docs/TESTING.md)
+/e2e/.auth/
+/test-results/
+/playwright-report/
+/blob-report/
