@@ -60,11 +60,8 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Our Wedding</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        Fill in what you know; every field is optional and saves as you go. When you&apos;re ready, post to vendors and
-        the ones who are free and fit your budget will send you estimates.
-      </p>
+      <h1 className="font-display text-3xl font-bold tracking-tight">Our Wedding</h1>
+      <p className="mt-1 text-[0.9375rem] text-gray-600">Fill in what you know. Post to vendors when you&apos;re ready.</p>
       {/* Before the wedding is saved there's nothing to share yet; the card appears after the first save. */}
       {project && partners.ok && (
         <PartnerCard
@@ -73,9 +70,15 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
           justJoined={one(prefill.joined) === "1"}
         />
       )}
-      <WeddingForm initial={initial} metros={metros ?? []} />
+      {/* Request time on the server; the form only uses it for the "days to go" count. */}
+      <WeddingForm initial={initial} metros={metros ?? []} today={todayInCarolinas()} />
     </div>
   );
+}
+
+/** Server component: "today" is the request date in the Carolinas (YYYY-MM-DD). */
+function todayInCarolinas() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 }
 
 /** "Emma & Jake" with Emma signed in → "Jake" (prefills the invite). */
