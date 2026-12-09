@@ -26,8 +26,8 @@ export function LeadCostEstimator({ feeCents, reloadStepCents }: { feeCents: num
             aria-pressed={n === opens}
             onClick={() => setOpens(n)}
             className={clsx(
-              "min-h-11 rounded-lg text-[0.9375rem] font-semibold ring-1 transition-colors",
-              n === opens ? "bg-gray-900 text-white ring-gray-900" : "bg-white text-gray-900 ring-gray-300 hover:ring-cyan-500"
+              "min-h-11 cursor-pointer rounded-lg text-[0.9375rem] font-semibold tabular-nums ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 motion-reduce:transition-none",
+              n === opens ? "bg-gray-900 text-white ring-gray-900" : "bg-white text-gray-900 ring-gray-300 hover:ring-cyan-700"
             )}
           >
             {n}
@@ -36,7 +36,7 @@ export function LeadCostEstimator({ feeCents, reloadStepCents }: { feeCents: num
       </div>
       <div className="mt-4 flex items-baseline justify-between border-t border-gray-200 pt-3">
         <span className="text-sm text-gray-600">You&apos;d pay</span>
-        <span className="font-display text-2xl font-extrabold text-gray-900" aria-live="polite">
+        <span className="font-display text-2xl font-extrabold text-gray-900 tabular-nums" aria-live="polite">
           {usd(total)}
           <span className="text-sm font-medium text-gray-500">/month</span>
         </span>

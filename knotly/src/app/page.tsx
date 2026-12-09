@@ -68,7 +68,7 @@ export default async function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         {/* Hero: pitch on the left, feature slider on the right (stacked on phones) */}
         <section className="relative overflow-hidden py-12 sm:py-20">
           <div
@@ -198,7 +198,7 @@ export default async function Home() {
         {/* Final call to action */}
         <section className="pb-20">
           <Container>
-            <div className="mx-auto max-w-2xl rounded-3xl bg-cyan-500 px-6 py-12 text-center text-white">
+            <div className="mx-auto max-w-2xl rounded-3xl bg-cyan-700 px-6 py-12 text-center text-white">
               <h2 className="font-display text-3xl font-bold tracking-tight">Ready when you are</h2>
               <p className="mt-3 text-cyan-50">It takes a few minutes, and it&apos;s free.</p>
               <div className="mt-8">

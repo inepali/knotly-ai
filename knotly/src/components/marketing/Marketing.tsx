@@ -152,9 +152,9 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
     <div className="divide-y divide-gray-100 rounded-2xl bg-white px-5 shadow-sm ring-1 ring-gray-200/70">
       {items.map((f, i) => (
         <details key={f.q} name="faq" open={i === 0} className="group py-1">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-3 font-semibold text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 [&::-webkit-details-marker]:hidden">
             {f.q}
-            <span aria-hidden="true" className="flex-none text-xl text-cyan-600 transition-transform group-open:rotate-45">
+            <span aria-hidden="true" className="flex-none text-xl text-cyan-700 transition-transform group-open:rotate-45 motion-reduce:transition-none">
               +
             </span>
           </summary>

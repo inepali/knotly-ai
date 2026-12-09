@@ -224,7 +224,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
       {/* Same left edge as the header (Container: max-w-7xl, px-4/6/8), so the page lines up with the
           Knotly logo. The content column stays max-w-4xl, left-aligned, so photos and text keep a
           comfortable size on wide screens. */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
         <div className="max-w-4xl space-y-10">
         <Breadcrumbs
           items={[

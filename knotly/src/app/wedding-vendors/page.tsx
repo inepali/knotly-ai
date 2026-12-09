@@ -86,7 +86,7 @@ export default async function WeddingVendorsIndex() {
       <SiteHeader />
       {/* Same left edge as the header (Container: max-w-7xl, px-4/6/8), so the page lines up with the
           Knotly logo, like the vendor pages. */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 sm:px-6 lg:px-8">
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 sm:px-6 lg:px-8">
         <div className="space-y-14">
           <div className="space-y-6">
             <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Wedding vendors" }]} />
@@ -183,7 +183,7 @@ export default async function WeddingVendorsIndex() {
               </Button>
             </div>
             <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70">
-              <h3 className="font-display text-xl font-bold text-gray-900">Every kind of wedding vendor</h3>
+              <h2 className="font-display text-xl font-bold text-gray-900">Every kind of wedding vendor</h2>
               <p className="mt-1 text-[0.9375rem] text-gray-600">Each page shows packages, portfolio, service area and client reviews.</p>
               <ul className="mt-5 flex flex-wrap gap-2">
                 {GROUPS.map((g) => (
