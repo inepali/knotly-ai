@@ -29,6 +29,9 @@ in `docs/GAP_ANALYSIS.md` once it exists; never rewrite working features without
   table/column holding data without a written migration + backfill step approved by the human.
 - Run migrations against the DEV Supabase project only. Never touch production.
 - Keep the app working at every commit: typecheck, lint, tests green before committing.
+- Testing follows `docs/TESTING.md`. Every feature PR adds tests (Vitest / pgTAP / Playwright `e2e/`)
+  and updates `e2e/COVERAGE.md`. Before opening a PR, run the `functional-tester` agent on the
+  change; PRs merge only when `checks`, `db`, `e2e` (and `evals` when triggered) are green.
 - Small commits with requirement IDs: `feat(CP-3): needs list with budget lines`.
 - Never merge to `main`; open PRs. The human merges.
 
