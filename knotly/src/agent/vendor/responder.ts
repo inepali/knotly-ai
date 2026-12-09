@@ -62,7 +62,8 @@ export async function prepareRun(threadId: string): Promise<Prepared> {
     .select("vendor_id, status, vendor_agent_paused")
     .eq("id", threadId)
     .single();
-  if (!t || t.vendor_agent_paused) return { status: "skip" };
+  // Paused, or a lead left in the vendor's old category (read-only: vendor-category-lock-spec.md §5).
+  if (!t || t.vendor_agent_paused || t.status === "category_changed") return { status: "skip" };
 
   // Basic/Pro always can. An RPC error lets it run: the estimate still needs the fee (see act()).
   const { data: canTake } = await db.rpc("vendor_can_take_lead", { v: t.vendor_id });

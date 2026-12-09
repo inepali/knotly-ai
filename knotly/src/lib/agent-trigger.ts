@@ -17,7 +17,9 @@ export const agentWorkflowOn = () => process.env.AGENT_WORKFLOW === "1";
  * model call. Unknown → true.
  */
 export async function vendorCanConnect(threadId: string) {
-  const { data } = await db.from("threads").select("vendors(launch_area_ok)").eq("id", threadId).maybeSingle();
+  const { data } = await db.from("threads").select("status, vendors(launch_area_ok)").eq("id", threadId).maybeSingle();
+  // A lead left in the vendor's old category is read-only (vendor-category-lock-spec.md §5).
+  if ((data as { status?: string } | null)?.status === "category_changed") return false;
   const v = (data as { vendors?: { launch_area_ok?: boolean | null } | { launch_area_ok?: boolean | null }[] | null } | null)?.vendors;
   const ok = Array.isArray(v) ? v[0]?.launch_area_ok : v?.launch_area_ok;
   return ok !== false;

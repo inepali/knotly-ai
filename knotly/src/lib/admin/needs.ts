@@ -23,6 +23,7 @@ const META: Record<string, { label: string; href: string; redWhen: string }> = {
   held_leads: { label: "Held chat leads (out-of-area vendors)", href: "/admin/verifications", redWhen: "held over 3 days" },
   stuck_vendors: { label: "Stuck vendors", href: "/admin/vendors?filter=stuck", redWhen: "signed up over 2 weeks ago" },
   spam_reports: { label: "Spam-credit requests", href: "/admin/spam-reports", redWhen: "waiting over 2 days" },
+  category_requests: { label: "Category change requests", href: "/admin/category-requests", redWhen: "waiting over 2 days" },
 };
 
 export const NEED_ORDER = Object.keys(META);

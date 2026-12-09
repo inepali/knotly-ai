@@ -126,8 +126,9 @@ export const THREAD_STATUS_LABEL: Record<string, string> = {
 export async function loadCoupleEstimateCards(sb: SupabaseClient): Promise<EstimateCardData[]> {
   const { data } = await sb
     .from("threads")
-    .select("id, status, vendors(id, business_name, category), quotes!inner(id, status, valid_until, created_at, first_viewed_at)");
-  type T = { id: string; status: string; vendors: { id: string; business_name: string; category: string } | null; quotes: Row[] };
+    .select("id, status, category, vendors(id, business_name, category), quotes!inner(id, status, valid_until, created_at, first_viewed_at)");
+  // threads.category: the category the estimate was asked for, even if the vendor changed theirs since.
+  type T = { id: string; status: string; category?: string | null; vendors: { id: string; business_name: string; category: string } | null; quotes: Row[] };
   const threads = (data ?? []) as unknown as T[];
   const latest = threads.map((t) => {
     const qs = [...t.quotes].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -142,7 +143,7 @@ export async function loadCoupleEstimateCards(sb: SupabaseClient): Promise<Estim
   return latest.map(({ t, q }) => ({
     threadId: t.id,
     threadStatus: t.status,
-    vendor: t.vendors ? { id: t.vendors.id, name: t.vendors.business_name, category: t.vendors.category } : null,
+    vendor: t.vendors ? { id: t.vendors.id, name: t.vendors.business_name, category: t.category ?? t.vendors.category } : null,
     estimate: {
       id: q.id,
       status: q.status,

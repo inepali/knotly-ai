@@ -9,6 +9,7 @@ import type { ScoreParts } from "@/lib/knotly-score";
 import { requestSiteUrl } from "@/lib/site";
 import { vendorPath } from "@/lib/vendor-seo";
 import { listConnectedClients, listReviewRequests } from "@/lib/actions/review-requests";
+import { latestCategoryRequest } from "@/lib/actions/category-lock";
 
 export default async function BusinessPage() {
   const { sb, userId } = await requireVendor();
@@ -35,12 +36,16 @@ export default async function BusinessPage() {
     | { name: string; state: string }
     | undefined;
   const dollars = (c: number | null) => (c == null ? null : Math.round(c / 100));
-  const [clients, reviewRequests, socialLinks, { data: score }] = await Promise.all([
+  const [clients, reviewRequests, socialLinks, { data: score }, { data: lockRow }, categoryRequest] = await Promise.all([
     listConnectedClients(sb, userId),
     listReviewRequests(sb, userId),
     listSocialLinks(sb, userId),
     sb.from("vendor_scores").select("score, parts, review_count").eq("vendor_id", userId).maybeSingle(),
+    // Separate so the page still works before the category-lock migration has run.
+    sb.from("vendors").select("category_locked_at").eq("id", userId).maybeSingle(),
+    latestCategoryRequest(sb, userId),
   ]);
+  const categoryLocked = !!(lockRow as { category_locked_at?: string | null } | null)?.category_locked_at;
   const publicPath = vendor ? vendorPath({ slug: slugRow?.slug, metro_slug: vendor.metro_slug, category: vendor.category }) : null;
 
   return (
@@ -61,6 +66,8 @@ export default async function BusinessPage() {
             metro: vendor.metro_slug ?? "",
             website: vendor.website ?? "",
             published: vendor.published,
+            categoryLocked,
+            categoryRequest,
             packageCount: vendor.vendor_packages.length,
             reviews: [...vendor.testimonials].sort((a, b) => b.created_at.localeCompare(a.created_at)),
             clients,

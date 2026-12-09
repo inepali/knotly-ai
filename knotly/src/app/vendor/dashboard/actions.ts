@@ -3,6 +3,7 @@
 // (and that they're a vendor), then calls the shared server function in src/lib/actions.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { removeAvatar, saveAvatar } from "@/lib/actions/avatar";
 import { vendorOrError } from "@/lib/vendor-session";
@@ -21,6 +22,16 @@ import {
   type SetPageLeadStatusInput,
 } from "@/lib/page-leads";
 import { placeDetails } from "@/lib/places";
+import { advanceWaves } from "@/lib/actions/posting";
+import {
+  cancelCategoryChange,
+  passCategoryChangedLead,
+  projectsToRefill,
+  requestCategoryChange,
+  type CategoryRequestIdInput,
+  type RequestCategoryChangeInput,
+  type ThreadIdInput,
+} from "@/lib/actions/category-lock";
 import { addSocialLink, removeSocialLink, type AddSocialLinkInput } from "@/lib/actions/social-links";
 import { randomUUID } from "node:crypto";
 import { markCallBooked, submitBusinessIdentity, verificationDocPath } from "@/lib/actions/verification";
@@ -121,11 +132,26 @@ export const cancelReviewRequestAction = async (i: CancelReviewRequestInput) => 
 export async function saveBusinessAction(i: SaveBusinessProfileInput) {
   const me = await vendorOrError();
   if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const { data: before } = await me.sb.from("vendors").select("category").eq("id", me.userId).maybeSingle();
   const r = await saveBusinessProfile(me.sb, me.userId, i, { admin: supabaseAdmin });
   if (!r.ok) return { ok: false as const, error: r.error ?? "Something went wrong." };
+  // A released vendor chose a new category: their unanswered old-category leads went read-only in
+  // the database (vendors_category_switched), so those couples' next vendors in line are asked.
+  const oldCategory = (before as { category?: string } | null)?.category;
+  if (oldCategory && i.category && i.category !== oldCategory) {
+    const projects = await projectsToRefill(supabaseAdmin, me.userId, oldCategory);
+    if (projects.length) after(async () => {
+      for (const id of projects) await advanceWaves(id).catch((e) => console.error("[category] refill", id, e));
+    });
+  }
   revalidatePath("/vendor/dashboard", "layout");
   return { ok: true as const, signupCreditCents: r.data.signupCreditCents };
 }
+// "What you do" change requests (vendor-category-lock-spec.md).
+export const requestCategoryChangeAction = async (i: RequestCategoryChangeInput) =>
+  run((sb, u) => requestCategoryChange(sb, u, i));
+export const cancelCategoryChangeAction = async (i: CategoryRequestIdInput) => run((sb, u) => cancelCategoryChange(sb, u, i));
+export const passCategoryChangedLeadAction = async (i: ThreadIdInput) => run((sb, u) => passCategoryChangedLead(sb, u, i));
 export const saveServiceAreaAction = async (i: SaveServiceAreaInput) =>
   run((sb, u) => saveServiceArea(sb, u, i, { lookupPlace: placeDetails }));
 // Social links (vendor-social-links-knotly-score-spec.md). Google is looked up again on the server.

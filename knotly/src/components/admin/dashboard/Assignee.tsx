@@ -36,7 +36,7 @@ export default function Assignee({
   meId,
   ownersOnly = false,
 }: {
-  type: "meeting" | "identity_review" | "followup" | "approval";
+  type: "meeting" | "identity_review" | "followup" | "approval" | "category_request";
   id: string;
   assigneeId: string | null;
   team: TeamOption[];
