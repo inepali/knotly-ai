@@ -99,8 +99,12 @@ export default function BudgetEditor({ budget }: { budget: Budget | null }) {
                       </span>
                     )}
                   </p>
-                  <p className={clsx("font-semibold", overTarget ? "text-red-600" : "text-gray-900")}>
+                  <p className={clsx("font-semibold whitespace-nowrap tabular-nums", overTarget ? "text-red-600" : "text-gray-900")}>
                     {l.current != null ? usd(l.current) : "—"}
+                    {/* Share of the total budget this line takes, e.g. (54%). */}
+                    {l.current != null && budgetTotal ? (
+                      <span className="ml-1.5 font-normal text-gray-600">({Math.round((l.current / budgetTotal) * 100)}%)</span>
+                    ) : null}
                   </p>
                 </div>
                 <p className="mt-0.5 text-xs text-gray-500">
