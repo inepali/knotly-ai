@@ -17,7 +17,7 @@ export default async function SpamReportsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Spam reports</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Spam reports</h1>
       <p className="mt-1 text-sm text-gray-600">Leads vendors say were spam. Oldest first.</p>
 
       {queue.length === 0 ? (

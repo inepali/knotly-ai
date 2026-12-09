@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 import { HELP_MAX_INPUT_CHARS } from "@/agent/help";
 import { linkify } from "@/lib/linkify";
 
@@ -53,7 +53,7 @@ export default function HelpChat({
           const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
           if (!text) return null;
           return m.role === "user" ? (
-            <p key={m.id} className="ml-8 rounded-2xl rounded-br-sm bg-cyan-500 px-3 py-2 text-white">
+            <p key={m.id} className="ml-8 rounded-2xl rounded-br-sm bg-cyan-700 px-3 py-2 text-white">
               {text}
             </p>
           ) : (
@@ -94,7 +94,7 @@ export default function HelpChat({
         />
         <button
           disabled={busy || !input.trim()}
-          className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600 disabled:opacity-40"
+          className={buttonClasses("primary", "md")}
         >
           Ask
         </button>

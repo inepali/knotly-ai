@@ -131,7 +131,7 @@ export default function PlaceInput({
               {s.secondary && <span className="ml-1 text-gray-500">{s.secondary}</span>}
             </li>
           ))}
-          <li className="px-3 py-1 text-right text-[10px] text-gray-400">Powered by Google</li>
+          <li className="px-3 py-1 text-right text-xs text-gray-500">Powered by Google</li>
         </ul>
       )}
     </div>

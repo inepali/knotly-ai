@@ -8,6 +8,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ACCEPT_ERRORS, hashInviteToken, isInviteToken, maskEmail } from "@/lib/actions/partner";
 import { weddingDateLabel } from "@/lib/timeline";
 import JoinWeddingButton from "@/components/auth/JoinWeddingButton";
+import { buttonClasses } from "@/components/ui/fields";
 
 export const metadata: Metadata = { title: "Join your wedding · Knotly", robots: { index: false, follow: false } };
 
@@ -26,7 +27,7 @@ export default async function JoinWeddingPage(props: PageProps<"/join-wedding/[t
   if (!invite || invite.status !== "pending") {
     return (
       <Frame>
-        <h1 className="text-xl font-semibold">This invite can&apos;t be used</h1>
+        <h1 className="font-display text-xl font-semibold">This invite can&apos;t be used</h1>
         <p className="mt-2 text-sm text-gray-600">{ACCEPT_ERRORS[invite?.status ?? "not_found"] ?? ACCEPT_ERRORS.not_found}</p>
       </Frame>
     );
@@ -44,7 +45,7 @@ export default async function JoinWeddingPage(props: PageProps<"/join-wedding/[t
   return (
     <Frame>
       <p className="text-xs font-semibold tracking-[0.2em] text-gray-500 uppercase">You&apos;re invited</p>
-      <h1 className="mt-2 text-2xl font-semibold">{invite.partner_names || "Your wedding"}</h1>
+      <h1 className="font-display mt-2 text-2xl font-semibold">{invite.partner_names || "Your wedding"}</h1>
       {date && <p className="mt-1 text-sm text-gray-600">{date}</p>}
       <p className="mt-4 text-sm text-gray-700">
         {invite.inviter_name} invited you to plan together on Knotly. You&apos;ll both see and edit the same wedding: guests,
@@ -58,10 +59,10 @@ export default async function JoinWeddingPage(props: PageProps<"/join-wedding/[t
               Use <strong>{maskEmail(invite.email)}</strong>, the email the invite was sent to.
             </p>
             <div className="mt-4 flex justify-center gap-3">
-              <Link href={`/signup?role=couple&next=${encodeURIComponent(here)}`} className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-600">
+              <Link href={`/signup?role=couple&next=${encodeURIComponent(here)}`} className={buttonClasses("primary", "md")}>
                 Create my account
               </Link>
-              <Link href={`/signin?next=${encodeURIComponent(here)}`} className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:border-gray-400">
+              <Link href={`/signin?next=${encodeURIComponent(here)}`} className={buttonClasses("outline", "md")}>
                 I have an account
               </Link>
             </div>

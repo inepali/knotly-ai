@@ -4,6 +4,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { assignAction, takeAction } from "@/app/admin/dashboard-actions";
+import { buttonClasses, fieldSmClasses } from "@/components/ui/fields";
 
 export type TeamOption = { id: string; name: string; owner?: boolean };
 
@@ -19,7 +20,7 @@ export function initials(name: string) {
 export function AdminChip({ name, me }: { name: string; me?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-gray-700">
-      <span className="grid h-6 w-6 place-items-center rounded-full bg-violet-100 text-[11px] font-semibold text-violet-800" aria-hidden>
+      <span className="grid h-6 w-6 place-items-center rounded-full bg-violet-100 text-xs font-semibold text-violet-800" aria-hidden>
         {initials(name)}
       </span>
       {me ? "You" : name}
@@ -35,7 +36,7 @@ export default function Assignee({
   meId,
   ownersOnly = false,
 }: {
-  type: "meeting" | "identity_review" | "followup" | "approval";
+  type: "meeting" | "identity_review" | "followup" | "approval" | "category_request";
   id: string;
   assigneeId: string | null;
   team: TeamOption[];
@@ -76,7 +77,7 @@ export default function Assignee({
             type="button"
             onClick={take}
             disabled={pending}
-            className="rounded-lg bg-[#DFB33A] px-2.5 py-1 text-xs font-semibold text-gray-900 hover:bg-[#F0C13F] disabled:opacity-50"
+            className={buttonClasses("primary", "sm")}
           >
             Take it
           </button>
@@ -90,7 +91,7 @@ export default function Assignee({
         value=""
         disabled={pending}
         onChange={(e) => assign(e.target.value)}
-        className="rounded-md border border-gray-200 bg-white py-0.5 pr-6 pl-2 text-xs text-gray-600"
+        className={fieldSmClasses}
       >
         <option value="" disabled>
           Assign to…

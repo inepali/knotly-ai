@@ -9,7 +9,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { categoryLabel } from "@/lib/categories";
 import { VendorOffer, type AddOn, type Package } from "@/components/vendor/Offer";
 import HelpChat from "@/components/help/HelpChat";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, buttonClasses } from "@/components/ui/fields";
 import { getPortfolio } from "@/lib/actions/vendor-portfolio";
 import { toGallery } from "@/lib/portfolio";
 import { PortfolioGallery } from "@/components/vendor/PortfolioGallery";
@@ -48,7 +48,7 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
-      <Link href="/client/dashboard/vendors" className="text-sm text-cyan-700 underline">
+      <Link href="/client/dashboard/our-wedding?step=4" className="text-sm text-cyan-700 underline">
         ← Back to estimates
       </Link>
 
@@ -57,12 +57,12 @@ export default async function VendorProfilePage({ params }: PageProps<"/vendors/
           {categoryLabel(vendor.category)}
           {city(vendor.metro_slug) && ` · ${city(vendor.metro_slug)}`}
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{vendor.business_name}</h1>
+        <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight">{vendor.business_name}</h1>
         {vendor.bio && <p className="mt-3 text-gray-700">{vendor.bio}</p>}
         {thread && (
           <Link
             href={`/inbox/${thread.id}`}
-            className="mt-4 inline-flex rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-600"
+            className={`${buttonClasses("primary", "md")} mt-4`}
           >
             Open conversation
           </Link>

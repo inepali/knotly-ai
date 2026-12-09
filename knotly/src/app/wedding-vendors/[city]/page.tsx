@@ -83,12 +83,12 @@ export default async function CityPage({ params }: { params: Params }) {
       <SiteHeader />
       {/* Same left edge as the header (Container: max-w-7xl, px-4/6/8), so the page lines up with the
           Knotly logo, like the vendor pages. The content column stays max-w-4xl, left-aligned. */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
         <div className="max-w-4xl space-y-10">
         <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: placeName(city) }]} />
 
         <header>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{d.title}</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{d.title}</h1>
           <p className="mt-4 text-lg text-gray-700">{d.description}</p>
           <div className="mt-6">
             <EstimatesButton metro={city.slug} />

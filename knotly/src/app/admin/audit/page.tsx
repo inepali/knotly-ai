@@ -42,7 +42,7 @@ export default async function AuditPage(props: PageProps<"/admin/audit">) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Audit log</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Audit log</h1>
       <p className="mt-1 text-sm text-gray-600">Every admin action. Nothing here can be edited or deleted. Verification events also show on each vendor&apos;s timeline.</p>
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
         <Link href="/admin/audit" className={clsx("rounded-lg px-3 py-1.5", !admin && !action && !target ? "bg-cyan-50 font-semibold text-cyan-800" : "text-gray-600 hover:bg-gray-100")}>
@@ -92,7 +92,7 @@ export default async function AuditPage(props: PageProps<"/admin/audit">) {
                 <td className="max-w-md px-3 py-2 text-gray-600">
                   {r.reason}
                   {(r.before !== null || r.after !== null) && (
-                    <p className="font-mono text-[11px] break-all text-gray-500">
+                    <p className="font-mono text-xs break-all text-gray-500">
                       {show(r.before)} → {show(r.after)}
                     </p>
                   )}

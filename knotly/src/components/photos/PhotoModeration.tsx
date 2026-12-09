@@ -87,7 +87,7 @@ export default function PhotoModeration({ data, link, qr }: { data: Data; link: 
               <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => {
                   setTab(t.key);
                   setSel([]);
-                }} className={clsx("rounded-full px-3 py-1 text-sm", tab === t.key ? "bg-cyan-500 text-white" : "ring-1 ring-gray-200")}>
+                }} className={clsx("rounded-full px-3 py-1 text-sm", tab === t.key ? "bg-cyan-700 text-white" : "ring-1 ring-gray-200")}>
                 {t.label} ({count(t.key)})
               </button>
             ))}

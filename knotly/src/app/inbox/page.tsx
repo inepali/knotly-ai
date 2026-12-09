@@ -24,7 +24,7 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
 
   return (
     <MailShell active={folder} counts={mailCounts(items)}>
-      <h1 className="mb-3 text-xl font-semibold">{folder === "drafts" ? "Drafts" : "Messages"}</h1>
+      <h1 className="font-display mb-3 text-xl font-semibold">{folder === "drafts" ? "Drafts" : "Messages"}</h1>
 
       {folder === "messages" &&
         (conversations.length === 0 ? (
@@ -42,7 +42,7 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
                   <span className="truncate">
                     {c.counterpart}
                     {c.unread > 0 && (
-                      <span className="ml-2 rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-2 py-0.5 text-xs text-white">{c.unread} new</span>
+                      <span className="ml-2 rounded-lg bg-cyan-700 font-semibold hover:bg-cyan-800 px-2 py-0.5 text-xs text-white">{c.unread} new</span>
                     )}
                   </span>
                   <span className="min-w-0 truncate">

@@ -11,17 +11,10 @@ export default async function PackagesPage() {
     )
     .eq("id", userId)
     .maybeSingle();
-  // Portfolio thumbnails, offered as package images.
-  const { data: photos } = await sb
-    .from("vendor_portfolio_images")
-    .select("id, thumb_path, caption")
-    .eq("vendor_id", userId)
-    .order("is_cover", { ascending: false })
-    .order("sort_order");
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Packages</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Packages</h1>
       <p className="mt-1 text-sm text-gray-600">
         Your agent prices estimates from these, so keep them current. Prices are whole US dollars.
       </p>
@@ -31,7 +24,7 @@ export default async function PackagesPage() {
         </p>
       ) : (
         <div className="mt-6 space-y-10">
-          <OfferEditor kind="package" items={vendor.vendor_packages} photos={photos ?? []} />
+          <OfferEditor kind="package" items={vendor.vendor_packages} />
           <OfferEditor kind="addon" items={vendor.vendor_addons} />
         </div>
       )}

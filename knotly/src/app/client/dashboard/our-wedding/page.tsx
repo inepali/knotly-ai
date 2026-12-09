@@ -1,7 +1,9 @@
 // Our Wedding: who's planning (partner invite), the form, and "Post to vendors".
 import { requireCouple } from "@/lib/couple-session";
 import { getProject } from "@/lib/actions/wedding";
-import WeddingForm, { type WeddingFormInitial } from "@/components/dashboard/WeddingForm";
+import WeddingForm, { type WeddingFormInitial, type WeddingProgress } from "@/components/dashboard/WeddingForm";
+import { estimateProgress } from "@/lib/actions/posting";
+import { loadCoupleEstimateCards } from "@/lib/estimates";
 import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
 import PartnerCard from "@/components/dashboard/PartnerCard";
@@ -15,7 +17,7 @@ const one = (p: Param) => (Array.isArray(p) ? p[0] : p);
 
 // ?metro=charlotte-nc&need=photographer comes from a public listing page via sign-up. It only fills
 // blanks on screen; nothing is saved until the couple saves or posts.
-export default async function OurWeddingPage({ searchParams }: { searchParams: Promise<{ metro?: Param; need?: Param; joined?: Param }> }) {
+export default async function OurWeddingPage({ searchParams }: { searchParams: Promise<{ metro?: Param; need?: Param; joined?: Param; step?: Param }> }) {
   const { sb, userId } = await requireCouple();
   const prefill = await searchParams;
   const [project, { data: metros }, partners] = await Promise.all([
@@ -29,6 +31,21 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
   const { data: venueDetails } = project
     ? await sb.from("couple_venue_details").select("status").eq("project_id", project.id).maybeSingle()
     : { data: null };
+  // For the tracker's last two steps (display only): estimates so far, and which vendor types are booked.
+  const [estimates, cards, { data: bookedRows }] = await Promise.all([
+    estimateProgress(sb, userId),
+    loadCoupleEstimateCards(sb),
+    project
+      ? sb.from("budget_items").select("category").eq("project_id", project.id).not("booked", "is", null)
+      : Promise.resolve({ data: [] as { category: string }[] }),
+  ]);
+  const progress: WeddingProgress = {
+    estimates: estimates.ok
+      ? estimates.data.categories.map((c) => ({ category: c.category, estimates: c.estimates, cap: c.cap, waiting: c.waiting, remaining: c.remaining }))
+      : [],
+    cards,
+    bookedCategories: [...new Set((bookedRows ?? []).map((r: { category: string }) => r.category))],
+  };
 
   const initial: WeddingFormInitial = {
     partnerNames: project?.partner_names ?? "",
@@ -58,24 +75,38 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
     initial.needs.push({ category: needParam, budget: null, hours: null });
   }
 
+  const partnerData = project && partners.ok ? partners.data : null;
+  const invitee = project && partnerData ? secondName(project.partner_names, partnerData.owner?.full_name ?? null) : "";
+  const other = partnerData ? (partnerData.isOwner ? partnerData.partner : partnerData.owner) : null;
+  const partnerLabel = partnerData?.partner
+    ? `Planning with ${other?.full_name?.split(" ")[0] || "your partner"}`
+    : partnerData?.invite
+      ? "Invite sent"
+      : `+ Invite ${invitee || "your partner"}`;
+
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Our Wedding</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        Fill in what you know; every field is optional and saves as you go. When you&apos;re ready, post to vendors and
-        the ones who are free and fit your budget will send you estimates.
-      </p>
-      {/* Before the wedding is saved there's nothing to share yet; the card appears after the first save. */}
-      {project && partners.ok && (
-        <PartnerCard
-          {...partners.data}
-          suggestedName={secondName(project.partner_names, partners.data.owner?.full_name ?? null)}
-          justJoined={one(prefill.joined) === "1"}
-        />
-      )}
-      <WeddingForm initial={initial} metros={metros ?? []} />
+      {/* The header (names, date, days to go, invite) is part of the form so it updates as you type. Before the
+          wedding is saved there's nothing to share yet, so the invite appears after the first save. */}
+      <WeddingForm
+        initial={initial}
+        metros={metros ?? []}
+        today={todayInCarolinas()}
+        progress={progress}
+        // ?step=4 opens "Estimates in" (old Estimates links and notifications land there).
+        startStep={Number(one(prefill.step)) || undefined}
+        partnerLabel={partnerLabel}
+        partnerSlot={
+          partnerData ? <PartnerCard {...partnerData} suggestedName={invitee} justJoined={one(prefill.joined) === "1"} /> : undefined
+        }
+      />
     </div>
   );
+}
+
+/** Server component: "today" is the request date in the Carolinas (YYYY-MM-DD). */
+function todayInCarolinas() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 }
 
 /** "Emma & Jake" with Emma signed in → "Jake" (prefills the invite). */

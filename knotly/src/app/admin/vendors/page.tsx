@@ -4,7 +4,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { requireAdmin } from "@/lib/admin-session";
 import { isPublicRelease } from "@/lib/release";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, fieldSmClasses } from "@/components/ui/fields";
 import { envLabel, loadAssignments, loadTeam, loadVendors } from "@/lib/admin/data";
 import { STEPS, funnel, inRange, stuckVendors, type StepKey, type VendorProgress } from "@/lib/admin/onboarding";
 import { ageLabel, etDateTime, parseRange } from "@/lib/admin/time";
@@ -105,7 +105,7 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Vendors</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Vendors</h1>
       <p className="mt-1 mb-4 text-sm text-gray-600">{title}</p>
       <FilterBar path="/admin/vendors" sp={sp} filters={f} env={envLabel()} publicRelease={isPublicRelease()} showRange={filter === "new" || filter === "stuck_at"} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -125,7 +125,7 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
         ))}
         <form action="/admin/vendors" className="ml-auto">
           {Object.entries(sp).map(([k, v]) => (typeof v === "string" && k !== "q" ? <input key={k} type="hidden" name={k} value={v} /> : null))}
-          <input type="search" name="q" defaultValue={q} placeholder="Search name, email, city, code" className="rounded-lg border-gray-200 py-1.5 text-sm" />
+          <input type="search" name="q" defaultValue={q} placeholder="Search name, email, city, code" className={fieldSmClasses} />
         </form>
       </div>
       <section className={clsx(panelClasses, "p-4")}>

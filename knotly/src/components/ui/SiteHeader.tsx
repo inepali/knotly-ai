@@ -5,6 +5,7 @@ import { Popover, PopoverBackdrop, PopoverButton, PopoverPanel } from "@headless
 import { Button } from "./Button";
 import { Container } from "./Container";
 import { Logo } from "./Logo";
+import { buttonClasses } from "@/components/ui/fields";
 
 const links = [
   ["How it works", "/#how"],
@@ -24,6 +25,12 @@ function MenuIcon(props: React.ComponentPropsWithoutRef<"svg">) {
 export function SiteHeader() {
   return (
     <header>
+      <a
+        href="#main"
+        className={`${buttonClasses("white", "lg")} sr-only z-[60] focus:not-sr-only focus:fixed focus:top-3 focus:left-3`}
+      >
+        Skip to main content
+      </a>
       <nav>
         <Container className="relative z-50 flex justify-between py-6">
           <div className="relative z-10 flex items-center gap-12">

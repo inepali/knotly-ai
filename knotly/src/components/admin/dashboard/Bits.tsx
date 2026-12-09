@@ -3,7 +3,7 @@
 // No chart library: plain SVG and Tailwind, so nothing extra ships to the browser.
 import Link from "next/link";
 import clsx from "clsx";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, fieldSmClasses } from "@/components/ui/fields";
 import type { DateRange } from "@/lib/admin/time";
 
 export type Filters = { range: DateRange; includeTest: boolean; who: "all" | "mine" | "unassigned" };
@@ -28,7 +28,7 @@ export function withParams(path: string, sp: Record<string, string | string[] | 
 const chip = (on: boolean) =>
   clsx(
     "rounded-full px-3 py-1 text-xs font-semibold ring-1 transition-colors",
-    on ? "bg-[#2E1F63] text-white ring-[#2E1F63]" : "bg-white text-gray-700 ring-gray-200 hover:ring-gray-300"
+    on ? "bg-cyan-700 text-white ring-cyan-700" : "bg-white text-gray-700 ring-gray-200 hover:ring-gray-300"
   );
 
 export function FilterBar({
@@ -53,13 +53,13 @@ export function FilterBar({
     <div className="mb-6 flex flex-wrap items-center gap-2">
       <span
         className={clsx(
-          "rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide",
+          "rounded-md px-2 py-0.5 text-xs font-bold tracking-wide",
           env === "PROD" ? "bg-red-600 text-white" : env === "PREVIEW" ? "bg-amber-200 text-amber-900" : "bg-gray-200 text-gray-700"
         )}
       >
         {env}
       </span>
-      <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-800 ring-1 ring-violet-200">
+      <span className="rounded-md bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800 ring-1 ring-violet-200">
         {publicRelease ? "Public" : "Vendors only"}
       </span>
       {showRange && (
@@ -73,9 +73,9 @@ export function FilterBar({
             {Object.entries(sp).map(([k, v]) =>
               typeof v === "string" && !["from", "to", "range"].includes(k) ? <input key={k} type="hidden" name={k} value={v} /> : null
             )}
-            <input type="date" name="from" defaultValue={r.preset === "custom" ? r.fromKey : ""} aria-label="From" className="rounded-md border-gray-200 py-0.5 text-xs" />
+            <input type="date" name="from" defaultValue={r.preset === "custom" ? r.fromKey : ""} aria-label="From" className={fieldSmClasses} />
             <span aria-hidden>–</span>
-            <input type="date" name="to" defaultValue={r.preset === "custom" ? r.toKey : ""} aria-label="To" className="rounded-md border-gray-200 py-0.5 text-xs" />
+            <input type="date" name="to" defaultValue={r.preset === "custom" ? r.toKey : ""} aria-label="To" className={fieldSmClasses} />
             <button className={chip(r.preset === "custom")}>Go</button>
           </form>
         </nav>
@@ -210,7 +210,7 @@ export function Badge({ tone = "gray", children }: { tone?: "gray" | "green" | "
     red: "bg-red-50 text-red-700 ring-1 ring-red-200",
     violet: "bg-violet-50 text-violet-800 ring-1 ring-violet-200",
   };
-  return <span className={clsx("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold", tones[tone])}>{children}</span>;
+  return <span className={clsx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
 }
 
 export function ReadinessBar({ pct }: { pct: number }) {

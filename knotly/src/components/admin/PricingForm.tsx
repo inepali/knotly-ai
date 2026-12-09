@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { removeMetroPricingAction, savePricingAction } from "@/app/admin/actions";
 import { centsToDollars, dollarsToCents, type PricingRow } from "@/lib/actions/pricing";
-import { fieldClasses, labelClasses } from "@/components/ui/fields";
+import { fieldClasses, labelClasses, buttonClasses } from "@/components/ui/fields";
 
 type Field = { key: string; label: string; money: boolean; hint?: string };
 const FIELDS: Field[] = [
@@ -67,7 +67,7 @@ export default function PricingForm({ row, metroSlug, canRemove }: { row: Pricin
         </label>
       ))}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
-        <button type="submit" disabled={pending} className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+        <button type="submit" disabled={pending} className={buttonClasses("primary", "md")}>
           {pending ? "Saving…" : "Save"}
         </button>
         {canRemove && metroSlug && (

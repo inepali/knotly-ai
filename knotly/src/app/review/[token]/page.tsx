@@ -32,7 +32,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
       <div className={`${panelClasses} mt-8 w-full max-w-lg p-6 sm:p-8`}>
         {view.state === "open" ? (
           <>
-            <h1 className="text-xl font-semibold tracking-tight text-gray-900">Review {view.vendorName}</h1>
+            <h1 className="font-display text-xl font-semibold tracking-tight text-gray-900">Review {view.vendorName}</h1>
             <p className="mt-1 text-sm text-gray-600">
               {view.category ? `${categoryLabel(view.category)} · ` : ""}They asked if you&apos;d share how it went.
             </p>
@@ -48,7 +48,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
           </>
         ) : (
           <div className="text-center">
-            <h1 className="text-lg font-semibold text-gray-900">{"vendorName" in view ? view.vendorName : "Review link"}</h1>
+            <h1 className="font-display text-lg font-semibold text-gray-900">{"vendorName" in view ? view.vendorName : "Review link"}</h1>
             <p className="mt-2 text-sm text-gray-600">{CLOSED[view.state]}</p>
             <Link href="/" className="mt-4 inline-block text-sm text-cyan-700 underline">Go to Knotly</Link>
           </div>

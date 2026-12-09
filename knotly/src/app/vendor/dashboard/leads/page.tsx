@@ -4,12 +4,13 @@ import { requireVendor } from "@/lib/vendor-session";
 import EscalationCard, { type EscalationArea } from "@/components/vendor/EscalationCard";
 import { serviceAreaOf } from "@/agent/vendor/context-area";
 import { travelLines, TRAVEL_FEE_LABEL, ACCOMMODATION_LABEL } from "@/agent/vendor/pricing";
-import { panelClasses } from "@/components/ui/fields";
+import { panelClasses, buttonClasses } from "@/components/ui/fields";
 import PageLeads from "@/components/vendor/PageLeads";
 import { listPageLeads } from "@/lib/page-leads";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import ReadinessCard from "@/components/vendor/ReadinessCard";
 import { isPublicRelease } from "@/lib/release";
+import CategoryChangedLeads from "@/components/vendor/CategoryChangedLeads";
 
 type LeadThread = {
   id: string;
@@ -28,11 +29,28 @@ export default async function NeedsYouPage() {
     sb.rpc("vendor_agent_name", { v: userId }).then((r) => (typeof r.data === "string" && r.data) || "your assistant"),
   ]);
 
-  const { data: items } = await sb
+  // Leads left in the vendor's old category after a category change: read-only (vendor-category-lock-spec.md §5).
+  const { data: changedRows } = await sb
+    .from("threads")
+    .select("id, created_at, category, messages(body, sender, payload, created_at)")
+    .eq("origin", "post")
+    .eq("status", "category_changed")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  const changedLeads = ((changedRows ?? []) as unknown as (LeadThread & { category: string | null })[]).map((t) => ({
+    id: t.id,
+    request: t.messages.find((m) => m.payload?.type === "project_post")?.body ?? "A couple posted their wedding.",
+    category: t.category,
+    at: t.created_at,
+  }));
+  const readOnly = new Set(changedLeads.map((l) => l.id));
+
+  const { data: allItems } = await sb
     .from("escalations")
     .select("id, thread_id, reason, decision, total, status, created_at")
     .neq("status", "resolved")
     .order("created_at");
+  const items = (allItems ?? []).filter((e) => !readOnly.has(e.thread_id));
 
   // Leads: posts where the agent isn't replying (paused), so the vendor answers by hand.
   // Locked: posts for a vendor based outside NC/SC who isn't Verified yet (phased launch): view only.
@@ -51,6 +69,7 @@ export default async function NeedsYouPage() {
       .select("id, created_at, messages(body, sender, payload, created_at)")
       .eq("origin", "post")
       .eq("vendor_agent_paused", true)
+      .neq("status", "category_changed")
       .order("created_at", { ascending: false })
       .limit(50),
     sb
@@ -145,7 +164,8 @@ export default async function NeedsYouPage() {
           </ul>
         </section>
       )}
-      <h1 className="text-2xl font-semibold tracking-tight">Leads ({items?.length ?? 0})</h1>
+      <CategoryChangedLeads leads={changedLeads} />
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Leads ({items?.length ?? 0})</h1>
       <p className="mt-1 text-sm text-gray-600">Things your agent wants you to decide.</p>
 
       <div className="mt-6 space-y-4">
@@ -176,7 +196,7 @@ export default async function NeedsYouPage() {
             {leadRows.map((l) => (
               <li key={l.id} className={`${panelClasses} flex flex-wrap items-center justify-between gap-3 p-4 text-sm`}>
                 <p className="max-w-xl text-gray-700">{l.request}</p>
-                <Link href={`/inbox/${l.id}`} className="rounded-lg bg-cyan-500 px-3 py-2 font-semibold text-white hover:bg-cyan-600">
+                <Link href={`/inbox/${l.id}`} className={buttonClasses("primary", "md")}>
                   Reply
                 </Link>
               </li>

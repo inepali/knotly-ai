@@ -371,7 +371,7 @@ function IconButton({ label, children, ...props }: { label: string; children: Re
       type="button"
       aria-label={label}
       title={label}
-      className="flex size-8 items-center justify-center rounded-md border border-gray-200 bg-white text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+      className="flex size-10 items-center justify-center rounded-md border border-gray-200 bg-white text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40"
       {...props}
     >
       {children}

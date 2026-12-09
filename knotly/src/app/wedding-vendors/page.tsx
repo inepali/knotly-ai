@@ -12,11 +12,20 @@ import { Breadcrumbs } from "@/components/listing/ListingParts";
 import { isPublicRelease } from "@/lib/release";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SiteFooter } from "@/components/ui/SiteFooter";
+import { Button } from "@/components/ui/Button";
+import { BigNumber, CheckList, DarkBand, Icon, SectionHeading, StepCards } from "@/components/marketing/Marketing";
 
 export const dynamic = "force-dynamic";
 
 const TITLE = "Wedding Vendors in the Carolinas";
 const ORDER = VENDOR_CATEGORIES.map((c) => c.slug);
+const GROUPS = [...new Set(VENDOR_CATEGORIES.map((c) => c.group))];
+
+const STEPS = [
+  { title: "Post your wedding", body: "Date, city or venue, guests, budget and the vendors you need. Once." },
+  { title: "Get estimates", body: "Only vendors free on your date who travel to you and fit your budget." },
+  { title: "Compare and message", body: "Packages, portfolios and reviews side by side. Free for couples." },
+];
 
 // Cities that have vendors (most vendors first), each with its vendor types by count.
 const load = cache(async () => {
@@ -41,7 +50,7 @@ const load = cache(async () => {
           kinds.length ? `, including ${kinds.join(", ")}` : ""
         }. Post your wedding once and get free estimates.`
       : `Browse wedding vendors by city on ${SITE_NAME}, then post your wedding once and get free estimates.`;
-  return { list, description };
+  return { list, description, vendors };
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -57,7 +66,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function WeddingVendorsIndex() {
-  const { list, description } = await load();
+  const { list, description, vendors } = await load();
   const base = siteUrl();
   const url = `${base}/wedding-vendors`;
   const ld = listingJsonLd({
@@ -70,110 +79,132 @@ export default async function WeddingVendorsIndex() {
     items: list.map((c) => ({ name: `Wedding vendors in ${placeName(c.city)}`, url: `${base}${cityPath(c.city.slug)}` })),
   });
 
+  const cta = coupleCtaLink({ open: isPublicRelease() });
+
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       {/* Same left edge as the header (Container: max-w-7xl, px-4/6/8), so the page lines up with the
-          Knotly logo, like the vendor pages. The content column stays max-w-4xl, left-aligned. */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="max-w-4xl space-y-10">
-        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Wedding vendors" }]} />
-        <header>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{TITLE}</h1>
-          <p className="mt-4 text-lg text-gray-700">{description}</p>
-        </header>
-
-        <section aria-labelledby="cities">
-          <h2 id="cities" className="text-xl font-semibold tracking-tight">
-            Browse by city
-          </h2>
-          {list.length === 0 ? (
-            <p className="mt-3 text-gray-700">We&apos;re adding vendors now. Post your wedding and we&apos;ll send it to vendors as they join.</p>
-          ) : (
-            <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-              {list.map(({ city, total, categories }) => (
-                <li key={city.slug} className="rounded-xl border border-gray-200 p-4">
-                  <h3 className="font-semibold">
-                    <Link href={cityPath(city.slug)} className="hover:text-cyan-700 hover:underline">
-                      Wedding vendors in {placeName(city)}
-                    </Link>
-                  </h3>
-                  <p className="text-sm text-gray-500">{total === 1 ? "1 vendor" : `${total} vendors`}</p>
-                  {categories.length > 0 && (
-                    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                      {categories.slice(0, 5).map((c) => (
-                        <li key={c.category}>
-                          <Link href={listingPath(city.slug, c.category)} className="text-cyan-700 hover:underline">
-                            {listingNoun(c.category)}
-                          </Link>{" "}
-                          <span className="text-gray-500">({c.count})</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
+          Knotly logo, like the vendor pages. */}
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 sm:px-6 lg:px-8">
+        <div className="space-y-14">
+          <div className="space-y-6">
+            <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Wedding vendors" }]} />
+            <header className="max-w-3xl">
+              <h1 className="font-display text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">{TITLE}</h1>
+              <p className="mt-4 text-lg text-gray-600">{description}</p>
+            </header>
+            <div className="grid max-w-xl grid-cols-3 gap-3">
+              {[
+                [String(vendors), vendors === 1 ? "vendor" : "vendors"],
+                [String(list.length), list.length === 1 ? "city" : "cities"],
+                ["NC · SC", "covered"],
+              ].map(([v, l]) => (
+                <div key={l} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200/70">
+                  <p className="font-display text-2xl font-extrabold text-gray-900">{v}</p>
+                  <p className="text-sm text-gray-600">{l}</p>
+                </div>
               ))}
-            </ul>
-          )}
-        </section>
+            </div>
+            <Button href={cta.href} color="cyan" size="lg">
+              {cta.label} →
+            </Button>
+          </div>
 
-        <section aria-labelledby="how" className="rounded-2xl bg-cyan-50 p-6">
-          <h2 id="how" className="text-lg font-semibold tracking-tight">
-            How {SITE_NAME} works for couples
-          </h2>
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-gray-700">
-            <li>Post your wedding once: your date, city, guest count, budget and the vendors you need.</li>
-            <li>Vendors who are free on your date and fit your budget send you estimates, up to 5 per vendor type.</li>
-            <li>Compare packages, portfolios and reviews, then message the ones you like. It&apos;s free for couples.</li>
-          </ol>
-          <Link
-            href={coupleCtaLink({ open: isPublicRelease() }).href}
-            className="mt-5 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600"
-          >
-            {coupleCtaLink({ open: isPublicRelease() }).label} →
-          </Link>
-        </section>
+          <section aria-labelledby="cities">
+            <SectionHeading id="cities" title="Browse by city" className="mb-6" />
+            {list.length === 0 ? (
+              <p className="text-gray-700">We&apos;re adding vendors now. Post your wedding and we&apos;ll send it to vendors as they join.</p>
+            ) : (
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map(({ city, total, categories }) => (
+                  <li key={city.slug} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200/70">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-gray-900 text-white">
+                        <Icon name="pin" />
+                      </span>
+                      <div className="flex-1">
+                        <h3 className="font-display text-lg font-bold text-gray-900">
+                          <Link href={cityPath(city.slug)} className="hover:text-cyan-700">
+                            Wedding vendors in {placeName(city)}
+                          </Link>
+                        </h3>
+                        <p className="text-sm text-gray-600">{total === 1 ? "1 vendor" : `${total} vendors`}</p>
+                      </div>
+                    </div>
+                    {categories.length > 0 && (
+                      <ul className="mt-4 space-y-2">
+                        {categories.slice(0, 5).map((c) => (
+                          <li key={c.category}>
+                            <Link
+                              href={listingPath(city.slug, c.category)}
+                              className="flex min-h-11 items-center justify-between rounded-xl bg-gray-50 px-4 text-[0.9375rem] font-medium text-gray-900 hover:bg-cyan-50 hover:text-cyan-800"
+                            >
+                              {listingNoun(c.category)}
+                              <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-gray-700 ring-1 ring-gray-200">{c.count}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-4 max-w-3xl text-sm text-gray-600">
+              We started in Charlotte and are adding vendors across North and South Carolina. Vendors set how far they
+              travel, so a vendor based in one city can send you an estimate for a wedding in another.
+            </p>
+          </section>
 
-        {/* Copy that doesn't change with the vendor count, so this page says something useful even
-            while cities are still filling up (SEO pass 2). */}
-        <section aria-labelledby="about" className="space-y-4 text-gray-700">
-          <h2 id="about" className="text-xl font-semibold tracking-tight text-gray-900">
-            Finding wedding vendors in Charlotte and the Carolinas
-          </h2>
-          <p>
-            {SITE_NAME} is a wedding vendor marketplace for North and South Carolina, starting in Charlotte. Instead of
-            filling in the same contact form on a dozen vendor websites, you describe your wedding once: the date, the
-            city or venue, how many guests, your budget and the kinds of vendors you still need. Vendors who are free on
-            that date, who travel to your venue and whose packages fit your budget send you an estimate. Vendors who are
-            booked, too far away or out of your price range don&apos;t contact you at all.
-          </p>
-          <h3 className="pt-2 font-semibold text-gray-900">What it costs couples</h3>
-          <p>
-            Posting your wedding and getting estimates is free. You get up to five estimates per vendor type, and you
-            can ask for more. Vendors pay a small fee only when you open their estimate, so nobody pays to be shown to
-            you first, and the order vendors appear in on these pages changes every day.
-          </p>
-          <h3 className="pt-2 font-semibold text-gray-900">Every kind of wedding vendor</h3>
-          <p>
-            Browse wedding photographers, videographers, DJs and bands, florists, caterers and bakers, venues, planners
-            and day-of coordinators, hair stylists and makeup artists, officiants, rentals and transportation. Each
-            vendor page shows real packages with starting prices, portfolio photos and video, the area they serve, and
-            reviews written by their clients.
-          </p>
-          <h3 className="pt-2 font-semibold text-gray-900">Cities we cover</h3>
-          <p>
-            We started in Charlotte and are adding vendors across North and South Carolina. Vendors set how far they
-            travel, so a vendor based in one city can send you an estimate for a wedding in another. The cities above
-            are the ones with vendors on {SITE_NAME} today.
-          </p>
-          <p>
-            Are you a wedding vendor?{" "}
-            <Link href="/for-vendors" className="font-medium text-cyan-700 hover:underline">
-              Get wedding leads on {SITE_NAME}, free to join
-            </Link>
-            .
-          </p>
-        </section>
+          <section aria-labelledby="how">
+            <SectionHeading id="how" title={`How ${SITE_NAME} works for couples`} className="mb-6" />
+            <StepCards steps={STEPS} />
+          </section>
+
+          {/* Copy that doesn't change with the vendor count, so this page says something useful even
+              while cities are still filling up (SEO pass 2), now as cards instead of paragraphs. */}
+          <section aria-labelledby="about" className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70">
+              <h2 id="about" className="text-xs font-semibold tracking-widest text-cyan-700 uppercase">
+                What it costs couples
+              </h2>
+              <BigNumber value="$0" label="to post your wedding and get estimates" />
+              <CheckList
+                items={[
+                  "Up to five estimates per vendor type, more on request",
+                  "No contact forms on a dozen vendor websites",
+                  "Vendors pay a small fee only when you open their estimate",
+                  "Nobody pays to be shown first. The order changes every day.",
+                ]}
+              />
+              <Button href={cta.href} color="cyan" size="lg" className="w-full">
+                {cta.label}
+              </Button>
+            </div>
+            <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70">
+              <h2 className="font-display text-xl font-bold text-gray-900">Every kind of wedding vendor</h2>
+              <p className="mt-1 text-[0.9375rem] text-gray-600">Each page shows packages, portfolio, service area and client reviews.</p>
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {GROUPS.map((g) => (
+                  <li key={g} className="flex min-h-10 items-center gap-2 rounded-full bg-gray-50 px-3.5 text-sm font-medium text-gray-800 ring-1 ring-gray-200">
+                    <span aria-hidden="true" className="size-2 rounded-full bg-cyan-500" />
+                    {g}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-sm text-gray-600">
+                Photographers, videographers, DJs and bands, florists, caterers and bakers, venues, planners and day-of
+                coordinators, hair and makeup, officiants, rentals and transportation.
+              </p>
+            </div>
+          </section>
+
+          <DarkBand eyebrow="Are you a wedding vendor?" title={`Get wedding leads on ${SITE_NAME}, free to join.`}>
+            <Button href="/for-vendors" color="white" size="lg">
+              How it works for vendors →
+            </Button>
+          </DarkBand>
         </div>
       </main>
       <SiteFooter />

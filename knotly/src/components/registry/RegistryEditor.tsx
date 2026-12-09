@@ -127,7 +127,7 @@ export default function RegistryEditor({ data }: { data: Data }) {
                 <span>
                   <strong>{n.name}</strong>{fundName(n.fund_id) ? ` · ${fundName(n.fund_id)}` : ""}
                   {n.note && <span className="block text-gray-600">“{n.note}”</span>}
-                  <span className="block text-xs text-gray-400">{new Date(n.created_at).toLocaleDateString("en-US")}</span>
+                  <span className="block text-xs text-gray-500">{new Date(n.created_at).toLocaleDateString("en-US")}</span>
                 </span>
                 <button type="button" className="text-xs text-red-600 underline" onClick={() => del.run(() => deleteGiftNoteAction({ id: n.id }))}>Remove</button>
               </li>
@@ -222,7 +222,7 @@ function FundForm({ initial, onDone }: { initial?: RegistryFund; onDone: () => v
             {KINDS.map((k) => <option key={k} value={k}>{METHOD_LABELS[k]}</option>)}
           </select>
           <input aria-label="Handle or link" className={fieldClasses} placeholder={PLACEHOLDER[m.kind]} value={m.value} onChange={(e) => setMethods(methods.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} />
-          <button type="button" aria-label="Remove" className="text-red-600" onClick={() => setMethods(methods.filter((_, j) => j !== i))}>✕</button>
+          <button type="button" aria-label="Remove" className="inline-flex size-10 flex-none items-center justify-center rounded-md hover:bg-gray-100 text-red-600" onClick={() => setMethods(methods.filter((_, j) => j !== i))}>✕</button>
         </div>
       ))}
       {methods.length < 6 && <button type="button" className="text-cyan-700 underline" onClick={() => setMethods([...methods, { kind: "paypal", value: "" }])}>+ Another way to send</button>}

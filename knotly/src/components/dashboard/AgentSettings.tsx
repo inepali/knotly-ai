@@ -90,7 +90,7 @@ export default function AgentSettings({
               onClick={() => level !== l.level && lvl.run(() => setAutonomyAction({ level: l.level }))}
               className={clsx(
                 "rounded-xl border p-3 text-left text-sm disabled:opacity-60",
-                level === l.level ? "border-cyan-500 bg-cyan-50" : "border-gray-200 hover:border-gray-300"
+                level === l.level ? "border-cyan-700 bg-cyan-50" : "border-gray-200 hover:border-gray-300"
               )}
             >
               <span className="font-semibold">
@@ -182,7 +182,7 @@ function AgentIdentity(p: Identity) {
         }}
       >
         <div className="flex flex-wrap items-end gap-3">
-          <label className="block text-sm">
+          <label className="block text-sm font-medium text-gray-900">
             <span className="sr-only">Assistant name</span>
             <input
               className={`${fieldClasses} w-56`}
@@ -192,7 +192,7 @@ function AgentIdentity(p: Identity) {
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          <label className="flex items-center gap-2 text-sm text-gray-700">
+          <label className="flex items-center gap-2 text-sm text-gray-800">
             <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
             Show chat on my public page
           </label>
@@ -368,7 +368,7 @@ function AddRule() {
         );
       }}
     >
-      <label className="block text-xs text-gray-600">
+      <label className="block text-sm font-medium text-gray-900">
         Add a rule
         <select className={`${fieldClasses} mt-1 w-full max-w-64`} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
           {KINDS.map(([k, label]) => (

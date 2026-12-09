@@ -12,7 +12,7 @@ export default function TimelineSheet({ t, highlight = false, print = false }: {
     <div className={clsx("text-gray-900", print && "font-serif")}>
       <header className="text-center">
         <p className="text-xs font-semibold tracking-[0.2em] text-gray-500 uppercase">Wedding-day timeline</p>
-        <h1 className="mt-1 text-2xl font-semibold">{t.partner_names || "Our wedding"}</h1>
+        <h1 className="font-display mt-1 text-2xl font-semibold">{t.partner_names || "Our wedding"}</h1>
         {(date || t.venue) && <p className="mt-1 text-sm text-gray-600">{[date, t.venue].filter(Boolean).join(" · ")}</p>}
       </header>
 

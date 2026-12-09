@@ -1,7 +1,7 @@
 "use client";
 // The couple (or vendor) waitlist form on /coming-soon.
 import { useState } from "react";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 import { joinWaitlistAction } from "./actions";
 
 export default function WaitlistForm({
@@ -48,17 +48,17 @@ export default function WaitlistForm({
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-3xl bg-white p-6 text-left shadow-xl shadow-gray-900/10 ring-1 ring-gray-900/5">
-      <label className="block text-sm font-medium text-gray-700">
+      <label className="block text-sm font-medium text-gray-900">
         Email
         <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${fieldClasses} mt-1`} />
       </label>
       {kind === "couple" && (
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-gray-900">
           Wedding date <span className="font-normal text-gray-500">(optional)</span>
           <input type="date" value={weddingDate} onChange={(e) => setWeddingDate(e.target.value)} className={`${fieldClasses} mt-1`} />
         </label>
       )}
-      <label className="block text-sm font-medium text-gray-700">
+      <label className="block text-sm font-medium text-gray-900">
         City <span className="font-normal text-gray-500">(optional)</span>
         <input value={city} maxLength={200} onChange={(e) => setCity(e.target.value)} className={`${fieldClasses} mt-1`} />
       </label>
@@ -72,7 +72,7 @@ export default function WaitlistForm({
         onChange={(e) => setWebsite(e.target.value)}
         className="hidden"
       />
-      <button disabled={busy} className="w-full rounded-lg bg-cyan-500 px-3 py-2 font-semibold text-white hover:bg-cyan-600 disabled:opacity-50">
+      <button disabled={busy} className={`${buttonClasses("primary", "md")} w-full`}>
         {busy ? "Please wait…" : "Join the waitlist"}
       </button>
       {error && <p className="text-sm text-red-600">{error}</p>}

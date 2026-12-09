@@ -42,8 +42,48 @@
   --color-gray-950: oklch(0.145 0 0);
 
   --font-sans: var(--font-inter);
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
 /* The Pocket look is light-only. `dark:` utilities only apply under an explicit
    .dark class (never set), so a dark OS setting can't half-theme a page. */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* UI/UX baseline (ui-ux-pro-max audit): one visible focus ring everywhere, pointer cursor on
+   controls (Tailwind v4 dropped it), and no motion for people who ask the OS for less. */
+@layer base {
+  :where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-cyan-700);
+    outline-offset: 2px;
+  }
+  :where(button, summary, [role="button"], select, label[for], input[type="checkbox"], input[type="radio"]):not(:disabled) {
+    cursor: pointer;
+  }
+  :where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
+  }
+
+  /* The forms plugin paints checkboxes, radios and focus rings blue-600 by default. Knotly is
+     cyan: every unstyled control (and every styled one) gets cyan-700 and gray borders. */
+  :where([type="checkbox"], [type="radio"]) {
+    color: var(--color-cyan-700);
+    border-color: var(--color-gray-400);
+  }
+  :where([type="text"], [type="email"], [type="url"], [type="password"], [type="number"], [type="date"],
+      [type="datetime-local"], [type="month"], [type="search"], [type="tel"], [type="time"], [type="week"],
+      [type="checkbox"], [type="radio"], textarea, select, select[multiple]):focus {
+    --tw-ring-color: var(--color-cyan-700);
+    border-color: var(--color-cyan-700);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

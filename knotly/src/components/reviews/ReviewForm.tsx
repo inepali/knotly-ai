@@ -74,7 +74,7 @@ export default function ReviewForm({
               onFocus={() => setHover(n)}
               onBlur={() => setHover(0)}
               onClick={() => setRating(n)}
-              className="rounded focus-visible:outline-2 focus-visible:outline-cyan-500"
+              className="rounded p-1.5 focus-visible:outline-2 focus-visible:outline-cyan-700"
             >
               <Star on={n <= shown} />
             </button>

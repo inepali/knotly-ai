@@ -40,7 +40,7 @@ const KIND_LABEL: Record<Source["kind"], string> = {
 
 const field = fieldClasses;
 const button =
-  "rounded-lg bg-cyan-500 font-semibold hover:bg-cyan-600 px-4 py-1.5 text-sm text-white disabled:opacity-40";
+  "rounded-lg bg-cyan-700 font-semibold hover:bg-cyan-800 px-4 py-1.5 text-sm text-white disabled:opacity-40";
 
 async function api(url: string, init?: RequestInit) {
   const res = await fetch(url, init);

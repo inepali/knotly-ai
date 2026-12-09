@@ -3,7 +3,7 @@
 "use client";
 import { useState } from "react";
 import clsx from "clsx";
-import { fieldClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, panelClasses, buttonClasses } from "@/components/ui/fields";
 import { useAction } from "@/components/dashboard/useAction";
 import { platformLabel } from "@/lib/social-links";
 import {
@@ -133,12 +133,12 @@ export default function VerificationAdminCard({
 
       <div className="flex flex-wrap gap-2">
         {docUrl && (
-          <a href={docUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-gray-300 px-3 py-1.5 hover:border-gray-400">
+          <a href={docUrl} target="_blank" rel="noreferrer" className={buttonClasses("outline", "sm")}>
             Open EIN document ↗
           </a>
         )}
         {r.call_status !== "done" && (
-          <button type="button" onClick={() => setMode("call")} className="rounded-lg border border-gray-300 px-3 py-1.5 hover:border-gray-400">
+          <button type="button" onClick={() => setMode("call")} className={buttonClasses("outline", "sm")}>
             Mark call done
           </button>
         )}
@@ -148,17 +148,17 @@ export default function VerificationAdminCard({
               type="button"
               disabled={act.pending}
               onClick={() => act.run(() => reviewIdentityAction({ vendorId: r.vendor_id, approve: true }), undefined, "Business approved.")}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className={buttonClasses("success", "sm")}
             >
               Approve business
             </button>
-            <button type="button" onClick={() => setMode("reject")} className="rounded-lg border border-gray-300 px-3 py-1.5 hover:border-gray-400">
+            <button type="button" onClick={() => setMode("reject")} className={buttonClasses("outline", "sm")}>
               Ask for changes
             </button>
           </>
         )}
         {r.verified_at && (
-          <button type="button" onClick={() => setMode("revoke")} className="rounded-lg border border-red-300 px-3 py-1.5 text-red-700 hover:border-red-400">
+          <button type="button" onClick={() => setMode("revoke")} className={buttonClasses("dangerOutline", "sm")}>
             Revoke
           </button>
         )}
@@ -214,7 +214,7 @@ export default function VerificationAdminCard({
         >
           <input className={fieldClasses} required minLength={2} maxLength={120} placeholder="Who you spoke with (owner's name)" value={spokeWith} onChange={(e) => setSpokeWith(e.target.value)} />
           <textarea className={fieldClasses} rows={2} maxLength={2000} placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          <button disabled={act.pending} className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Save</button>
+          <button disabled={act.pending} className={buttonClasses("primary", "sm")}>Save</button>
         </form>
       )}
       {mode === "reject" && (
@@ -226,7 +226,7 @@ export default function VerificationAdminCard({
           }}
         >
           <textarea className={fieldClasses} required rows={2} maxLength={1000} placeholder="What should the vendor fix? (they'll see this)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button disabled={act.pending} className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Send</button>
+          <button disabled={act.pending} className={buttonClasses("primary", "sm")}>Send</button>
         </form>
       )}
       {mode === "revoke" && (
@@ -238,7 +238,7 @@ export default function VerificationAdminCard({
           }}
         >
           <textarea className={fieldClasses} required minLength={3} rows={2} maxLength={1000} placeholder="Reason (the vendor sees it)" value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button disabled={act.pending} className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Revoke verification</button>
+          <button disabled={act.pending} className={buttonClasses("danger", "sm")}>Revoke verification</button>
         </form>
       )}
       {act.error && <p role="alert" className="text-red-600">{act.error}</p>}
@@ -259,7 +259,7 @@ export function BookingUrlForm({ current }: { current: string }) {
       }}
     >
       <input className={`${fieldClasses} min-w-0 flex-1`} type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://calendar.app.google/…" />
-      <button disabled={act.pending || url === current} className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+      <button disabled={act.pending || url === current} className={buttonClasses("primary", "md")}>
         Save
       </button>
       {act.error && <p role="alert" className="w-full text-sm text-red-600">{act.error}</p>}

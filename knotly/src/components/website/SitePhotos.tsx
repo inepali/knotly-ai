@@ -93,8 +93,8 @@ export default function SitePhotos({ projectId, photos }: { projectId: string; p
                     Make cover
                   </button>
                 )}
-                <button type="button" aria-label="Move left" className="disabled:opacity-30" disabled={i === 0 || act.pending} onClick={() => act.run(() => moveSitePhotoAction({ path: p.path, to: i - 1 }))}>←</button>
-                <button type="button" aria-label="Move right" className="disabled:opacity-30" disabled={i === photos.length - 1 || act.pending} onClick={() => act.run(() => moveSitePhotoAction({ path: p.path, to: i + 1 }))}>→</button>
+                <button type="button" aria-label="Move left" className="inline-flex size-10 flex-none items-center justify-center rounded-md hover:bg-gray-100 disabled:opacity-30" disabled={i === 0 || act.pending} onClick={() => act.run(() => moveSitePhotoAction({ path: p.path, to: i - 1 }))}>←</button>
+                <button type="button" aria-label="Move right" className="inline-flex size-10 flex-none items-center justify-center rounded-md hover:bg-gray-100 disabled:opacity-30" disabled={i === photos.length - 1 || act.pending} onClick={() => act.run(() => moveSitePhotoAction({ path: p.path, to: i + 1 }))}>→</button>
                 <button type="button" className="text-red-600 underline" disabled={act.pending} onClick={() => confirm("Remove this photo?") && act.run(() => removeSitePhotoAction({ path: p.path }))}>
                   Remove
                 </button>

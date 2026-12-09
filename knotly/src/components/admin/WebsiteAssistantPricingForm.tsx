@@ -4,7 +4,7 @@
 import { useState, useTransition } from "react";
 import { saveWebsiteAssistantPricingAction } from "@/app/admin/actions";
 import type { WebsiteAssistantPricingRow } from "@/lib/actions/ai-pricing";
-import { fieldClasses, labelClasses } from "@/components/ui/fields";
+import { fieldClasses, labelClasses, buttonClasses } from "@/components/ui/fields";
 
 export default function WebsiteAssistantPricingForm({ row }: { row: WebsiteAssistantPricingRow }) {
   const [free, setFree] = useState(row.website_assistant_free_launch);
@@ -40,7 +40,7 @@ export default function WebsiteAssistantPricingForm({ row }: { row: WebsiteAssis
         });
       }}
     >
-      <label className="flex items-start gap-2 text-sm">
+      <label className="flex items-start gap-2 text-sm text-gray-800">
         <input type="checkbox" className="mt-1" checked={free} onChange={(e) => setFree(e.target.checked)} />
         <span>
           <span className="font-medium">Free for every vendor (launch period)</span>
@@ -66,7 +66,7 @@ export default function WebsiteAssistantPricingForm({ row }: { row: WebsiteAssis
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+        <button type="submit" disabled={pending} className={buttonClasses("primary", "md")}>
           {pending ? "Saving…" : "Save Website Assistant settings"}
         </button>
         {msg && <p className="text-sm text-emerald-700">{msg}</p>}

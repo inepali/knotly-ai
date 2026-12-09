@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useAction } from "@/components/dashboard/useAction";
 import { closeMeetingAction, scheduleMeetingAction } from "@/app/admin/dashboard-actions";
 import { markCallDoneAction } from "@/app/admin/actions";
-import { fieldClasses } from "@/components/ui/fields";
+import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 import type { TeamOption } from "./Assignee";
 
 type Mode = "" | "schedule" | "done" | "no_show" | "cancelled";
@@ -43,7 +43,7 @@ export default function MeetingActions({
   const [areaChecked, setAreaChecked] = useState(false);
 
   if (status !== "requested" && status !== "scheduled") return null;
-  const btn = "rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40";
+  const btn = buttonClasses("outline", "sm");
 
   return (
     <div className="space-y-2">
@@ -74,15 +74,15 @@ export default function MeetingActions({
             );
           }}
         >
-          <label className="text-xs text-gray-600">
+          <label className="block text-sm font-medium text-gray-900">
             Time (Eastern)
             <input required type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} className={fieldClasses} />
           </label>
-          <label className="text-xs text-gray-600">
+          <label className="block text-sm font-medium text-gray-900">
             Minutes
             <input type="number" min={5} max={180} value={duration} onChange={(e) => setDuration(e.target.value)} className={fieldClasses} />
           </label>
-          <label className="text-xs text-gray-600">
+          <label className="block text-sm font-medium text-gray-900">
             Google Meet link
             <input
               type="url"
@@ -92,7 +92,7 @@ export default function MeetingActions({
               className={fieldClasses}
             />
           </label>
-          <label className="text-xs text-gray-600">
+          <label className="block text-sm font-medium text-gray-900">
             Host
             <select value={host} onChange={(e) => setHost(e.target.value)} className={fieldClasses}>
               {team.map((t) => (
@@ -103,7 +103,7 @@ export default function MeetingActions({
             </select>
           </label>
           <div className="sm:col-span-2">
-            <button disabled={act.pending} className="rounded-lg bg-gray-800 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">
+            <button disabled={act.pending} className={buttonClasses("primary", "sm")}>
               Save
             </button>
           </div>
@@ -121,12 +121,12 @@ export default function MeetingActions({
           <input required placeholder="Who did you speak with?" value={spokeWith} onChange={(e) => setSpokeWith(e.target.value)} className={fieldClasses} />
           <textarea placeholder="Notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={fieldClasses} />
           {outsideLaunchArea && (
-            <label className="flex items-center gap-2 text-sm text-gray-700">
+            <label className="flex items-center gap-2 text-sm text-gray-800">
               <input type="checkbox" required checked={areaChecked} onChange={(e) => setAreaChecked(e.target.checked)} />
               Confirmed recent work in NC/SC (venues, dates)
             </label>
           )}
-          <button disabled={act.pending} className="rounded-lg bg-gray-800 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">
+          <button disabled={act.pending} className={buttonClasses("primary", "sm")}>
             Mark done
           </button>
         </form>
@@ -148,7 +148,7 @@ export default function MeetingActions({
           }}
         >
           <textarea placeholder="Note (optional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={fieldClasses} />
-          <button disabled={act.pending} className="rounded-lg bg-gray-800 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">
+          <button disabled={act.pending} className={buttonClasses("primary", "sm")}>
             {mode === "no_show" ? "Mark no-show" : "Cancel call"}
           </button>
         </form>

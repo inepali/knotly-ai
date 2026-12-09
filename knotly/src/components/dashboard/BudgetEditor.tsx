@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
 import { Button } from "@/components/ui/Button";
-import { fieldClasses, panelClasses } from "@/components/ui/fields";
+import { fieldClasses, panelClasses, labelClasses } from "@/components/ui/fields";
 import { VENDOR_CATEGORIES, categoryLabel } from "@/lib/categories";
 import type { Budget, BudgetLine } from "@/lib/budget";
 import { planBudgetAction, recordBookingAction, suggestBudgetAction } from "@/app/client/dashboard/actions";
@@ -99,8 +99,12 @@ export default function BudgetEditor({ budget }: { budget: Budget | null }) {
                       </span>
                     )}
                   </p>
-                  <p className={clsx("font-semibold", overTarget ? "text-red-600" : "text-gray-900")}>
+                  <p className={clsx("font-semibold whitespace-nowrap tabular-nums", overTarget ? "text-red-600" : "text-gray-900")}>
                     {l.current != null ? usd(l.current) : "—"}
+                    {/* Share of the total budget this line takes, e.g. (54%). */}
+                    {l.current != null && budgetTotal ? (
+                      <span className="ml-1.5 font-normal text-gray-600">({Math.round((l.current / budgetTotal) * 100)}%)</span>
+                    ) : null}
                   </p>
                 </div>
                 <p className="mt-0.5 text-xs text-gray-500">
@@ -298,7 +302,7 @@ function AddBudgetModal({
           Add budget
         </h2>
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-gray-700">Vendor type</span>
+          <span className={labelClasses}>Vendor type</span>
           <select className={fieldClasses} value={category} onChange={(e) => setCategory(e.target.value)}>
             {VENDOR_CATEGORIES.map((c) => (
               <option key={c.slug} value={c.slug}>
@@ -310,12 +314,12 @@ function AddBudgetModal({
         </label>
         {category === "other" && (
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-gray-700">Name</span>
+            <span className={labelClasses}>Name</span>
             <input className={fieldClasses} placeholder="e.g. Rings" maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
           </label>
         )}
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-gray-700">Estimated budget (USD)</span>
+          <span className={labelClasses}>Estimated budget (USD)</span>
           <input
             inputMode="numeric"
             className={fieldClasses}

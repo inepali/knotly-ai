@@ -19,7 +19,7 @@ export default async function TeamPage() {
   const now = new Date();
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Team</h1>
       <p className="mt-1 text-sm text-gray-600">
         Admins handle the day-to-day. Owners can also adjust wallets over $20, revoke verification, mark test vendors, change settings and manage the team.
       </p>

@@ -11,11 +11,10 @@ import {
 } from "@/app/vendor/dashboard/actions";
 import { PackageAvatar } from "@/components/vendor/Offer";
 import { AVATAR_EDGE, AVATAR_MAX_BYTES, centerSquare } from "@/lib/package-avatar";
-import { ACCEPTED_TYPES, MAX_UPLOAD_BYTES, portfolioUrl } from "@/lib/portfolio";
+import { ACCEPTED_TYPES, MAX_UPLOAD_BYTES } from "@/lib/portfolio";
 import { uploadWithTicket } from "@/lib/storage/client";
 
 type Pkg = { id: string; name: string; price: number; avatar_path?: string | null; avatar_updated_at?: string | null };
-export type PortfolioThumb = { id: string; thumb_path: string; caption: string | null };
 
 /** The centered square at AVATAR_EDGE px; WebP, or JPEG where the browser can't make WebP. */
 async function squareAvatar(bitmap: ImageBitmap) {
@@ -34,13 +33,12 @@ async function squareAvatar(bitmap: ImageBitmap) {
   throw new Error("encode");
 }
 
-export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: PortfolioThumb[] }) {
+export default function PackageAvatarField({ pkg }: { pkg: Pkg }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [picking, setPicking] = useState(false);
   const working = busy || pending;
   const hasImage = !!pkg.avatar_path;
 
@@ -72,7 +70,6 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
       if (upErr) return setError(upErr);
       const r = await setPackageAvatarAction({ packageId: pkg.id, path: t.data.path });
       if (!r.ok) return setError(r.error);
-      setPicking(false);
       start(() => router.refresh());
     } finally {
       setBusy(false);
@@ -86,18 +83,6 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
     if (!ACCEPTED_TYPES.includes(file.type) && !/\.(heic|heif)$/i.test(file.name)) return setError("Use a JPG, PNG, WebP or HEIC image.");
     if (file.size > MAX_UPLOAD_BYTES) return setError("That image is over 10 MB.");
     void save(file);
-  }
-
-  async function fromPortfolio(thumbPath: string) {
-    setError("");
-    try {
-      const res = await fetch(portfolioUrl(thumbPath));
-      if (!res.ok) throw new Error(String(res.status));
-      // A new file is made, so deleting the portfolio photo later doesn't affect the package.
-      await save(await res.blob());
-    } catch {
-      setError("Couldn't load that photo. Try uploading it instead.");
-    }
   }
 
   function remove() {
@@ -127,7 +112,7 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
               <PackageAvatar pkg={pkg} />
             </span>
           ) : (
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 text-gray-400">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 text-gray-500">
               <path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
@@ -136,11 +121,6 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
           <button type="button" className="font-medium text-cyan-700 underline disabled:opacity-50" disabled={working} onClick={() => fileInput.current?.click()}>
             {hasImage ? "Replace" : "Add image"}
           </button>
-          {photos.length > 0 && (
-            <button type="button" className="text-gray-700 underline disabled:opacity-50" disabled={working} onClick={() => setPicking((v) => !v)}>
-              Pick from portfolio
-            </button>
-          )}
           {hasImage && (
             <button type="button" className="text-red-600 underline disabled:opacity-50" disabled={working} onClick={remove}>
               Remove
@@ -153,23 +133,6 @@ export default function PackageAvatarField({ pkg, photos }: { pkg: Pkg; photos: 
         </p>
       </div>
       <input ref={fileInput} type="file" accept={ACCEPTED_TYPES.join(",") + ",.heic,.heif"} className="hidden" onChange={onFile} />
-      {picking && (
-        <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6" aria-label="Your portfolio photos">
-          {photos.map((ph) => (
-            <li key={ph.id}>
-              <button
-                type="button"
-                disabled={working}
-                onClick={() => fromPortfolio(ph.thumb_path)}
-                className="block aspect-square w-full overflow-hidden rounded-lg ring-1 ring-gray-900/10 hover:ring-2 hover:ring-cyan-500 disabled:opacity-50"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- /media redirects to storage */}
-                <img src={portfolioUrl(ph.thumb_path)} alt={ph.caption ?? "Portfolio photo"} loading="lazy" className="h-full w-full object-cover" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-600">
           {error}

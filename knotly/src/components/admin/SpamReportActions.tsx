@@ -2,6 +2,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { banSpamCoupleAction, resolveSpamReportAction } from "@/app/admin/actions";
+import { buttonClasses } from "@/components/ui/fields";
 
 export default function SpamReportActions({ reportId, coupleId, coupleName }: { reportId: string; coupleId: string | null; coupleName: string }) {
   const [pending, start] = useTransition();
@@ -23,7 +24,7 @@ export default function SpamReportActions({ reportId, coupleId, coupleName }: { 
         type="button"
         disabled={pending}
         onClick={() => go(() => resolveSpamReportAction(reportId, true), "Approved; the vendor got $1 back")}
-        className="rounded-lg bg-gray-800 px-3 py-1.5 font-semibold text-white disabled:opacity-40"
+        className={buttonClasses("primary", "sm")}
       >
         Approve (credit $1)
       </button>
@@ -31,7 +32,7 @@ export default function SpamReportActions({ reportId, coupleId, coupleName }: { 
         type="button"
         disabled={pending}
         onClick={() => go(() => resolveSpamReportAction(reportId, false), "Rejected")}
-        className="rounded-lg border border-gray-300 px-3 py-1.5 text-gray-700 disabled:opacity-40"
+        className={buttonClasses("outline", "sm")}
       >
         Reject
       </button>

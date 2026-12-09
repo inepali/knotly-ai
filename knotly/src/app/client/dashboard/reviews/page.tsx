@@ -17,7 +17,7 @@ export default async function ReviewsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Reviews</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Reviews</h1>
       <p className="mt-1 text-sm text-gray-600">Vendors you worked with asked for a few words. Your review shows on their page as from a verified Knotly couple.</p>
       {requests.length === 0 ? (
         <p className={`${panelClasses} mt-6 p-6 text-sm text-gray-600`}>No review requests right now.</p>

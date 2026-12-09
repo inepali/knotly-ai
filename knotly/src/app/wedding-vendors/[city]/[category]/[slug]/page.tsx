@@ -25,6 +25,7 @@ import GoogleRating from "@/components/vendor/GoogleRating";
 import { ConnectedAccounts, KnotlyScore } from "@/components/vendor/KnotlyScore";
 import type { ScoreParts } from "@/lib/knotly-score";
 import { PLATFORMS } from "@/lib/social-links";
+import { buttonClasses } from "@/components/ui/fields";
 
 type Params = Promise<{ city: string; category: string; slug: string }>;
 
@@ -224,7 +225,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
       {/* Same left edge as the header (Container: max-w-7xl, px-4/6/8), so the page lines up with the
           Knotly logo. The content column stays max-w-4xl, left-aligned, so photos and text keep a
           comfortable size on wide screens. */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
         <div className="max-w-4xl space-y-10">
         <Breadcrumbs
           items={[
@@ -243,7 +244,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           <p className="text-xs font-semibold tracking-wide text-cyan-700 uppercase">
             Wedding {c.kind.toLowerCase()} · {c.place}
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{v.business_name}</h1>
+          <h1 className="font-display mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{v.business_name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <KnotlyScore score={trust.score} parts={trust.parts} reviewCount={trust.reviewCount} />
             {v.verified_at && <VerifiedBadge kind={v.verification_kind ?? "business"} />}
@@ -259,7 +260,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           )}
           {v.bio && <p className="mt-4 text-lg whitespace-pre-line text-gray-700">{v.bio}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href={cta.href} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
+            <Link href={cta.href} className={buttonClasses("primary", "lg")}>
               {cta.label === "Get free estimates" ? "Get a free estimate" : cta.label}
             </Link>
             {v.chat && (
@@ -337,7 +338,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           <p className="mt-1 text-sm text-gray-700">
             Post your wedding once on {SITE_NAME}. Vendors who are free on your date and fit your budget send you estimates.
           </p>
-          <Link href={cta.href} className="mt-4 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600">
+          <Link href={cta.href} className={`${buttonClasses("primary", "lg")} mt-4`}>
             {cta.label}
           </Link>
         </section>

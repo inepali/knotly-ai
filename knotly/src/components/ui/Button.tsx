@@ -1,42 +1,25 @@
-// src/components/ui/Button.tsx — buttons in the Pocket style. Solid cyan for the main
-// action on a screen, solid gray for secondary actions, outline for quiet ones.
+// src/components/ui/Button.tsx — the app's button. Styles live in fields.ts (buttonClasses), so a
+// hand-built <button> or <Link> styled with buttonClasses looks exactly like this one.
+// Old props still work: color="cyan" (and no color) is primary, "gray" is secondary, "white" is
+// white, and variant="outline" is outline. New code can pass `look` ("primary" | "secondary" | "outline" |
+// "danger" | "soft" | "white" | "ghost") and `size` ("sm" | "md" | "lg").
 import Link from "next/link";
 import clsx from "clsx";
+import { buttonClasses, type ButtonSize, type ButtonVariant } from "./fields";
 
-const baseStyles = {
-  solid: "inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors disabled:opacity-40",
-  outline:
-    "inline-flex items-center justify-center gap-2 rounded-lg border px-[calc(--spacing(3)-1px)] py-[calc(--spacing(2)-1px)] text-sm transition-colors disabled:opacity-40",
-};
-
-const variantStyles = {
-  solid: {
-    cyan: "relative overflow-hidden bg-cyan-500 text-white before:absolute before:inset-0 before:transition-colors hover:before:bg-white/10 active:bg-cyan-600 active:text-white/80 active:before:bg-transparent",
-    white: "bg-white text-cyan-900 hover:bg-white/90 active:bg-white/90 active:text-cyan-900/70",
-    gray: "bg-gray-800 text-white hover:bg-gray-900 active:bg-gray-800 active:text-white/80",
-  },
-  outline: {
-    gray: "border-gray-300 bg-white text-gray-700 hover:border-gray-400 active:bg-gray-100 active:text-gray-700/80",
-  },
-};
+const fromColor = { cyan: "primary", gray: "secondary", white: "white" } as const;
 
 type ButtonProps = (
-  | { variant?: "solid"; color?: keyof typeof variantStyles.solid }
-  | { variant: "outline"; color?: keyof typeof variantStyles.outline }
-) &
-  (
+  | { variant?: "solid"; color?: keyof typeof fromColor }
+  | { variant: "outline"; color?: "gray" }
+) & { look?: ButtonVariant; size?: ButtonSize } & (
     | Omit<React.ComponentPropsWithoutRef<typeof Link>, "color">
     | (Omit<React.ComponentPropsWithoutRef<"button">, "color"> & { href?: undefined })
   );
 
-export function Button({ className, variant = "solid", color, ...props }: ButtonProps) {
-  className = clsx(
-    baseStyles[variant],
-    variant === "outline"
-      ? variantStyles.outline[(color as keyof typeof variantStyles.outline) ?? "gray"]
-      : variantStyles.solid[(color as keyof typeof variantStyles.solid) ?? "gray"],
-    className
-  );
+export function Button({ className, variant = "solid", color, look, size = "md", ...props }: ButtonProps) {
+  const resolved: ButtonVariant = look ?? (variant === "outline" ? "outline" : fromColor[(color as keyof typeof fromColor) ?? "cyan"]);
+  className = clsx(buttonClasses(resolved, size), className);
   return typeof props.href === "undefined" ? (
     <button className={className} {...(props as React.ComponentPropsWithoutRef<"button">)} />
   ) : (
