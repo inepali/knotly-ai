@@ -492,6 +492,48 @@ export type Database = {
           },
         ]
       }
+      contact_messages: {
+        Row: {
+          contact_type: string
+          created_at: string
+          email: string
+          emailed: boolean
+          id: string
+          ip_hash: string | null
+          message: string
+          name: string
+          status: string
+          subject: string
+          user_id: string | null
+        }
+        Insert: {
+          contact_type: string
+          created_at?: string
+          email: string
+          emailed?: boolean
+          id?: string
+          ip_hash?: string | null
+          message: string
+          name: string
+          status?: string
+          subject: string
+          user_id?: string | null
+        }
+        Update: {
+          contact_type?: string
+          created_at?: string
+          email?: string
+          emailed?: boolean
+          id?: string
+          ip_hash?: string | null
+          message?: string
+          name?: string
+          status?: string
+          subject?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       contract_templates: {
         Row: {
           body: string

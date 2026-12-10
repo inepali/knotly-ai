@@ -12,6 +12,7 @@ const links = [
   ["Planning tools", "/#planning"],
   ["For vendors", "/for-vendors"],
   ["Find vendors", "/wedding-vendors"],
+  ["Contact", "/contact"],
 ] as const;
 
 function MenuIcon(props: React.ComponentPropsWithoutRef<"svg">) {

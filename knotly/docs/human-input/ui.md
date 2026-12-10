@@ -24,3 +24,10 @@ Statuses: [OPEN] · [ANSWERED] · [DONE]. Secrets go in .env.local, never here.
 - **Where to put it:** reply here
 - **Blocking?** no — phone is optional and unverified for v1.
 - **Answer:**
+
+### [OPEN] UI-CT1 · Contact page phone number and support hours
+- **Needed for:** /contact (src/lib/contact.ts)
+- **What exactly:** the phone number and support hours to show, if any, and confirm "Charlotte, NC" as the office line. Messages go to SUPPORT_EMAIL (Help Scout), falling back to support@knotly.net.
+- **Where to put it:** src/lib/contact.ts → CONTACT.phone, CONTACT.hours (or reply here)
+- **Blocking?** no — the phone and hours rows stay hidden until they're filled in.
+- **Answer:**
