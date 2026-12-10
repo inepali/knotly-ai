@@ -23,6 +23,8 @@ violet #5037C3, gold #F0C13F / button #DFB33A with dark text, page #F5F4F8), Pla
 headings, Manrope UI text.
 Popups and confirms: never `window.confirm`/`alert`/`prompt`; use `useConfirm()` and native
 `<dialog>` as described in README.md → "Dialogs and confirms".
+Prices: never hard-code an amount in code or copy. Read it from Admin → Pricing (`pricing_config`,
+`addon_catalog`) via `src/lib/vendor-pricing.ts` / `src/lib/lead-fee.ts`; see README.md → "Prices".
 If the current code differs (e.g. Vite SPA), follow the migration plan
 in `docs/GAP_ANALYSIS.md` once it exists; never rewrite working features without a plan entry.
 

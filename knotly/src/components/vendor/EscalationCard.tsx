@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fieldClasses, labelClasses, buttonClasses } from "@/components/ui/fields";
+import { leadFeeText } from "@/lib/lead-fee";
 
 export type EscalationArea = {
   miles: number;
@@ -34,6 +35,7 @@ export default function EscalationCard({
   area,
   defaultFees,
   canPass = false,
+  leadFeeCents = null,
 }: {
   esc: {
     id: string;
@@ -49,6 +51,8 @@ export default function EscalationCard({
   defaultFees?: { travel: number | null; accommodation: number | null };
   /** A posted wedding: "Pass" frees the slot for the next vendor, at no cost. */
   canPass?: boolean;
+  /** The vendor's current lead fee (Admin → Pricing); null when unknown. */
+  leadFeeCents?: number | null;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"view" | "edit" | "guide">("view");
@@ -168,7 +172,7 @@ export default function EscalationCard({
       {confirming && (
         <div role="alertdialog" className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           <p>
-            This wedding is {Math.round(area!.miles)} mi away. If the couple opens your estimate, the $1 lead fee is charged.
+            This wedding is {Math.round(area!.miles)} mi away. If the couple opens your estimate, {leadFeeText(leadFeeCents)} is charged.
           </p>
           <div className="flex gap-2">
             <button

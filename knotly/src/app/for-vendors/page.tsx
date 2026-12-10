@@ -41,7 +41,7 @@ const STEPS = [
 export default async function ForVendorsPage() {
   const p = await loadVendorPricing();
   const fee = p ? usd(p.lead_fee_cents) : null;
-  const faq = vendorLandingFaq(p, REFERRAL_CREDIT_CENTS);
+  const faq = vendorLandingFaq(p, p?.referral_credit_cents ?? REFERRAL_CREDIT_CENTS);
   const base = siteUrl();
 
   const features: { icon: IconName; title: string; body: string }[] = [

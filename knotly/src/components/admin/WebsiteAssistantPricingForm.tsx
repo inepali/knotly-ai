@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { saveWebsiteAssistantPricingAction } from "@/app/admin/actions";
 import type { WebsiteAssistantPricingRow } from "@/lib/actions/ai-pricing";
 import { fieldClasses, labelClasses, buttonClasses } from "@/components/ui/fields";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 export default function WebsiteAssistantPricingForm({ row }: { row: WebsiteAssistantPricingRow }) {
   const [free, setFree] = useState(row.website_assistant_free_launch);
@@ -14,19 +15,28 @@ export default function WebsiteAssistantPricingForm({ row }: { row: WebsiteAssis
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
+  const [confirm, confirmDialog] = useConfirm();
   const whole = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s) : Number.NaN);
 
   return (
     <form
       className="space-y-4"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         setMsg("");
         setError("");
         const dollars = price.trim();
         if (!/^\d+(\.\d{1,2})?$/.test(dollars)) return setError("Price in dollars, like 19 or 19.50.");
-        if (!free && row.website_assistant_free_launch &&
-            !confirm("Turn off free launch? Vendors without a paid plan lose their website chat until they subscribe."))
+        if (
+          !free &&
+          row.website_assistant_free_launch &&
+          !(await confirm({
+            title: "Turn off free launch?",
+            message: "Vendors without a paid plan lose their website chat until they subscribe.",
+            confirmLabel: "Turn off free launch",
+            tone: "danger",
+          }))
+        )
           return;
         start(async () => {
           const r = await saveWebsiteAssistantPricingAction({
@@ -72,6 +82,7 @@ export default function WebsiteAssistantPricingForm({ row }: { row: WebsiteAssis
         {msg && <p className="text-sm text-emerald-700">{msg}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       </div>
+      {confirmDialog}
     </form>
   );
 }

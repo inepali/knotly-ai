@@ -17,9 +17,10 @@ export async function grantSignupCredit(admin: SupabaseClient, vendorId: string)
 }
 
 /** "You have $10 in free credit, about 10 leads." */
-export function signupCreditNotice(cents: number, leadFeeCents = 100): string {
+/** Without the lead fee (Admin → Pricing) it doesn't guess how many leads that is. */
+export function signupCreditNotice(cents: number, leadFeeCents?: number | null): string {
   const dollars = cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
-  const leads = leadFeeCents > 0 ? Math.floor(cents / leadFeeCents) : 0;
+  const leads = leadFeeCents && leadFeeCents > 0 ? Math.floor(cents / leadFeeCents) : 0;
   return leads > 0
     ? `You have ${dollars} in free credit, about ${leads} lead${leads === 1 ? "" : "s"}.`
     : `You have ${dollars} in free credit.`;

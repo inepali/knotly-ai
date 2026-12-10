@@ -9,6 +9,7 @@ import { useAction } from "@/components/dashboard/useAction";
 import { decideOutOfAreaLeadAction, pageLeadTranscriptAction, setPageLeadStatusAction } from "@/app/vendor/dashboard/actions";
 import { DistanceChip } from "@/components/vendor/EscalationCard";
 import type { PageLead } from "@/lib/page-leads";
+import { usd } from "@/lib/lead-fee";
 
 const STATUS: Record<PageLead["status"], { label: string; tone: string }> = {
   locked: { label: "Locked", tone: "bg-amber-100 text-amber-900" },
@@ -27,7 +28,16 @@ type AreaFilter = "all" | "in" | "out";
 const fmtDate = (d: string | null) =>
   d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Date not set";
 
-export default function PageLeads({ leads: all, agentName }: { leads: PageLead[]; agentName: string }) {
+export default function PageLeads({
+  leads: all,
+  agentName,
+  leadFeeCents = null,
+}: {
+  leads: PageLead[];
+  agentName: string;
+  /** The vendor's current lead fee (Admin → Pricing); null when unknown. */
+  leadFeeCents?: number | null;
+}) {
   const [filter, setFilter] = useState<AreaFilter>("all");
   if (!all.length) return null;
   const locked = all.filter((l) => l.status === "locked").length;
@@ -84,14 +94,14 @@ export default function PageLeads({ leads: all, agentName }: { leads: PageLead[]
       <ul className="mt-3 space-y-3">
         {!leads.length && <li className="text-sm text-gray-500">No leads here.</li>}
         {leads.map((l) => (
-          <LeadRow key={l.id} lead={l} agentName={agentName} />
+          <LeadRow key={l.id} lead={l} agentName={agentName} leadFeeCents={leadFeeCents} />
         ))}
       </ul>
     </section>
   );
 }
 
-function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) {
+function LeadRow({ lead: l, agentName, leadFeeCents }: { lead: PageLead; agentName: string; leadFeeCents: number | null }) {
   const act = useAction();
   const [chat, setChat] = useState<{ role: string; body: string }[] | null>(null);
   const [chatError, setChatError] = useState("");
@@ -152,7 +162,7 @@ function LeadRow({ lead: l, agentName }: { lead: PageLead; agentName: string }) 
               }
               className={buttonClasses("primary", "sm")}
             >
-              Unlock for $1
+              {leadFeeCents != null ? `Unlock for ${usd(leadFeeCents)}` : "Unlock"}
             </button>
             <button
               type="button"
