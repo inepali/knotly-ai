@@ -203,7 +203,7 @@ const sections: LegalSection[] = [
         <li>Account, wedding and business information: while your account is open, then deleted or anonymized within 90 days of closing, except as below.</li>
         <li>Guest photos: one year after the wedding date plus 30 days to download, then deleted.</li>
         <li>Messages and chats: kept so both sides have a record. When you close your account, your copy is deleted; the other party&apos;s copy can stay as part of their records.</li>
-        <li>Billing, tax and verification records: as long as the law requires (often up to 7 years).</li>
+        <li>Billing, tax and verification records: as long as tax, accounting and other laws require.</li>
         <li>Security logs and backups: for a limited time, then overwritten.</li>
       </ul>
     ),
