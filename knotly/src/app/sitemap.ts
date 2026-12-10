@@ -49,7 +49,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const rows = (await listedVendors(null)).filter(isIndexableVendor); // [] if the migration hasn't run yet
   const home: Entry = { url: base, lastModified: latest(rows.map((r) => r.updated_at)), changeFrequency: "weekly", priority: 1 };
   const forVendors: Entry = { url: `${base}/for-vendors`, changeFrequency: "monthly", priority: 0.9 };
-  if (!rows.length) return [home, forVendors];
+  const contact: Entry = { url: `${base}/contact`, changeFrequency: "yearly", priority: 0.3 };
+  if (!rows.length) return [home, forVendors, contact];
 
   // Listing pages: one per (city, category) with enough vendors. Switched-off metros are left out
   // (metro-areas-spec.md); their vendors' own pages stay below.
@@ -99,5 +100,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : [];
   });
 
-  return [home, forVendors, ...index, ...cityPages, ...listingPages, ...vendorPages];
+  return [home, forVendors, contact, ...index, ...cityPages, ...listingPages, ...vendorPages];
 }
