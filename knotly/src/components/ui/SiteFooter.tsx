@@ -22,9 +22,13 @@ export function SiteFooter() {
             <Link href="/signin" className="hover:text-gray-900">Sign in</Link>
           </nav>
         </div>
-        <p className="border-t border-gray-200 py-6 text-sm text-gray-500">
-          &copy; {new Date().getFullYear()} Knotly. All rights reserved.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 py-6 text-sm text-gray-500">
+          <p>&copy; {new Date().getFullYear()} Knotly. All rights reserved.</p>
+          <nav aria-label="Legal" className="flex gap-6">
+            <Link href="/terms" className="hover:text-gray-900">Terms</Link>
+            <Link href="/privacy" className="hover:text-gray-900">Privacy</Link>
+          </nav>
+        </div>
       </Container>
     </footer>
   );

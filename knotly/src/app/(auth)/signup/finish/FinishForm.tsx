@@ -49,7 +49,15 @@ export default function FinishForm({ email, couplesOpen, initialRole }: { email:
       )}
       <label className="flex gap-2 text-sm text-gray-800">
         <input type="checkbox" name="terms" />
-        I agree to Knotly&apos;s Terms and Privacy Policy, including AI-assisted messaging.
+        <span>I agree to Knotly&apos;s{" "}
+        <a href="/terms" target="_blank" rel="noreferrer" className="font-medium text-cyan-700 underline">
+          Terms
+        </a>{" "}
+        and{" "}
+        <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-cyan-700 underline">
+          Privacy Policy
+        </a>
+        , including AI-assisted messaging.</span>
       </label>
       <button
         disabled={pending}
