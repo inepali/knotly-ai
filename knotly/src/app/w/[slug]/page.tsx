@@ -35,7 +35,7 @@ export default async function WeddingSitePage({ params }: Props) {
   if (!site) notFound();
   const cookie = (await cookies()).get(unlockCookieName(site.slug))?.value;
   if (!isUnlocked(site.slug, site.passwordHash, cookie)) {
-    return <SitePasswordGate slug={site.slug} title={site.title} theme={site.theme} />;
+    return <SitePasswordGate slug={site.slug} title={site.title} theme={site.look} />;
   }
   const registry = site.owned.includes("registry") && !site.archived ? await loadPublicRegistry(supabaseAdmin, site.projectId) : null;
   return <WeddingSite site={site} registry={registry} />;

@@ -23,7 +23,7 @@ export default async function RsvpPage({ params, searchParams }: Props) {
   if (!site || !site.owned.includes("rsvp") || site.archived) notFound();
   const cookie = (await cookies()).get(unlockCookieName(site.slug))?.value;
   if (!isUnlocked(site.slug, site.passwordHash, cookie)) {
-    return <SitePasswordGate slug={site.slug} title={site.title} theme={site.theme} />;
+    return <SitePasswordGate slug={site.slug} title={site.title} theme={site.look} />;
   }
 
   const data = await loadRsvpData(supabaseAdmin, site.projectId);
@@ -34,7 +34,7 @@ export default async function RsvpPage({ params, searchParams }: Props) {
     : null;
 
   return (
-    <main style={themeStyle(site.theme)} className="min-h-dvh px-6 py-12">
+    <main style={themeStyle(site.look)} className="min-h-dvh px-6 py-12">
       <div className="mx-auto max-w-xl">
         <Link href={`/w/${site.slug}`} className="text-sm underline opacity-80">← {site.title}</Link>
         <h1 className="mt-6 text-center text-4xl">RSVP</h1>

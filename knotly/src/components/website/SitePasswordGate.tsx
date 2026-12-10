@@ -4,9 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { unlockSiteAction } from "@/app/w/[slug]/actions";
 import type { ThemeKey } from "@/lib/wedding-site";
+import type { SiteLook } from "@/lib/site-templates";
 import { themeStyle } from "./theme";
 
-export default function SitePasswordGate({ slug, title, theme }: { slug: string; title: string; theme: ThemeKey }) {
+export default function SitePasswordGate({ slug, title, theme }: { slug: string; title: string; theme: ThemeKey | SiteLook }) {
   const router = useRouter();
   const [pw, setPw] = useState("");
   const [error, setError] = useState("");

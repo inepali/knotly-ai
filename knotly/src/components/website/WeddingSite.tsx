@@ -38,7 +38,7 @@ export default function WeddingSite({ site, registry = null }: { site: PublicSit
 
   if (site.archived) {
     return (
-      <main style={themeStyle(site.theme)} className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
+      <main style={themeStyle(site.look)} className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
         <h1 className="text-4xl">{site.title}</h1>
         {date && <p className="mt-3 opacity-80">{date}</p>}
         <p className="mt-8 max-w-md text-lg">Thank you for celebrating with us.</p>
@@ -55,7 +55,7 @@ export default function WeddingSite({ site, registry = null }: { site: PublicSit
   const nav = shown.filter((s) => s.type !== "hero");
 
   return (
-    <main style={themeStyle(site.theme)} className="min-h-dvh">
+    <main style={themeStyle(site.look)} className="min-h-dvh">
       {nav.length > 1 && (
         <nav aria-label="Sections" className="sticky top-0 z-10 flex justify-center gap-4 overflow-x-auto px-4 py-3 text-sm backdrop-blur" style={{ background: "color-mix(in srgb, var(--ws-bg) 85%, transparent)" }}>
           {nav.map((s) => (
