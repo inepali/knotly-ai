@@ -10,7 +10,7 @@ const SUGGESTIONS = {
 
 export default function HelpWidget({ role }: { role: "couple" | "vendor" }) {
   const [open, setOpen] = useState(false);
-  // A vertical tab on the right edge, centred, tucked slightly off-screen (slides in on hover/focus),
+  // A vertical tab on the right edge (letters stacked upright: H/E/L/P), centred, tucked slightly off-screen (slides in on hover/focus),
   // so it never covers page buttons at the bottom on phones and iPads. The panel opens beside it.
   return (
     <>
@@ -33,9 +33,9 @@ export default function HelpWidget({ role }: { role: "couple" | "vendor" }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="fixed top-1/2 right-0 z-40 -translate-y-1/2 translate-x-1 cursor-pointer rounded-l-lg bg-cyan-700 px-2.5 py-4 text-sm font-semibold text-white shadow-lg shadow-gray-900/20 transition-[translate,background-color] [writing-mode:vertical-rl] hover:translate-x-0 hover:bg-cyan-800 focus-visible:translate-x-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 active:bg-cyan-900 print:hidden"
+        className="fixed top-1/2 right-0 z-40 -translate-y-1/2 translate-x-1 cursor-pointer rounded-l-lg bg-cyan-700 px-2.5 py-4 text-sm font-semibold text-white shadow-lg shadow-gray-900/20 transition-[translate,background-color] uppercase tracking-[0.15em] [text-orientation:upright] [writing-mode:vertical-rl] hover:translate-x-0 hover:bg-cyan-800 focus-visible:translate-x-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 active:bg-cyan-900 print:hidden"
       >
-        {open ? "Hide help" : "Help"}
+        {open ? "Close" : "Help"}
       </button>
     </>
   );
