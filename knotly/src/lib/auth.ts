@@ -1,7 +1,8 @@
 // src/lib/auth.ts — shared by the /api/auth/* routes
 import { z } from "zod";
 
-export const TERMS_VERSION = "2026-09";
+// The Terms/Privacy version accepted at sign-up (/terms, /privacy). Bump when they change materially.
+export const TERMS_VERSION = "2026-12";
 
 // Users register with either an email or a phone number (E.164, e.g. +17045551234).
 export const Identifier = z.discriminatedUnion("method", [
