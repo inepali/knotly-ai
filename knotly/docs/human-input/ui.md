@@ -31,3 +31,10 @@ Statuses: [OPEN] · [ANSWERED] · [DONE]. Secrets go in .env.local, never here.
 - **Where to put it:** src/lib/contact.ts → CONTACT.phone, CONTACT.hours (or reply here)
 - **Blocking?** no — the phone and hours rows stay hidden until they're filled in.
 - **Answer:**
+
+### [OPEN] UI-LG1 · Legal review of /terms and /privacy
+- **Needed for:** src/app/terms/page.tsx, src/app/privacy/page.tsx (facts in src/lib/legal.ts)
+- **What exactly:** (1) the company's legal name and state of formation; (2) confirm North Carolina law and Mecklenburg County courts (or choose arbitration); (3) confirm the retention periods (90 days after an account closes; billing records up to 7 years); (4) confirm Anthropic/OpenAI no-training terms apply to our accounts (API defaults; Vercel AI Gateway if used); (5) lawyer review of both documents, especially AI messaging, vendor fees and the liability limit.
+- **Where to put it:** src/lib/legal.ts, or reply here
+- **Blocking?** no — drafts are live once merged; replace the facts when confirmed.
+- **Answer:**
