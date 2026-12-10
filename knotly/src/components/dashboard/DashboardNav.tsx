@@ -88,10 +88,13 @@ function Menu({ l, path }: { l: NavLink; path: string }) {
   );
 }
 
+// Mobile: a horizontal strip that scrolls sideways. Desktop: overflow-x-auto would also make the nav
+// scroll vertically (CSS turns overflow-y visible into auto), giving a second scrollbar inside the
+// sidebar — so on lg the nav does not scroll or shrink and the <aside> is the only scroller.
 export function DashboardNav({ links }: { links: NavLink[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto lg:flex-col">
+    <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto lg:flex-none lg:flex-col lg:overflow-visible">
       {links.map((l) => (
         <Fragment key={l.href}>{l.children?.length ? <Menu l={l} path={path} /> : <Item l={l} path={path} />}</Fragment>
       ))}
