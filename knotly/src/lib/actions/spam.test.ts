@@ -37,7 +37,7 @@ describe("resolveSpamReport", () => {
     const r = await resolveSpamReport(sb, "admin1", { reportId: UUID, approve: true }, { send });
     expect(r).toEqual({ ok: true, data: { creditedCents: 100 } });
     expect(called("rpc:resolve_spam_report", "rpc")[0].args[0]).toEqual({ p_report: UUID, p_approve: true, p_admin: "admin1" });
-    expect(send).toHaveBeenCalledWith("v@b.co", "A spam lead was credited back", expect.stringMatching(/\$1 has been returned/), expect.any(String));
+    expect(send).toHaveBeenCalledWith("v@b.co", "A spam lead was credited back", expect.stringMatching(/lead fee has been returned/), expect.any(String));
   });
 
   it("rejecting emails nobody", async () => {

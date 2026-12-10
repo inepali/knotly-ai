@@ -26,7 +26,7 @@ export default function ReportSpamButton({ quoteId }: { quoteId: string }) {
       className="mt-2 space-y-2 rounded-lg bg-gray-50 p-3"
       onSubmit={(e) => {
         e.preventDefault();
-        act.run(() => reportSpamLeadAction({ quoteId, reason, details: details.trim() || undefined }), undefined, "Reported. We'll review it and return the $1 if it's spam.");
+        act.run(() => reportSpamLeadAction({ quoteId, reason, details: details.trim() || undefined }), undefined, "Reported. We'll review it and return the lead fee if it's spam.");
       }}
     >
       <label className="block text-sm font-medium text-gray-900">

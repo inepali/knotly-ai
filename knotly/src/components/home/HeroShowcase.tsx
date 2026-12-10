@@ -3,7 +3,7 @@
 // when the tab is hidden, and never autoplays for people who prefer reduced motion. Swipe, arrow
 // keys, the dots and the prev/next buttons all work. Vendor and couple names are made up.
 "use client";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, createContext, useContext } from "react";
 import clsx from "clsx";
 
 // "Reduce motion" in the OS settings: read without a setState-in-effect (false on the server).
@@ -19,7 +19,18 @@ type Slide = { key: string; tag: string; title: string; body: string; preview: R
 
 const AUTOPLAY_MS = 5000;
 
-export default function HeroShowcase() {
+// The vendor lead fee from Admin → Pricing ("$1.99"), passed in by the home page; null = not known.
+const LeadFee = createContext<string | null>(null);
+function LeadFeeNote() {
+  const fee = useContext(LeadFee);
+  return (
+    <p className="text-center text-xs text-gray-500">
+      Free to join · {fee ? `pay ${fee} only` : "pay a small fee only"} when a couple opens your estimate
+    </p>
+  );
+}
+
+export default function HeroShowcase({ leadFee = null }: { leadFee?: string | null }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
@@ -37,6 +48,7 @@ export default function HeroShowcase() {
 
   const s = SLIDES[i];
   return (
+    <LeadFee.Provider value={leadFee}>
     <section
       aria-roledescription="carousel"
       aria-label="What you can do on Knotly"
@@ -120,6 +132,7 @@ export default function HeroShowcase() {
         </div>
       </div>
     </section>
+    </LeadFee.Provider>
   );
 }
 
@@ -306,7 +319,7 @@ const VendorPreview = (
         <span className="rounded-lg px-2.5 py-1 text-xs ring-1 ring-gray-200">Edit</span>
       </div>
     </div>
-    <p className="text-center text-xs text-gray-500">Free to join · pay $1 only when a couple opens your estimate</p>
+    <LeadFeeNote />
   </div>
 );
 

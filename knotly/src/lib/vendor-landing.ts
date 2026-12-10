@@ -11,6 +11,8 @@ export type VendorPricing = {
   sms_free_monthly: number;
   website_assistant_cents: number;
   website_assistant_trial_days: number;
+  /** Referral reward (Admin → Pricing). Missing before the dynamic-pricing migration. */
+  referral_credit_cents?: number;
 };
 
 const usd = (cents: number) => (cents % 100 ? `$${(cents / 100).toFixed(2)}` : `$${cents / 100}`);

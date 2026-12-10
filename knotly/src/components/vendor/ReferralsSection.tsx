@@ -5,13 +5,15 @@ import { requireVendor } from "@/lib/vendor-session";
 import { getReferralOverview, joinUrl, nextCodeChange, shareMessage, REFERRAL_CAP_PER_YEAR, REFERRAL_DAYS } from "@/lib/referrals";
 import { requestSiteUrl } from "@/lib/site";
 import ReferralsPanel from "@/components/vendor/ReferralsPanel";
+import { referralCreditCents, usd } from "@/lib/vendor-pricing";
 
 export default async function ReferralsSection() {
   const { sb, userId } = await requireVendor();
-  const [overview, base, { data: me }] = await Promise.all([
+  const [overview, base, { data: me }, reward] = await Promise.all([
     getReferralOverview(sb),
     requestSiteUrl(),
     sb.from("vendors").select("business_name, referral_code_changed_at, profiles(created_at)").eq("id", userId).maybeSingle(),
+    referralCreditCents(),
   ]);
   const heading = (
     <h2 id="referrals-heading" className="text-xl font-semibold tracking-tight">
@@ -40,13 +42,13 @@ export default async function ReferralsSection() {
       {heading}
       <p className="mt-1 text-sm text-gray-600">
         Know a great wedding vendor? When they join with your link and get verified, you both get{" "}
-        <strong>$20 in Knotly credit</strong>. They have {REFERRAL_DAYS} days to get verified; up to{" "}
+        <strong>{usd(reward)} in Knotly credit</strong>. They have {REFERRAL_DAYS} days to get verified; up to{" "}
         {REFERRAL_CAP_PER_YEAR} paid referrals a year.
       </p>
       <ReferralsPanel
         code={o.code}
         url={url}
-        message={url ? shareMessage(me?.business_name ?? "my business", url) : null}
+        message={url ? shareMessage(me?.business_name ?? "my business", url, reward) : null}
         invitees={o.invitees}
         earnedCents={o.earnedCents}
         paidThisYear={o.paidThisYear}

@@ -11,6 +11,7 @@ import { adminOrError } from "@/lib/admin-session";
 import { notify } from "@/lib/email";
 import { banSpamCouple, resolveSpamReport } from "@/lib/actions/spam";
 import { removeMetroPricing, savePricing, type PricingInput } from "@/lib/actions/pricing";
+import { saveAddonPricing, saveReferralReward, type AddonPricingInput, type ReferralRewardInput } from "@/lib/actions/catalog-pricing";
 import {
   saveAiPricing,
   saveVendorAiOverride,
@@ -60,12 +61,22 @@ export async function banSpamCoupleAction(coupleId: string): Promise<Result> {
 }
 
 // Pricing (pricing_config). Applies to new estimates, texts and reloads.
+/** Every page that shows a Knotly price, so a change in Admin → Pricing shows at once (no deploy). */
+function revalidatePricingPages() {
+  revalidatePath("/admin/pricing");
+  revalidatePath("/");
+  revalidatePath("/for-vendors");
+  revalidatePath("/wedding-vendors", "layout");
+  revalidatePath("/client/dashboard/add-ons");
+  revalidatePath("/vendor/dashboard", "layout");
+}
+
 export async function savePricingAction(input: PricingInput): Promise<Result> {
   const me = await ownerOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await savePricing(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
-  revalidatePath("/admin/pricing");
+  revalidatePricingPages();
   return { ok: true };
 }
 
@@ -75,7 +86,7 @@ export async function saveAiPricingAction(input: AiPricingInput): Promise<Result
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await saveAiPricing(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
-  revalidatePath("/admin/pricing");
+  revalidatePricingPages();
   return { ok: true };
 }
 
@@ -84,7 +95,7 @@ export async function saveWebsiteAssistantPricingAction(input: WebsiteAssistantP
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await saveWebsiteAssistantPricing(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
-  revalidatePath("/admin/pricing");
+  revalidatePricingPages();
   revalidatePath("/vendor/dashboard/agent");
   return { ok: true };
 }
@@ -94,7 +105,7 @@ export async function saveVendorAiOverrideAction(input: VendorAiOverrideInput): 
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await saveVendorAiOverride(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
-  revalidatePath("/admin/pricing");
+  revalidatePricingPages();
   return { ok: true };
 }
 
@@ -208,5 +219,24 @@ export async function setMetroActiveAction(slug: string, active: boolean): Promi
   const r = await setMetroActive(supabaseAdmin, me.userId, { slug, active });
   if (!r.ok) return { ok: false, error: r.error };
   revalidateMetros();
+  return { ok: true };
+}
+
+// Couple add-on prices and the referral reward (catalog-pricing.ts). Owner-only, like other prices.
+export async function saveAddonPricingAction(input: AddonPricingInput): Promise<Result> {
+  const me = await ownerOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveAddonPricing(supabaseAdmin, me.userId, input);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePricingPages();
+  return { ok: true };
+}
+
+export async function saveReferralRewardAction(input: ReferralRewardInput): Promise<Result> {
+  const me = await ownerOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveReferralReward(supabaseAdmin, me.userId, input);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePricingPages();
   return { ok: true };
 }

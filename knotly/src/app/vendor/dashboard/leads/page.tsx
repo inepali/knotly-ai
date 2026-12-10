@@ -11,6 +11,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import ReadinessCard from "@/components/vendor/ReadinessCard";
 import { isPublicRelease } from "@/lib/release";
 import CategoryChangedLeads from "@/components/vendor/CategoryChangedLeads";
+import { pricingForVendor } from "@/lib/vendor-pricing";
 
 type LeadThread = {
   id: string;
@@ -24,10 +25,12 @@ export default async function NeedsYouPage() {
   // balance covers them: after a reload, the signup credit, or an admin credit.
   const { error: unlockError } = await supabaseAdmin.rpc("unlock_page_leads", { p_vendor: userId });
   if (unlockError) console.error("[leads] unlock page leads", unlockError.message);
-  const [pageLeads, agentName] = await Promise.all([
+  const [pageLeads, agentName, prices] = await Promise.all([
     listPageLeads(sb),
     sb.rpc("vendor_agent_name", { v: userId }).then((r) => (typeof r.data === "string" && r.data) || "your assistant"),
+    pricingForVendor(userId), // the lead fee shown on Unlock / Send (Admin → Pricing)
   ]);
+  const leadFeeCents = prices?.lead_fee_cents ?? null;
 
   // Leads left in the vendor's old category after a category change: read-only (vendor-category-lock-spec.md §5).
   const { data: changedRows } = await sb
@@ -184,6 +187,7 @@ export default async function NeedsYouPage() {
             area={areaFor(e.thread_id)}
             defaultFees={feesFor(areaFor(e.thread_id))}
             canPass={isPost(e.thread_id)}
+            leadFeeCents={leadFeeCents}
           />
         ))}
       </div>
@@ -205,7 +209,7 @@ export default async function NeedsYouPage() {
         </section>
       )}
 
-      <PageLeads leads={pageLeads.ok ? pageLeads.data : []} agentName={agentName} />
+      <PageLeads leads={pageLeads.ok ? pageLeads.data : []} agentName={agentName} leadFeeCents={leadFeeCents} />
     </div>
   );
 }
