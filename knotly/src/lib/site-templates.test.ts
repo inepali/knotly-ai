@@ -42,7 +42,8 @@ describe("legacy themes", () => {
       const t = THEMES[k];
       const font = t.font === "serif" ? "system_serif" : "system_sans";
       expect(sql).toContain(`'${k}',`);
-      expect(sql).toMatch(new RegExp(`\\('${k}',\\s+'${t.name}',\\s+\\d+, '${font}', '${t.bg}', '${t.ink}', '${t.accent}', '${t.soft}'\\)`));
+      const cols = [`'${k}'`, `'${t.name}'`, "\\d+", `'${font}'`, `'${t.bg}'`, `'${t.ink}'`, `'${t.accent}'`, `'${t.soft}'`];
+      expect(sql).toMatch(new RegExp(`\\(${cols.join(",\\s+")}\\)`));
     }
   });
 });
