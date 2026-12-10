@@ -47,7 +47,7 @@ async function emailCredited(admin: Sb, vendorIds: string[], send: Send) {
   for (const p of (data ?? []) as { id: string; email: string | null }[]) {
     if (!p.email) continue;
     try {
-      await send(p.email, "A spam lead was credited back", "A lead was confirmed as spam. $1 has been returned to your Knotly balance.", accountLink());
+      await send(p.email, "A spam lead was credited back", "A lead was confirmed as spam. The lead fee has been returned to your Knotly balance.", accountLink());
     } catch (e) {
       console.error("[spam] credit email", p.id, e instanceof Error ? e.message : e);
     }

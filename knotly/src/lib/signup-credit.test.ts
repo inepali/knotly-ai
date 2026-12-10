@@ -33,8 +33,9 @@ describe("grantSignupCredit", () => {
 
 describe("signupCreditNotice", () => {
   it("says the credit and about how many leads", () => {
-    expect(signupCreditNotice(1000)).toBe("You have $10 in free credit, about 10 leads.");
-    expect(signupCreditNotice(150)).toBe("You have $1.50 in free credit, about 1 lead.");
+    expect(signupCreditNotice(1000, 100)).toBe("You have $10 in free credit, about 10 leads.");
+    expect(signupCreditNotice(150, 100)).toBe("You have $1.50 in free credit, about 1 lead.");
+    expect(signupCreditNotice(1000)).toBe("You have $10 in free credit.");
     expect(signupCreditNotice(1000, 150)).toBe("You have $10 in free credit, about 6 leads.");
     expect(signupCreditNotice(50)).toBe("You have $0.50 in free credit.");
   });

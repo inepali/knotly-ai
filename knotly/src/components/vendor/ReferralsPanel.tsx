@@ -10,7 +10,7 @@ import { REFERRAL_CAP_PER_YEAR, type Invitee } from "@/lib/referrals";
 
 const STATUS: Record<Invitee["status"], { text: string; tone: string }> = {
   pending: { text: "Getting verified", tone: "bg-cyan-100 text-cyan-900" },
-  rewarded: { text: "+$20 earned", tone: "bg-emerald-100 text-emerald-900" },
+  rewarded: { text: "Earned", tone: "bg-emerald-100 text-emerald-900" },
   capped: { text: "Verified (yearly limit reached)", tone: "bg-gray-100 text-gray-700" },
   expired: { text: "Expired", tone: "bg-gray-100 text-gray-500" },
   blocked: { text: "Not eligible", tone: "bg-gray-100 text-gray-500" },
@@ -100,7 +100,7 @@ export default function ReferralsPanel(p: {
               <li key={i.name + i.joined} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{i.name}</span>
-                  <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", STATUS[i.status].tone)}>{STATUS[i.status].text}</span>
+                  <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", STATUS[i.status].tone)}>{i.status === "rewarded" && i.creditedCents > 0 ? `+${usd(i.creditedCents)} earned` : STATUS[i.status].text}</span>
                 </div>
                 <p className="mt-1 text-xs text-gray-500">
                   Joined {date(i.joined)}

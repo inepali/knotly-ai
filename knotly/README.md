@@ -122,3 +122,21 @@ Build popups (details, edit forms) on the native `<dialog>` element with `showMo
   secondary actions on the left, Cancel + the primary action on the right.
 - Give the dialog `aria-labelledby` pointing at its title.
 - Don't use a hand-rolled `fixed inset-0` overlay or a third-party modal library.
+
+## Prices
+
+Every Knotly price is set in **Admin → Pricing** (owner only), so it can change with demand without a
+code change or deploy. Never write an amount ("$1", "$19/month") into code, copy, emails or AI prompts.
+
+| Price | Stored in | Read with |
+|---|---|---|
+| Lead fee, reloads, signup credit, SMS (default + per metro) | `pricing_config` | `loadVendorPricing()`, `pricingForVendor(id)` (SQL `vendor_pricing`) |
+| Referral reward | `pricing_config.referral_credit_cents` (default row) | `referralCreditCents()`; SQL `referral_credit_cents()` |
+| Website Assistant plan, trial, AI allowance and overage | `pricing_config` | `loadWebsiteAssistantPricing()`, `loadAiPricing()` |
+| Couple add-ons and bundles | `addon_catalog.price_cents` | `loadAddons()` (checkout prices on the server) |
+
+- Format with `usd()` and `leadFeeText()` from `src/lib/lead-fee.ts` (client-safe).
+- When the amount isn't known (a read failed), say "the lead fee" or "a small fee"; never fall back to a number.
+- A saved price revalidates every page that shows prices (`revalidatePricingPages()` in `src/app/admin/actions.ts`).
+  Add new price-showing pages there.
+- Changes apply going forward: sent estimates keep their fee, paid add-ons stay paid.

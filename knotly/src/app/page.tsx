@@ -116,7 +116,7 @@ export default async function Home() {
                 </p>
               </div>
               <div className="mx-auto w-full max-w-md lg:max-w-none">
-                <HeroShowcase />
+                <HeroShowcase leadFee={leadFee} />
               </div>
             </div>
           </Container>

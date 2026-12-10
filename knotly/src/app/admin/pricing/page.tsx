@@ -8,6 +8,10 @@ import AiPricingForm from "@/components/admin/AiPricingForm";
 import VendorAiOverrideForm from "@/components/admin/VendorAiOverrideForm";
 import { loadAiPricing, loadWebsiteAssistantPricing } from "@/lib/actions/ai-pricing";
 import WebsiteAssistantPricingForm from "@/components/admin/WebsiteAssistantPricingForm";
+import AddonPricingForm from "@/components/admin/AddonPricingForm";
+import ReferralRewardForm from "@/components/admin/ReferralRewardForm";
+import { loadAddonCatalog } from "@/lib/actions/catalog-pricing";
+import { referralCreditCents } from "@/lib/vendor-pricing";
 import { panelClasses, fieldSmClasses, buttonClasses } from "@/components/ui/fields";
 
 export const metadata = { title: "Pricing · Knotly admin" };
@@ -16,11 +20,13 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
   await requireOwner(); // settings are owner-only (admin-dashboard-spec.md A10)
   const sp = await props.searchParams;
   const add = typeof sp.add === "string" ? sp.add : "";
-  const [{ rows, metros, metrosWithoutOverride }, ai, { data: vendorRows }, website] = await Promise.all([
+  const [{ rows, metros, metrosWithoutOverride }, ai, { data: vendorRows }, website, addons, referralCents] = await Promise.all([
     loadPricing(supabaseAdmin),
     loadAiPricing(supabaseAdmin),
     supabaseAdmin.from("vendors").select("id, business_name").order("business_name").limit(1000),
     loadWebsiteAssistantPricing(supabaseAdmin),
+    loadAddonCatalog(supabaseAdmin),
+    referralCreditCents(),
   ]);
   const vendors = ((vendorRows ?? []) as { id: string; business_name: string | null }[]).map((v) => ({
     id: v.id,
@@ -38,10 +44,20 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Vendor pricing</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Pricing</h1>
       <p className="mt-1 text-sm text-gray-600">
-        Applies to new estimates, texts and reloads. Estimates already sent keep the fee they were sent with.
+        Every Knotly price lives here. Changes show on the site right away, with no code change or deploy. Vendor fees apply
+        to new estimates, texts and reloads; estimates already sent keep the fee they were sent with.
       </p>
+      <nav aria-label="Sections" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <a href="#vendor-fees" className="text-cyan-700 hover:underline">Vendor fees</a>
+        <a href="#addons" className="text-cyan-700 hover:underline">Couple add-ons</a>
+        <a href="#referrals" className="text-cyan-700 hover:underline">Referral reward</a>
+        <a href="#website-assistant" className="text-cyan-700 hover:underline">Website Assistant</a>
+        <a href="#ai" className="text-cyan-700 hover:underline">AI assistant allowance</a>
+      </nav>
+
+      <h2 id="vendor-fees" className="mt-8 scroll-mt-6 text-xl font-semibold tracking-tight">Vendor fees</h2>
 
       {def ? (
         <section className={`${panelClasses} mt-6 p-6`} aria-label="Default prices">
@@ -87,7 +103,24 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
         </form>
       )}
 
-      <h2 className="mt-10 text-xl font-semibold tracking-tight">Website Assistant</h2>
+      <h2 id="addons" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Couple add-ons</h2>
+      <p className="mt-1 text-sm text-gray-600">
+        Paid once per wedding. Prices apply to the next checkout and update the home page and the couple&apos;s Add-ons page.
+      </p>
+      <section className={`${panelClasses} mt-6 p-6`} aria-label="Couple add-on prices">
+        {addons.length ? <AddonPricingForm rows={addons} /> : <p className="text-sm text-gray-600">No add-ons found.</p>}
+      </section>
+
+      <h2 id="referrals" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Referral reward</h2>
+      <p className="mt-1 text-sm text-gray-600">
+        When a referred vendor is Verified, the referrer gets this much credit, and the new vendor is topped up to it
+        (their signup credit counts). Shown on Refer a Friend, the share message and /for-vendors.
+      </p>
+      <section className={`${panelClasses} mt-6 p-6`} aria-label="Referral reward">
+        <ReferralRewardForm cents={referralCents} />
+      </section>
+
+      <h2 id="website-assistant" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Website Assistant</h2>
       <p className="mt-1 text-sm text-gray-600">The vendor&apos;s assistant on their own website. One setting for all vendors.</p>
       {website && (
         <section className={`${panelClasses} mt-6 p-6`} aria-label="Website Assistant settings">
@@ -95,7 +128,7 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
         </section>
       )}
 
-      <h2 className="mt-10 text-xl font-semibold tracking-tight">AI assistant allowance</h2>
+      <h2 id="ai" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">AI assistant allowance</h2>
       <p className="mt-1 text-sm text-gray-600">
         Replies included each month, then charged to the vendor&apos;s balance. Applies to the next AI reply. Charging only
         happens when <code>AI_BILLING_ENABLED=true</code>; otherwise extra replies are counted and shown as free.

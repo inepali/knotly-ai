@@ -91,7 +91,7 @@ export async function POST(
           .update({ status: "open", resolution: null, resolved_at: null })
           .eq("id", id);
         return Response.json(
-          { ok: false, error: "Your balance can't cover the $1 lead fee. Reload, then approve again." },
+          { ok: false, error: "Your balance can't cover the lead fee. Reload, then approve again." },
           { status: 402 }
         );
       }

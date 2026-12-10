@@ -31,7 +31,7 @@ export const REASONS: Record<string, string> = {
   sensitive:
     "The message looks sensitive (refund, complaint, legal, or cancellation)",
   insufficient_balance:
-    "Your balance can't cover the $1 lead fee. Reload, then approve to send the estimate",
+    "Your balance can't cover the lead fee. Reload, then approve to send the estimate",
 };
 
 export function gate(d: Decision, ctx: VendorCtx, priced: Priced | null) {

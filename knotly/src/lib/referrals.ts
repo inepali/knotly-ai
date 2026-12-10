@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { fail, ok, type Sb } from "@/lib/actions/result";
 
+/** Built-in default for the referral reward; the live amount is pricing_config.referral_credit_cents (Admin → Pricing). */
 export const REFERRAL_CREDIT_CENTS = 2000;
 export const REFERRAL_CAP_PER_YEAR = 10;
 export const REFERRAL_DAYS = 90;
@@ -106,8 +107,8 @@ export function joinUrl(base: string, code: string) {
   return `${base.replace(/\/$/, "")}/join?ref=${encodeURIComponent(code)}`;
 }
 
-export function shareMessage(business: string, url: string) {
-  return `I list ${business} on Knotly, where couples post their wedding and the right vendors come to them. Join with my link and we both get $20 in credit once you're verified: ${url}`;
+export function shareMessage(business: string, url: string, rewardCents: number = REFERRAL_CREDIT_CENTS) {
+  return `I list ${business} on Knotly, where couples post their wedding and the right vendors come to them. Join with my link and we both get ${usd(rewardCents)} in credit once you're verified: ${url}`;
 }
 
 const usd = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
@@ -134,7 +135,7 @@ export function rewardEmails(o: {
     o.referredCents > 0
       ? {
           subject: `You're verified, and ${usd(o.referredCents)} is in your Knotly balance`,
-          text: `Congratulations, ${o.referredName} is now verified on Knotly. Because ${o.referrerName} referred you, we added ${usd(o.referredCents)} in credit (with your signup credit, that's $20 total).\n\n${o.link}`,
+          text: `Congratulations, ${o.referredName} is now verified on Knotly. Because ${o.referrerName} referred you, we added ${usd(o.referredCents)} in credit, on top of your signup credit.\n\n${o.link}`,
         }
       : null;
   return { toReferrer, toReferred };

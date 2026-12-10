@@ -23,10 +23,10 @@ export default function SpamReportActions({ reportId, coupleId, coupleName }: { 
       <button
         type="button"
         disabled={pending}
-        onClick={() => go(() => resolveSpamReportAction(reportId, true), "Approved; the vendor got $1 back")}
+        onClick={() => go(() => resolveSpamReportAction(reportId, true), "Approved; the vendor got the lead fee back")}
         className={buttonClasses("primary", "sm")}
       >
-        Approve (credit $1)
+        Approve (credit the lead fee)
       </button>
       <button
         type="button"
@@ -41,7 +41,7 @@ export default function SpamReportActions({ reportId, coupleId, coupleName }: { 
           type="button"
           disabled={pending}
           onClick={() => {
-            if (!window.confirm(`Ban ${coupleName} as spam? They can't sign in again, and every vendor they cost a lead gets $1 back.`)) return;
+            if (!window.confirm(`Ban ${coupleName} as spam? They can't sign in again, and every vendor they cost a lead gets the lead fee back.`)) return;
             go(() => banSpamCoupleAction(coupleId), `Banned ${coupleName}; vendors credited`);
           }}
           className="rounded-lg px-3 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40"

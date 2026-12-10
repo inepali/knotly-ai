@@ -14,7 +14,7 @@ export type NudgeTemplate = { subject: string; body: string; cta: string; path: 
 export const DEFAULT_TEMPLATES: Partial<Record<StepKey, NudgeTemplate>> = {
   contact: {
     subject: "Confirm your email to finish joining Knotly",
-    body: "Hi {first_name},\n\nYou started a Knotly vendor account but haven't confirmed your email yet. It takes a minute, and then your $10 signup credit is ready to use.",
+    body: "Hi {first_name},\n\nYou started a Knotly vendor account but haven't confirmed your email yet. It takes a minute, and then your signup credit is ready to use.",
     cta: "Finish signing up",
     path: "/vendor/dashboard/account",
   },
