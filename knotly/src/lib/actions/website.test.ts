@@ -109,12 +109,14 @@ describe("photos", () => {
 
 describe("saveSite: choosing a design (template)", () => {
   const T = "3f2b1c4d-0000-4000-8000-000000000001";
-  const tdb = (o: { site?: unknown; template?: { id: string; key: string } | null }) =>
+  const tdb = (o: { site?: unknown; template?: { id: string; key: string } | null; events?: { id: string }[]; replies?: { event_id: string }[] }) =>
     mockSb(
       {
         couple_projects: { data: project },
         wedding_sites: { data: o.site ?? null },
         site_templates: { data: o.template ?? null },
+        wedding_events: { data: o.events ?? [] },
+        rsvp_responses: { data: o.replies ?? [] },
       },
       { data: true }
     );
@@ -143,13 +145,21 @@ describe("saveSite: choosing a design (template)", () => {
 
   it("starting fresh with a new design forgets the traditions added before", async () => {
     const old = { ...site, template_id: "3f2b1c4d-0000-4000-8000-000000000009", traditions: ["hindu"] };
-    const fresh = tdb({ site: old, template: { id: T, key: "red_thread" } });
+    const fresh = tdb({
+      site: old,
+      template: { id: T, key: "red_thread" },
+      events: [{ id: "ev-mehndi" }, { id: "ev-ceremony" }],
+      replies: [{ event_id: "ev-ceremony" }],
+    });
     await saveSite(fresh.sb, "u1", { ...input, theme: undefined, templateId: T, freshStart: true });
     expect(fresh.called("wedding_sites", "update")[0].args[0]).toMatchObject({ template_id: T, traditions: [] });
+    // The old traditions' events go, except one a guest has already replied to.
+    expect(fresh.called("wedding_events", "in").map((c) => c.args)).toContainEqual(["id", ["ev-mehndi"]]);
 
     const keep = tdb({ site: old, template: { id: T, key: "red_thread" } });
     await saveSite(keep.sb, "u1", { ...input, theme: undefined, templateId: T });
     expect("traditions" in (keep.called("wedding_sites", "update")[0].args[0] as object)).toBe(false);
+    expect(keep.called("wedding_events", "delete")).toEqual([]);
 
     const same = tdb({ site: { ...old, template_id: T }, template: { id: T, key: "red_thread" } });
     await saveSite(same.sb, "u1", { ...input, theme: undefined, templateId: T, freshStart: true });
