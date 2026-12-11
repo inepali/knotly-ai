@@ -105,8 +105,8 @@ function paletteKey(name: string, taken: string[]) {
 // ---------- small controls ----------
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (hex: string) => void }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  // While typing, the box shows what's typed; otherwise it shows the saved color.
+  const [typing, setTyping] = useState<string | null>(null);
   return (
     <label className="block text-xs text-gray-700">
       {label}
@@ -120,13 +120,14 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
         />
         <input
           className="min-h-9 w-24 rounded-lg border border-gray-300 px-2 font-mono text-sm"
-          value={text}
+          value={typing ?? value}
           maxLength={7}
+          aria-label={`${label} hex`}
           onChange={(e) => {
-            setText(e.target.value);
+            setTyping(e.target.value);
             if (HEX.test(e.target.value)) onChange(e.target.value.toLowerCase());
           }}
-          onBlur={() => setText(value)}
+          onBlur={() => setTyping(null)}
         />
       </span>
     </label>
