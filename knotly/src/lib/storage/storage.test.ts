@@ -17,6 +17,10 @@ describe("storage areas", () => {
     expect(isSafePath(`../${ID}/x.webp`)).toBe(false);
     expect(isSafePath(`${ID}/x.svg`)).toBe(false);
     expect(isSafePath(`not-a-uuid/x.webp`)).toBe(false);
+    // Website-template images (previews, motifs, patterns) live under one fixed folder.
+    expect(isSafePath(`site-templates/${ID}/${ID}.webp`)).toBe(true);
+    expect(isSafePath(`site-templates/../${ID}/x.webp`)).toBe(false);
+    expect(isSafePath(`other-folder/${ID}/x.webp`)).toBe(false);
   });
 
   it("builds stable /media links, absolute when asked", () => {
