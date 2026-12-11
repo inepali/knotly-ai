@@ -166,14 +166,19 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Text color for buttons filled with the accent: white or near-black, whichever reads better. */
+export function onAccent(accent: string): "#ffffff" | "#111111" {
+  return contrastRatio(accent, "#ffffff") >= contrastRatio(accent, "#111111") ? "#ffffff" : "#111111";
+}
+
 export type ContrastCheck = { pair: string; ratio: number; min: number; ok: boolean };
 /** The publish checks for one palette: body text, accent, and text on accent-colored buttons. */
 export function paletteContrast(p: Palette): ContrastCheck[] {
-  const onAccent = Math.max(contrastRatio(p.accent, "#ffffff"), contrastRatio(p.accent, "#111111"));
+  const buttonText = contrastRatio(p.accent, onAccent(p.accent));
   const rows: [string, number, number][] = [
     ["Text on background", contrastRatio(p.ink, p.bg), 4.5],
     ["Accent on background", contrastRatio(p.accent, p.bg), 3],
-    ["Button text on accent", onAccent, 4.5],
+    ["Button text on accent", buttonText, 4.5],
   ];
   return rows.map(([pair, ratio, min]) => ({ pair, ratio: Math.round(ratio * 100) / 100, min, ok: ratio >= min }));
 }
