@@ -35,6 +35,7 @@ import {
   type FontKey,
   type Palette,
   type TemplateDesign,
+  type TemplateTraditions,
 } from "@/lib/site-templates";
 import { uploadWithTicket } from "@/lib/storage/client";
 import { mediaUrl } from "@/lib/storage/areas";
@@ -52,11 +53,14 @@ export type DesignerDraft = {
   previewPath: string | null;
   design: TemplateDesign;
   starterSections: Section[];
+  traditions: TemplateTraditions;
 };
+
+type PackChoice = { key: string; name: string; status: string; live: boolean };
 
 type Layout = TemplateDesign["layout"];
 
-const TABS = ["Basics", "Colors", "Type", "Layout", "Pattern & motif", "Starter sections", "Versions"] as const;
+const TABS = ["Basics", "Colors", "Type", "Layout", "Pattern & motif", "Starter sections", "Traditions", "Versions"] as const;
 type Tab = (typeof TABS)[number];
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -639,6 +643,76 @@ function SectionsTab({ sections, onChange }: { sections: Section[]; onChange: (s
   );
 }
 
+const MODES: Record<TemplateTraditions["mode"], [string, string]> = {
+  none: ["No traditions", "This template doesn't offer any tradition packs."],
+  pick_one: ["Couple picks one", "The couple chooses one of the packs below (e.g. Hindu, Sikh or Gujarati)."],
+  preselected: ["Added for them", "The packs below are added for the couple; they can remove anything."],
+  any: ["Couple picks any", "The couple can add any of the packs below. Leave all unticked to offer every live pack."],
+};
+
+function TraditionsTab({ value, packs, onChange }: { value: TemplateTraditions; packs: PackChoice[]; onChange: (t: TemplateTraditions) => void }) {
+  const toggle = (k: string, on: boolean) => onChange({ ...value, packs: on ? [...value.packs, k] : value.packs.filter((x) => x !== k) });
+  const missing = value.packs.filter((k) => !packs.some((p) => p.key === k));
+  return (
+    <div className="space-y-5">
+      <fieldset>
+        <legend className={labelClasses}>How couples get traditions</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(Object.keys(MODES) as TemplateTraditions["mode"][]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={value.mode === m}
+              onClick={() => onChange({ mode: m, packs: m === "none" ? [] : value.packs })}
+              className={`rounded-xl border p-3 text-left text-sm ${
+                value.mode === m ? "border-cyan-700 bg-cyan-50 ring-1 ring-cyan-700" : "border-gray-200 bg-white hover:border-gray-300"
+              }`}
+            >
+              <span className="block font-medium text-gray-900">{MODES[m][0]}</span>
+              <span className="mt-0.5 block text-xs text-gray-600">{MODES[m][1]}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {value.mode !== "none" && (
+        <fieldset>
+          <legend className={labelClasses}>Packs</legend>
+          {packs.length === 0 ? (
+            <p className="text-sm text-gray-600">
+              No packs yet. Create them in{" "}
+              <Link href="/admin/traditions" className="text-cyan-700 underline">
+                Tradition packs
+              </Link>
+              .
+            </p>
+          ) : (
+            <ul className="space-y-1">
+              {packs.map((p) => (
+                <li key={p.key}>
+                  <label className="flex items-center gap-2 text-sm text-gray-800">
+                    <input type="checkbox" checked={value.packs.includes(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />
+                    {p.name}
+                    {!p.live && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">Not reviewed yet</span>}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          {missing.length > 0 && (
+            <p className="mt-2 text-xs text-red-700">
+              Archived or missing: {missing.join(", ")}.{" "}
+              <button type="button" className="underline" onClick={() => onChange({ ...value, packs: value.packs.filter((k) => !missing.includes(k)) })}>
+                Remove {missing.length === 1 ? "it" : "them"}
+              </button>
+            </p>
+          )}
+          <p className={hintClasses}>The template can only be published once every pack it offers has been reviewed.</p>
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -771,6 +845,7 @@ export default function TemplateDesigner({
   publishedVersion,
   unpublishedChanges,
   versions,
+  packs,
 }: {
   initial: DesignerDraft;
   status: "draft" | "published" | "archived";
@@ -782,6 +857,7 @@ export default function TemplateDesigner({
   /** What the saved draft changes compared with the live version (published templates only). */
   unpublishedChanges: string[];
   versions: VersionRow[];
+  packs: PackChoice[];
 }) {
   const router = useRouter();
   const [confirm, confirmDialog] = useConfirm();
@@ -874,6 +950,7 @@ export default function TemplateDesigner({
         previewPath: d.previewPath,
         design: d.design,
       starterSections: d.starterSections,
+      traditions: d.traditions,
     });
     if (!r.ok) {
       setMsg({ ok: false, text: r.error });
@@ -1024,6 +1101,7 @@ export default function TemplateDesigner({
             {tab === "Layout" && <LayoutTab design={d.design} setDesign={setDesign} />}
             {tab === "Pattern & motif" && <PatternTab d={d} setDesign={setDesign} />}
             {tab === "Starter sections" && <SectionsTab sections={d.starterSections} onChange={(starterSections) => set({ starterSections })} />}
+            {tab === "Traditions" && <TraditionsTab value={d.traditions} packs={packs} onChange={(traditions) => set({ traditions })} />}
             {tab === "Versions" && <VersionsTab versions={versions} disabled={pending || archived} onRestore={restore} />}
           </div>
           <div className="sticky bottom-0 mt-auto flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-gray-100 bg-white px-5 py-4">

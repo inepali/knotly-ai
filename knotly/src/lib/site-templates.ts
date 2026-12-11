@@ -86,10 +86,20 @@ export const TemplateDesign = z
   });
 export type TemplateDesign = z.infer<typeof TemplateDesign>;
 
-export const TemplateTraditions = z.object({
-  mode: z.enum(TRADITION_MODES),
-  packs: z.array(slugKey).max(10),
-});
+/** Which tradition packs a template offers couples:
+ *  pick_one: the couple picks exactly one of `packs` (e.g. Gathbandhan: Hindu, Sikh or Gujarati).
+ *  preselected: `packs` are applied for them (they can remove them).
+ *  any: the couple picks any number; an empty `packs` means every live pack.
+ *  none: the template offers no packs. */
+export const TemplateTraditions = z
+  .object({
+    mode: z.enum(TRADITION_MODES),
+    packs: z.array(slugKey).max(10),
+  })
+  .superRefine((t, ctx) => {
+    if ((t.mode === "pick_one" || t.mode === "preselected") && t.packs.length === 0)
+      ctx.addIssue({ code: "custom", path: ["packs"], message: "Choose the packs this template offers." });
+  });
 export type TemplateTraditions = z.infer<typeof TemplateTraditions>;
 
 // ---------- the original five themes as designs ----------

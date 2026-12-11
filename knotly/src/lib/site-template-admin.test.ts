@@ -63,6 +63,7 @@ describe("helpers", () => {
   it("suggests a key from the name", () => {
     expect(suggestTemplateKey("Red Thread")).toBe("red_thread");
     expect(suggestTemplateKey("  Two Strands!! ")).toBe("two_strands");
+    expect(suggestTemplateKey("Señorita Rosé")).toBe("senorita_rose");
   });
   it("starts new templates from a valid blank design", () => {
     expect(TemplateDesign.safeParse(blankDesign()).success).toBe(true);
