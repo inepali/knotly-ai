@@ -4,19 +4,24 @@
 import "server-only";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { normalizeSections, type SitePhoto, type ThemeKey } from "@/lib/wedding-site";
+import { resolveLook } from "@/lib/site-templates";
 
 export async function loadPublicSite(slug: string) {
   const { data: site } = await db
     .from("wedding_sites")
-    .select("project_id, slug, theme, title, sections, photos, password_hash, indexable, published_at")
+    .select("project_id, slug, theme, template_id, palette, title, sections, photos, password_hash, indexable, published_at")
     .eq("slug", slug.toLowerCase())
     .maybeSingle();
   if (!site?.published_at) return null;
 
-  const [{ data: project }, { data: events }, { data: owned }] = await Promise.all([
+  const [{ data: project }, { data: events }, { data: owned }, { data: design }] = await Promise.all([
     db.from("couple_projects").select("partner_names, wedding_date, venue, love_story, metros(name, state)").eq("id", site.project_id).single(),
     db.from("wedding_events").select("id, name, starts_at, venue, address, notes").eq("project_id", site.project_id).order("sort"),
     db.from("couple_addons").select("addon_key, active_until").eq("project_id", site.project_id),
+    // The template's published design; null (no template yet) falls back to the legacy theme.
+    site.template_id
+      ? db.rpc("site_template_design", { p_template: site.template_id as string })
+      : Promise.resolve({ data: null }),
   ]);
   if (!project) return null;
   const now = Date.now();
@@ -30,6 +35,8 @@ export async function loadPublicSite(slug: string) {
     projectId: site.project_id as string,
     slug: site.slug as string,
     theme: site.theme as ThemeKey,
+    /** Colors, fonts and layout from the site's template (wedding-site-templates-admin-spec.md). */
+    look: resolveLook(design, site.palette as string | null, site.theme as ThemeKey),
     title: (site.title as string | null) || (project.partner_names as string | null) || "Our wedding",
     sections: normalizeSections(site.sections, project.love_story as string | null),
     photos: (site.photos ?? []) as SitePhoto[],
