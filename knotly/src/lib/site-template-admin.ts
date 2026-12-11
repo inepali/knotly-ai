@@ -54,6 +54,8 @@ export const SaveTemplateInput = z.object({
   previewPath: storagePath.nullable(),
   design: TemplateDesign,
   starterSections: z.array(SectionInput).max(20),
+  /** Which tradition packs the template offers (Traditions tab). */
+  traditions: TemplateTraditions.optional(),
 });
 export type SaveTemplateInput = z.input<typeof SaveTemplateInput>;
 
@@ -209,6 +211,7 @@ export async function saveTemplateDraft(admin: Sb, adminId: string, input: unkno
     preview_path: i.previewPath,
     design: i.design,
     starter_sections: i.starterSections,
+    ...(i.traditions && { traditions: { mode: i.traditions.mode, packs: [...new Set(i.traditions.packs)] } }),
     updated_by: adminId,
     updated_at: new Date().toISOString(),
   };
@@ -311,7 +314,10 @@ export async function publishChecks(admin: Sb, t: TemplateRow): Promise<PublishC
 
   const [{ data: sameName }, { data: published }, { data: sitePalettes }] = await Promise.all([
     admin.from("site_templates").select("id").ilike("name", t.name.replace(/[%_\\]/g, "\\$&")).neq("id", t.id),
-    packs.length ? admin.from("tradition_packs").select("key").in("key", packs).eq("status", "published") : Promise.resolve({ data: [] }),
+    // A pack is usable once a reviewer has signed off (it has live content) and it isn't archived.
+    packs.length
+      ? admin.from("tradition_packs").select("key").in("key", packs).not("published_snapshot", "is", null).neq("status", "archived")
+      : Promise.resolve({ data: [] }),
     admin.from("wedding_sites").select("palette").eq("template_id", t.id).not("palette", "is", null),
   ]);
 

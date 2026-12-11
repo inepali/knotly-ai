@@ -65,9 +65,12 @@ begin
   perform tap_tests.template_fixtures();
   return next is(tap_tests.sqlstate_of('update tradition_packs set status = ''published'' where key = ''tap_pack'''),
                  '23514', 'a pack can''t be published without a reviewer');
-  update tradition_packs set status = 'published', reviewed_by_name = 'Reviewer', reviewed_at = now() where key = 'tap_pack';
+  -- Since 20261211040000 couples read a pack's reviewed snapshot, never the working items.
+  update tradition_packs set status = 'published', reviewed_by_name = 'Reviewer', reviewed_at = now(),
+         published_snapshot = '{"name":"Tap pack","items":[]}' where key = 'tap_pack';
   perform tap_tests.login_anon();
-  return next is((select count(*)::int from tradition_pack_items where pack_key = 'tap_pack'), 1, 'reviewed packs are readable');
+  return next is((select count(*)::int from tradition_packs where key = 'tap_pack'), 1, 'a pack with live content is readable');
+  return next is((select count(*)::int from tradition_pack_items where pack_key = 'tap_pack'), 0, '... its working items are not');
   perform tap_tests.logout();
 end $$;
 

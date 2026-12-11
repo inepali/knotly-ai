@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { THEMES, type ThemeKey } from "./wedding-site";
-import { FONTS, TemplateDesign, contrastRatio, legacyDesign, paletteContrast, resolveLook } from "./site-templates";
+import { FONTS, TemplateDesign, TemplateTraditions, contrastRatio, legacyDesign, paletteContrast, resolveLook } from "./site-templates";
 import { headingStyle, themeStyle } from "@/components/website/theme";
 
 const KEYS = Object.keys(THEMES) as ThemeKey[];
@@ -166,5 +166,15 @@ describe("contrast", () => {
 
   it("passes the legacy Classic palette", () => {
     expect(paletteContrast(legacyDesign("classic").palettes[0]).every((c) => c.ok)).toBe(true);
+  });
+});
+
+describe("TemplateTraditions", () => {
+  it("needs packs when the couple picks one or they're added for them", () => {
+    expect(TemplateTraditions.safeParse({ mode: "pick_one", packs: [] }).success).toBe(false);
+    expect(TemplateTraditions.safeParse({ mode: "preselected", packs: [] }).success).toBe(false);
+    expect(TemplateTraditions.safeParse({ mode: "pick_one", packs: ["hindu", "sikh"] }).success).toBe(true);
+    expect(TemplateTraditions.safeParse({ mode: "any", packs: [] }).success).toBe(true);
+    expect(TemplateTraditions.safeParse({ mode: "none", packs: [] }).success).toBe(true);
   });
 });

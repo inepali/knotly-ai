@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { blankDesign, changedParts, listVersions, loadTemplate, snapshotOf, type Snapshot } from "@/lib/site-template-admin";
-import { TemplateDesign } from "@/lib/site-templates";
+import { TemplateDesign, TemplateTraditions } from "@/lib/site-templates";
+import { packChoices } from "@/lib/tradition-pack-admin";
 import { siteFontVariables } from "@/lib/site-fonts";
 import { normalizeSections } from "@/lib/wedding-site";
 import TemplateDesigner from "@/components/admin/templates/TemplateDesigner";
@@ -23,7 +24,8 @@ export default async function TemplateDesignerPage({ params }: { params: Promise
     supabaseAdmin.from("wedding_sites").select("slug").not("published_at", "is", null).order("slug").limit(50),
   ]);
   const design = TemplateDesign.safeParse(t.design);
-  const versions = await listVersions(supabaseAdmin, t);
+  const [versions, packs] = await Promise.all([listVersions(supabaseAdmin, t), packChoices(supabaseAdmin)]);
+  const traditions = TemplateTraditions.safeParse(t.traditions);
   const { data: live } = t.published_version
     ? await supabaseAdmin.from("site_template_versions").select("snapshot").eq("template_id", t.id).eq("version", t.published_version).maybeSingle()
     : { data: null };
@@ -44,12 +46,14 @@ export default async function TemplateDesignerPage({ params }: { params: Promise
           previewPath: t.preview_path,
           design: design.success ? design.data : blankDesign(),
           starterSections: normalizeSections(t.starter_sections),
+          traditions: traditions.success ? traditions.data : { mode: "none", packs: [] },
         }}
         status={t.status}
         keyLocked={t.published_version !== null}
         publishedVersion={t.published_version}
         unpublishedChanges={t.published_version !== null ? unpublished : []}
         versions={versions}
+        packs={packs}
         usedBy={usedBy ?? 0}
         designWasInvalid={!design.success}
         sites={((sites ?? []) as { slug: string }[]).map((s) => s.slug)}
