@@ -1,12 +1,15 @@
 // The launch templates and packs are seeded by SQL (20261211060000_launch_templates.sql). This
 // checks that seed against the same rules the admin designer and publish checks use.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { SectionInput } from "./actions/website";
 import { VENDOR_CATEGORIES } from "./categories";
 import { TemplateDesign, TemplateTraditions, paletteContrast } from "./site-templates";
+
+// The section schema lives next to server-only storage code; tests use the in-memory stand-in.
+vi.mock("@/lib/storage", () => import("@/lib/storage/fake"));
 
 const sql = readFileSync(fileURLToPath(new URL("../../supabase/migrations/20261211060000_launch_templates.sql", import.meta.url)), "utf8");
 const jsonBlocks = [...sql.matchAll(/\$j\$([\s\S]*?)\$j\$/g)].map((m) => JSON.parse(m[1]));
