@@ -33,7 +33,7 @@ export type MailItem = {
   autoReply: boolean; // the vendor's automatic holding reply
 };
 
-type Row = {
+export type MailRow = {
   id: string;
   thread_id: string;
   sender: string;
@@ -64,9 +64,20 @@ export async function getViewer(sb: SupabaseClient) {
   return { id: user.id, side, email: user.email ?? user.phone ?? "" };
 }
 
-function toItem(r: Row, side: Side): MailItem {
+/** Knotly's own messages sent on the couple's behalf (their posted wedding, their chat on a
+ *  vendor's page): the couple sent them, the vendor received them. */
+const COUPLE_SYSTEM_TYPES = ["project_post", "public_chat_transcript"];
+
+/** Whose side a message speaks for. Same rule as mark_thread_read in the database. */
+export function messageSide(sender: string, type: string | undefined): Side | "system" {
+  if (sender === "system" && type === "holding_reply") return "vendor";
+  if (sender === "system" && type && COUPLE_SYSTEM_TYPES.includes(type)) return "couple";
+  return SIDE_OF[sender] ?? "system";
+}
+
+export function toItem(r: MailRow, side: Side): MailItem {
   const autoReply = r.sender === "system" && r.payload?.type === "holding_reply";
-  const from = autoReply ? "vendor" : (SIDE_OF[r.sender] ?? "system");
+  const from = messageSide(r.sender, r.payload?.type);
   const mine = from === side;
   const folder: Folder = r.status === "pending_approval" ? "drafts" : mine ? "sent" : "inbox";
   return {
@@ -98,7 +109,7 @@ export async function loadMailbox(sb: SupabaseClient, side: Side) {
     .order("created_at", { ascending: false })
     .limit(500);
   if (error) throw new Error(error.message);
-  return (data as unknown as Row[]).map((r) => toItem(r, side));
+  return (data as unknown as MailRow[]).map((r) => toItem(r, side));
 }
 
 /**
@@ -113,8 +124,10 @@ export async function countUnread(sb: SupabaseClient, side: Side): Promise<numbe
     .is("read_at", null)
     .neq("status", "pending_approval")
     .not("sender", "in", `(${own.join(",")})`);
-  // A vendor's own automatic holding reply (sender "system") speaks for the vendor, so it isn't new to them.
+  // Knotly's own messages count only for the side that received them (see messageSide):
+  // a holding reply isn't new to the vendor, and the couple's posted wedding or chat isn't new to them.
   if (side === "vendor") q = q.or("sender.neq.system,payload->>type.is.null,payload->>type.neq.holding_reply");
+  else q = q.or(`sender.neq.system,payload->>type.is.null,payload->>type.not.in.(${COUPLE_SYSTEM_TYPES.join(",")})`);
   const { count, error } = await q;
   if (error) return 0; // a badge is never worth breaking the page
   return count ?? 0;
@@ -127,7 +140,7 @@ export async function loadThread(sb: SupabaseClient, side: Side, threadId: strin
     .eq("thread_id", threadId)
     .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
-  return (data as unknown as Row[]).map((r) => toItem(r, side));
+  return (data as unknown as MailRow[]).map((r) => toItem(r, side));
 }
 
 export function isMine(sender: string, side: Side) {
