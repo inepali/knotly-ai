@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { Button } from "@/components/ui/Button";
 import { fieldClasses, panelClasses } from "@/components/ui/fields";
 import { useAction } from "@/components/dashboard/useAction";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
   applyTraditionsAction,
   checkSlugAction,
@@ -42,6 +43,9 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
   const [open, setOpen] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [dirty, setDirty] = useState(!site.exists);
+  // Starting fresh with a new design also clears the traditions added for the old one.
+  const [freshStart, setFreshStart] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
 
   const touch =
     <T,>(set: (v: T) => void) =>
@@ -54,11 +58,39 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
     touch(setSections)(next);
   };
   const setSection = (i: number, s: Section) => editSections(sections.map((x, j) => (j === i ? s : x)));
-  const chooseTemplate = (t: TemplateChoice) => {
+  const chooseTemplate = async (t: TemplateChoice) => {
+    if (t.id === templateId) return;
     setTemplateId(t.id);
     setPalette(null);
     setDirty(true);
-    if (!site.exists && !sectionsEdited) setSections(t.starterSections);
+    if (!site.exists && !sectionsEdited) {
+      setSections(t.starterSections);
+      return;
+    }
+    // Back to the saved design: back to the saved sections, nothing to ask.
+    if (t.id === site.templateId) {
+      setSections(site.sections);
+      setFreshStart(false);
+      return;
+    }
+    const fresh = await confirm({
+      title: `Start fresh with ${t.name}?`,
+      message: (
+        <>
+          <p>
+            Your sections (story, travel, FAQ, &ldquo;Our traditions&rdquo; and the rest) will be replaced with {t.name}&apos;s
+            starting layout when you save. Your events, guests and photos stay as they are.
+          </p>
+          <p className="mt-2">Or keep your sections and only change the look.</p>
+        </>
+      ),
+      confirmLabel: "Start fresh",
+      cancelLabel: "Keep my sections",
+      tone: "danger",
+    });
+    setSections(fresh ? t.starterSections : site.sections);
+    setSectionsEdited(fresh ? false : sectionsEdited);
+    setFreshStart(fresh);
   };
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
@@ -131,7 +163,7 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
           templates={data.templates}
           templateId={templateId}
           palette={palette}
-          onTemplate={chooseTemplate}
+          onTemplate={(t) => void chooseTemplate(t)}
           onPalette={(k) => touch(setPalette)(k)}
         />
         <label className="flex items-start gap-2 text-sm">
@@ -194,7 +226,16 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
           type="button"
           color="cyan"
           disabled={save.pending || !dirty}
-          onClick={() => save.run(() => saveSiteAction({ slug, title, templateId: templateId ?? undefined, palette, indexable, sections }), () => setDirty(false), "Saved.")}
+          onClick={() =>
+            save.run(
+              () => saveSiteAction({ slug, title, templateId: templateId ?? undefined, palette, indexable, sections, freshStart }),
+              () => {
+                setDirty(false);
+                setFreshStart(false);
+              },
+              "Saved."
+            )
+          }
         >
           {save.pending ? "Saving…" : site.exists ? "Save changes" : "Create my site"}
         </Button>
@@ -233,6 +274,7 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
       ) : (
         <p className="text-sm text-gray-500">Create your site to add photos and a password.</p>
       )}
+      {confirmDialog}
     </div>
   );
 }
