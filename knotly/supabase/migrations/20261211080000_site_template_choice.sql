@@ -47,6 +47,6 @@ begin
 end $$;
 revoke all on function wedding_sites_sync_template() from public, anon, authenticated;
 
-drop trigger if exists wedding_sites_sync_template on wedding_sites;
-create trigger wedding_sites_sync_template before insert or update of theme, template_id, palette on wedding_sites
+-- Now also runs when the template or color set changes (Postgres 14+: replace in place).
+create or replace trigger wedding_sites_sync_template before insert or update of theme, template_id, palette on wedding_sites
   for each row execute function wedding_sites_sync_template();
