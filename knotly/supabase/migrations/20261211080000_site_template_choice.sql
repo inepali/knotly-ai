@@ -14,8 +14,13 @@ declare
   chose boolean := tg_op = 'INSERT' and new.template_id is not null
                    or tg_op = 'UPDATE' and new.template_id is distinct from old.template_id;
 begin
-  -- Older clients still send only `theme`: map it to the template with that key.
-  if not chose and (tg_op = 'INSERT' or new.theme is distinct from old.theme) then
+  -- Older clients still send only `theme`: map it to the template with that key, but only for a
+  -- site that's still following its theme (not one that picked a design like Gathbandhan).
+  if not chose and (
+       tg_op = 'INSERT'
+       or new.theme is distinct from old.theme
+          and (old.template_id is null or old.template_id = (select id from site_templates where key = old.theme))
+     ) then
     select id into t from site_templates where key = new.theme;
     if t is not null then
       new.template_id := t;

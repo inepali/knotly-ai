@@ -13,8 +13,7 @@ end $$;
 create function tap_tests.test_template_choice() returns setof text language plpgsql as $$
 begin
   perform tap_tests.choice_fixtures();
-  perform tap_tests.login(tap_tests.id('a1'));
-
+  -- The trigger rules apply to every writer; couples' own access is covered by 010_couple_owned.
   update wedding_sites set template_id = tap_tests.id('d7'), palette = 'cool' where slug = 'tap-priya-and-sam';
   return next is((select template_id::text || '/' || palette from wedding_sites where slug = 'tap-priya-and-sam'),
                  tap_tests.id('d7')::text || '/cool', 'a couple can pick a published template and one of its color sets');
@@ -29,10 +28,15 @@ begin
   return next is((select template_id from wedding_sites where slug = 'tap-priya-and-sam'), tap_tests.id('d7'),
                  'a theme sent with a template choice doesn''t override it');
 
+  update wedding_sites set theme = 'blush' where slug = 'tap-priya-and-sam';
+  return next is((select template_id from wedding_sites where slug = 'tap-priya-and-sam'), tap_tests.id('d7'),
+                 'changing only the theme doesn''t undo a picked design');
+
+  -- A site still following its theme (older clients send only the theme).
+  update wedding_sites set theme = 'garden', template_id = (select id from site_templates where key = 'garden') where slug = 'tap-priya-and-sam';
   update wedding_sites set theme = 'midnight' where slug = 'tap-priya-and-sam';
   return next is((select t.key from wedding_sites s join site_templates t on t.id = s.template_id where s.slug = 'tap-priya-and-sam'),
                  'midnight', 'a theme alone (older clients) still maps to its template');
-  perform tap_tests.logout();
 end $$;
 
 create function tap_tests.test_choice_on_insert() returns setof text language plpgsql as $$
