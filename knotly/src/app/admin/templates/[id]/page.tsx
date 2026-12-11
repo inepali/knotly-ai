@@ -3,7 +3,7 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { blankDesign, loadTemplate } from "@/lib/site-template-admin";
+import { blankDesign, changedParts, listVersions, loadTemplate, snapshotOf, type Snapshot } from "@/lib/site-template-admin";
 import { TemplateDesign } from "@/lib/site-templates";
 import { siteFontVariables } from "@/lib/site-fonts";
 import { normalizeSections } from "@/lib/wedding-site";
@@ -23,10 +23,17 @@ export default async function TemplateDesignerPage({ params }: { params: Promise
     supabaseAdmin.from("wedding_sites").select("slug").not("published_at", "is", null).order("slug").limit(50),
   ]);
   const design = TemplateDesign.safeParse(t.design);
+  const versions = await listVersions(supabaseAdmin, t);
+  const { data: live } = t.published_version
+    ? await supabaseAdmin.from("site_template_versions").select("snapshot").eq("template_id", t.id).eq("version", t.published_version).maybeSingle()
+    : { data: null };
+  const unpublished = changedParts((live as { snapshot: Snapshot } | null)?.snapshot ?? null, snapshotOf(t));
 
   return (
     <div className={siteFontVariables}>
       <TemplateDesigner
+        // A publish, restore, discard or archive reloads the page: start the designer fresh then.
+        key={`${t.status}-${t.published_version}-${t.updated_at}`}
         initial={{
           id: t.id,
           key: t.key,
@@ -40,6 +47,9 @@ export default async function TemplateDesignerPage({ params }: { params: Promise
         }}
         status={t.status}
         keyLocked={t.published_version !== null}
+        publishedVersion={t.published_version}
+        unpublishedChanges={t.published_version !== null ? unpublished : []}
+        versions={versions}
         usedBy={usedBy ?? 0}
         designWasInvalid={!design.success}
         sites={((sites ?? []) as { slug: string }[]).map((s) => s.slug)}

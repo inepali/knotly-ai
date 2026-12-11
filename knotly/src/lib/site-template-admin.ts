@@ -8,8 +8,8 @@ import { z } from "zod";
 import { fail, ok, parseInput, type Sb } from "./actions/result";
 import { SectionInput } from "./actions/website";
 import { defaultSections } from "./wedding-site";
-import { TemplateDesign, legacyDesign, type TemplateDesign as Design } from "./site-templates";
-import { uploadProblem, uploadTicket, verifyUpload } from "@/lib/storage";
+import { TemplateDesign, TemplateTraditions, legacyDesign, paletteContrast, type TemplateDesign as Design } from "./site-templates";
+import { removeObjects, uploadProblem, uploadTicket, verifyUpload } from "@/lib/storage";
 
 export const TEMPLATE_KEY = /^[a-z0-9](?:[a-z0-9_]{1,38}[a-z0-9])$/;
 
@@ -118,12 +118,12 @@ export type TemplateListRow = {
 export async function listTemplates(admin: Sb): Promise<TemplateListRow[]> {
   const [{ data: rows }, { data: versions }, { data: sites }] = await Promise.all([
     admin.from("site_templates").select(COLS).order("sort").order("name"),
-    admin.from("site_template_versions").select("template_id, version, published_at"),
+    admin.from("site_template_versions").select("template_id, version, published_at, snapshot"),
     admin.from("wedding_sites").select("template_id"),
   ]);
   const used = new Map<string, number>();
   for (const s of (sites ?? []) as { template_id: string | null }[]) if (s.template_id) used.set(s.template_id, (used.get(s.template_id) ?? 0) + 1);
-  const vs = (versions ?? []) as { template_id: string; version: number; published_at: string }[];
+  const vs = (versions ?? []) as { template_id: string; version: number; published_at: string; snapshot: Snapshot }[];
   return ((rows ?? []) as TemplateRow[]).map((t) => {
     const pub = vs.find((v) => v.template_id === t.id && v.version === t.published_version) ?? null;
     const d = TemplateDesign.safeParse(t.design);
@@ -137,7 +137,7 @@ export async function listTemplates(admin: Sb): Promise<TemplateListRow[]> {
       previewPath: t.preview_path,
       usedBy: used.get(t.id) ?? 0,
       publishedAt: pub?.published_at ?? null,
-      unpublished: !pub || new Date(t.updated_at).getTime() > new Date(pub.published_at).getTime() + 1000,
+      unpublished: !pub || changedParts(pub.snapshot, snapshotOf(t)).length > 0,
       swatches: d.success ? d.data.palettes.map((p) => p.accent) : [],
     };
   });
@@ -242,4 +242,219 @@ export async function requestTemplateUpload(admin: Sb, input: unknown) {
   if (!(await loadTemplate(admin, p.data.templateId))) return fail("That template doesn't exist any more.");
   const path = `site-templates/${p.data.templateId}/${randomUUID()}.${p.data.contentType === "image/jpeg" ? "jpg" : "webp"}`;
   return ok({ path, ticket: await uploadTicket("sites", path, p.data) });
+}
+
+// ---------- publishing (step 4) ----------
+
+/** What a published version stores: everything couples see from the template. */
+export type Snapshot = {
+  name: string;
+  description: string;
+  tags: string[];
+  design: unknown;
+  starter_sections: unknown;
+  traditions: unknown;
+  preview_path: string | null;
+};
+
+export const snapshotOf = (t: TemplateRow): Snapshot => ({
+  name: t.name,
+  description: t.description,
+  tags: t.tags ?? [],
+  design: t.design,
+  starter_sections: t.starter_sections,
+  traditions: t.traditions,
+  preview_path: t.preview_path,
+});
+
+/** JSON with object keys sorted, so equal content compares equal whatever order it was stored in. */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (v && typeof v === "object") {
+    return `{${Object.keys(v as object)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(v ?? null);
+}
+
+/** Plain-English names of what differs between two snapshots ("Colors", "Layout", ...). */
+export function changedParts(a: Snapshot | null, b: Snapshot): string[] {
+  if (!a) return ["First version"];
+  const da = (a.design ?? {}) as Record<string, unknown>;
+  const db = (b.design ?? {}) as Record<string, unknown>;
+  const parts: [string, unknown, unknown][] = [
+    ["Name", a.name, b.name],
+    ["Description", a.description, b.description],
+    ["Tags", a.tags, b.tags],
+    ["Preview image", a.preview_path, b.preview_path],
+    ["Colors", [da.palettes, da.defaultPalette], [db.palettes, db.defaultPalette]],
+    ["Fonts", da.fonts, db.fonts],
+    ["Layout", da.layout, db.layout],
+    ["Pattern", da.pattern, db.pattern],
+    ["Motif", da.motif, db.motif],
+    ["Starter sections", a.starter_sections, b.starter_sections],
+    ["Traditions", a.traditions, b.traditions],
+  ];
+  return parts.filter(([, x, y]) => stable(x) !== stable(y)).map(([n]) => n);
+}
+
+export type PublishCheck = { label: string; ok: boolean; detail?: string };
+
+/** The publish checklist for the saved draft. Publishing is blocked until every check passes. */
+export async function publishChecks(admin: Sb, t: TemplateRow): Promise<PublishCheck[]> {
+  const design = TemplateDesign.safeParse(t.design);
+  const traditions = TemplateTraditions.safeParse(t.traditions);
+  const sections = z.array(SectionInput).max(20).safeParse(t.starter_sections);
+  const packs = traditions.success ? traditions.data.packs : [];
+
+  const [{ data: sameName }, { data: published }, { data: sitePalettes }] = await Promise.all([
+    admin.from("site_templates").select("id").ilike("name", t.name.replace(/[%_\\]/g, "\\$&")).neq("id", t.id),
+    packs.length ? admin.from("tradition_packs").select("key").in("key", packs).eq("status", "published") : Promise.resolve({ data: [] }),
+    admin.from("wedding_sites").select("palette").eq("template_id", t.id).not("palette", "is", null),
+  ]);
+
+  const checks: PublishCheck[] = [];
+  checks.push({ label: "The design is complete", ok: design.success, detail: design.success ? undefined : "Open each tab and save again." });
+  if (design.success) {
+    const failing = design.data.palettes.filter((p) => paletteContrast(p).some((c) => !c.ok)).map((p) => p.name);
+    checks.push({
+      label: "Every color set is easy to read (contrast)",
+      ok: failing.length === 0,
+      detail: failing.length ? `Fix: ${failing.join(", ")}` : undefined,
+    });
+    const keys = design.data.palettes.map((p) => p.key);
+    const gone = [...new Set(((sitePalettes ?? []) as { palette: string }[]).map((s) => s.palette))].filter((k) => !keys.includes(k));
+    checks.push({
+      label: "Color sets that sites use are still there",
+      ok: gone.length === 0,
+      detail: gone.length ? `Sites use: ${gone.join(", ")}` : undefined,
+    });
+  }
+  checks.push({ label: "A preview image is set", ok: !!t.preview_path, detail: t.preview_path ? undefined : "Add one on the Basics tab." });
+  checks.push({
+    label: "The name isn't used by another template",
+    ok: !(sameName ?? []).length,
+    detail: (sameName ?? []).length ? "Pick a different name." : undefined,
+  });
+  checks.push({ label: "The key is valid", ok: TEMPLATE_KEY.test(t.key) });
+  const missing = packs.filter((k) => !((published ?? []) as { key: string }[]).some((p) => p.key === k));
+  checks.push({
+    label: "Its tradition packs are published",
+    ok: traditions.success && missing.length === 0,
+    detail: missing.length ? `Not published: ${missing.join(", ")}` : undefined,
+  });
+  checks.push({ label: "Starter sections are valid", ok: sections.success, detail: sections.success ? undefined : "Open Starter sections and save again." });
+  return checks;
+}
+
+export async function usedByCount(admin: Sb, id: string): Promise<number> {
+  const { count } = await admin.from("wedding_sites").select("project_id", { count: "exact", head: true }).eq("template_id", id);
+  return count ?? 0;
+}
+
+/** Publish the saved draft as the next version. Checks first; the database publishes atomically. */
+export async function publishTemplate(admin: Sb, adminId: string, id: string) {
+  const t = await loadTemplate(admin, id);
+  if (!t) return fail("That template doesn't exist any more.");
+  if (t.status === "archived") return fail("Restore this template from the archive before publishing.");
+  const failing = (await publishChecks(admin, t)).filter((c) => !c.ok);
+  if (failing.length) return fail(`Not ready to publish: ${failing.map((c) => c.label.toLowerCase()).join("; ")}.`);
+  const { data, error } = await admin.rpc("publish_site_template", { p_admin: adminId, p_template: id });
+  if (error) return fail(error.message);
+  return ok({ version: Number(data) });
+}
+
+export type VersionRow = { version: number; publishedAt: string; publishedBy: string | null; changes: string[]; live: boolean };
+
+/** Published versions, newest first, each with what changed from the one before. */
+export async function listVersions(admin: Sb, t: TemplateRow): Promise<VersionRow[]> {
+  const { data } = await admin
+    .from("site_template_versions")
+    .select("version, published_at, published_by, snapshot")
+    .eq("template_id", t.id)
+    .order("version", { ascending: true });
+  const rows = (data ?? []) as { version: number; published_at: string; published_by: string | null; snapshot: Snapshot }[];
+  const ids = [...new Set(rows.map((r) => r.published_by).filter((x): x is string => !!x))];
+  const { data: people } = ids.length
+    ? await admin.from("profiles").select("id, full_name, email").in("id", ids)
+    : { data: [] as { id: string; full_name: string | null; email: string | null }[] };
+  const nameOf = (uid: string | null) => {
+    const p = ((people ?? []) as { id: string; full_name: string | null; email: string | null }[]).find((x) => x.id === uid);
+    return p ? p.full_name || p.email || "An admin" : null;
+  };
+  return rows
+    .map((r, i) => ({
+      version: r.version,
+      publishedAt: r.published_at,
+      publishedBy: nameOf(r.published_by),
+      changes: changedParts(i ? rows[i - 1].snapshot : null, r.snapshot),
+      live: r.version === t.published_version,
+    }))
+    .reverse();
+}
+
+/** Copy a published version back into the draft (Restore), or the live one (Discard changes).
+ *  Nothing reaches couples until the draft is published again. */
+export async function restoreVersion(admin: Sb, adminId: string, input: unknown) {
+  const p = parseInput(z.object({ id: uuid, version: z.number().int().min(1) }), input);
+  if (!p.ok) return p;
+  const t = await loadTemplate(admin, p.data.id);
+  if (!t) return fail("That template doesn't exist any more.");
+  if (t.status === "archived") return fail("Restore this template from the archive first.");
+  const { data } = await admin
+    .from("site_template_versions")
+    .select("snapshot")
+    .eq("template_id", t.id)
+    .eq("version", p.data.version)
+    .maybeSingle();
+  const snap = (data as { snapshot: Snapshot } | null)?.snapshot;
+  if (!snap) return fail("That version doesn't exist.");
+  const { error } = await admin
+    .from("site_templates")
+    .update({
+      name: snap.name,
+      description: snap.description ?? "",
+      tags: snap.tags ?? [],
+      design: snap.design,
+      starter_sections: snap.starter_sections ?? [],
+      traditions: snap.traditions ?? { mode: "none", packs: [] },
+      preview_path: snap.preview_path ?? null,
+      updated_by: adminId,
+    })
+    .eq("id", t.id);
+  if (error) return fail(keyTaken(error) ?? error.message);
+  const action = p.data.version === t.published_version ? "site_template_discard" : "site_template_restore";
+  await audit(admin, adminId, action, t.id, { name: t.name }, { version: p.data.version });
+  return ok({ id: t.id });
+}
+
+/** Archive hides a template from new couples; sites already on it keep their last published look. */
+export async function setTemplateArchived(admin: Sb, adminId: string, input: unknown) {
+  const p = parseInput(z.object({ id: uuid, archived: z.boolean() }), input);
+  if (!p.ok) return p;
+  const t = await loadTemplate(admin, p.data.id);
+  if (!t) return fail("That template doesn't exist any more.");
+  const status = p.data.archived ? "archived" : t.published_version !== null ? "published" : "draft";
+  if (status === t.status) return ok({ status });
+  if (p.data.archived && t.published_version === null) return fail("A template that was never published can be deleted instead.");
+  const { error } = await admin.from("site_templates").update({ status, updated_by: adminId }).eq("id", t.id);
+  if (error) return fail(error.message);
+  await audit(admin, adminId, p.data.archived ? "site_template_archive" : "site_template_unarchive", t.id, { status: t.status }, { status });
+  return ok({ status });
+}
+
+/** Delete a template that was never published (nothing can be using it) and its uploaded images. */
+export async function deleteTemplate(admin: Sb, adminId: string, id: string) {
+  const t = await loadTemplate(admin, id);
+  if (!t) return fail("That template doesn't exist any more.");
+  if (t.published_version !== null) return fail("A published template can't be deleted. Archive it instead.");
+  if ((await usedByCount(admin, t.id)) > 0) return fail("Sites use this template, so it can't be deleted.");
+  const { error } = await admin.from("site_templates").delete().eq("id", t.id).is("published_version", null);
+  if (error) return fail(error.message);
+  const own = assetPaths(t.design, t.preview_path).filter((x) => x.startsWith(`site-templates/${t.id}/`));
+  if (own.length) await removeObjects("sites", own);
+  await audit(admin, adminId, "site_template_delete", t.id, { key: t.key, name: t.name }, null);
+  return ok({ id: t.id });
 }

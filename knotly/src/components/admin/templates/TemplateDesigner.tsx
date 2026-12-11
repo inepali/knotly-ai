@@ -4,8 +4,19 @@
 // Saving changes the draft only; couples see a template once it's published.
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { loadPreviewSiteAction, requestTemplateUploadAction, saveTemplateDraftAction } from "@/app/admin/templates/actions";
+import {
+  deleteTemplateAction,
+  loadPreviewSiteAction,
+  publishChecksAction,
+  publishTemplateAction,
+  requestTemplateUploadAction,
+  restoreVersionAction,
+  saveTemplateDraftAction,
+  setTemplateArchivedAction,
+} from "@/app/admin/templates/actions";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import SectionFields from "@/components/website/SectionFields";
 import { buttonClasses, chipClasses, fieldClasses, hintClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 import { encodeImage } from "@/lib/image-encode";
@@ -29,6 +40,7 @@ import { uploadWithTicket } from "@/lib/storage/client";
 import { mediaUrl } from "@/lib/storage/areas";
 import { SECTION_LABELS, type Section } from "@/lib/wedding-site";
 import { PREVIEW_MSG, type PreviewMessage } from "@/lib/template-preview";
+import type { PublishCheck, VersionRow } from "@/lib/site-template-admin";
 
 export type DesignerDraft = {
   id: string;
@@ -44,7 +56,7 @@ export type DesignerDraft = {
 
 type Layout = TemplateDesign["layout"];
 
-const TABS = ["Basics", "Colors", "Type", "Layout", "Pattern & motif", "Starter sections"] as const;
+const TABS = ["Basics", "Colors", "Type", "Layout", "Pattern & motif", "Starter sections", "Versions"] as const;
 type Tab = (typeof TABS)[number];
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -627,6 +639,126 @@ function SectionsTab({ sections, onChange }: { sections: Section[]; onChange: (s
   );
 }
 
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+function VersionsTab({
+  versions,
+  disabled,
+  onRestore,
+}: {
+  versions: VersionRow[];
+  disabled: boolean;
+  onRestore: (v: VersionRow) => void;
+}) {
+  if (!versions.length) return <p className="text-sm text-gray-600">Not published yet. Each publish is kept here so you can go back to it.</p>;
+  return (
+    <div>
+      <p className="text-sm text-gray-600">
+        Every publish is kept. Restoring copies that version into the draft; publish it again to put it live.
+      </p>
+      <ol className="mt-3 divide-y divide-gray-100">
+        {versions.map((v) => (
+          <li key={v.version} className="flex flex-wrap items-start gap-3 py-3 text-sm">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-gray-900">
+                Version {v.version}
+                {v.live && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Live</span>}
+              </p>
+              <p className="text-xs text-gray-600">
+                {when(v.publishedAt)}
+                {v.publishedBy && <> · {v.publishedBy}</>}
+              </p>
+              <p className="mt-1 text-xs text-gray-700">{v.changes.length ? v.changes.join(", ") + (v.changes[0] === "First version" ? "" : " changed") : "No changes"}</p>
+            </div>
+            {!v.live && (
+              <button type="button" className={buttonClasses("outline", "sm")} disabled={disabled} onClick={() => onRestore(v)}>
+                Restore
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+type PublishState = { checks: PublishCheck[] | null; usedBy: number; error: string };
+
+function PublishDialog({
+  open,
+  name,
+  state,
+  pending,
+  onClose,
+  onPublish,
+}: {
+  open: boolean;
+  name: string;
+  state: PublishState;
+  pending: boolean;
+  onClose: () => void;
+  onPublish: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    else if (!open && el.open) el.close();
+  }, [open]);
+
+  const { checks, usedBy, error } = state;
+  const ready = !!checks && checks.every((c) => c.ok);
+
+  return (
+    <dialog ref={ref} onClose={onClose} aria-labelledby="publish-title" className="m-auto w-full max-w-lg rounded-2xl p-0 shadow-xl backdrop:bg-gray-900/40">
+      <div className="space-y-4 px-6 pt-6 pb-2">
+        <h2 id="publish-title" className="text-lg font-semibold text-gray-900">
+          Publish {name}
+        </h2>
+        {!checks && !error && <p className="text-sm text-gray-600">Saving and checking the template…</p>}
+        {checks && (
+          <ul className="space-y-2 text-sm">
+            {checks.map((c) => (
+              <li key={c.label} className="flex gap-2">
+                <span aria-hidden="true" className={c.ok ? "text-emerald-700" : "text-red-700"}>
+                  {c.ok ? "✓" : "✕"}
+                </span>
+                <span>
+                  <span className={c.ok ? "text-gray-800" : "font-medium text-red-800"}>{c.label}</span>
+                  <span className="sr-only">{c.ok ? " (passed)" : " (needs fixing)"}</span>
+                  {c.detail && <span className="block text-xs text-gray-600">{c.detail}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {checks && (
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            {usedBy > 0
+              ? `Used by ${plural(usedBy, "site")}. Their look changes as soon as you publish. Their text and photos don't change.`
+              : "No sites use this template yet. Couples will be able to choose it once it's published."}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-red-700">
+            {error}
+          </p>
+        )}
+      </div>
+      <div className="flex justify-end gap-3 border-t border-gray-100 px-6 py-4">
+        <button type="button" disabled={pending} className={buttonClasses("ghost", "md")} onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" disabled={pending || !ready} className={buttonClasses("success", "md")} onClick={onPublish}>
+          {pending && checks ? "Publishing…" : "Publish"}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 // ---------- the designer ----------
 
 export default function TemplateDesigner({
@@ -636,6 +768,9 @@ export default function TemplateDesigner({
   usedBy,
   designWasInvalid,
   sites,
+  publishedVersion,
+  unpublishedChanges,
+  versions,
 }: {
   initial: DesignerDraft;
   status: "draft" | "published" | "archived";
@@ -643,7 +778,17 @@ export default function TemplateDesigner({
   usedBy: number;
   designWasInvalid: boolean;
   sites: string[];
+  publishedVersion: number | null;
+  /** What the saved draft changes compared with the live version (published templates only). */
+  unpublishedChanges: string[];
+  versions: VersionRow[];
 }) {
+  const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
+  const [publishing, setPublishing] = useState(false);
+  const [pub, setPub] = useState<PublishState>({ checks: null, usedBy: 0, error: "" });
+  const [savedSinceLoad, setSavedSinceLoad] = useState(false);
+  const archived = status === "archived";
   const [d, setD] = useState<DesignerDraft>(initial);
   const [tagsText, setTagsTextRaw] = useState(initial.tags.join(", "));
   const [tab, setTab] = useState<Tab>("Basics");
@@ -718,10 +863,8 @@ export default function TemplateDesigner({
     });
   };
 
-  const save = () => {
-    setMsg(null);
-    start(async () => {
-      const r = await saveTemplateDraftAction({
+  const saveDraft = useCallback(async (): Promise<boolean> => {
+    const r = await saveTemplateDraftAction({
         id: d.id,
         name: d.name,
         key: d.key,
@@ -730,11 +873,98 @@ export default function TemplateDesigner({
         sort: d.sort,
         previewPath: d.previewPath,
         design: d.design,
-        starterSections: d.starterSections,
-      });
+      starterSections: d.starterSections,
+    });
+    if (!r.ok) {
+      setMsg({ ok: false, text: r.error });
+      return false;
+    }
+    setDirty(false);
+    setSavedSinceLoad(true);
+    return true;
+  }, [d, tags]);
+
+  const save = () => {
+    setMsg(null);
+    start(async () => {
+      if (await saveDraft()) setMsg({ ok: true, text: status === "published" ? "Draft saved. Couples still see the published version." : "Draft saved." });
+    });
+  };
+  // Publish: save unsaved work, run the checks, and show them; publishing waits for the admin.
+  const openPublish = () => {
+    setMsg(null);
+    setPub({ checks: null, usedBy: 0, error: "" });
+    setPublishing(true);
+    start(async () => {
+      if (dirty && !(await saveDraft())) return setPub({ checks: null, usedBy: 0, error: "Couldn't save your changes, so nothing was published." });
+      const r = await publishChecksAction(d.id);
+      if (!r.ok) return setPub({ checks: null, usedBy: 0, error: r.error });
+      setPub({ checks: r.checks, usedBy: r.usedBy, error: "" });
+    });
+  };
+  const publish = () =>
+    start(async () => {
+      const r = await publishTemplateAction(d.id);
+      if (!r.ok) return setPub((x) => ({ ...x, error: r.error }));
+      setPublishing(false);
+      setMsg({ ok: true, text: `Published version ${r.version}.` });
+      router.refresh();
+    });
+
+  const act = (run: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string) =>
+    start(async () => {
+      setMsg(null);
+      const r = await run();
+      if (!r.ok) return setMsg({ ok: false, text: r.error });
+      setMsg({ ok: true, text: done });
+      router.refresh();
+    });
+
+  const restore = async (v: VersionRow) => {
+    const yes = await confirm({
+      title: `Restore version ${v.version}?`,
+      message: dirty
+        ? "This replaces the draft, including your unsaved changes, with that version. Couples see nothing until you publish."
+        : "This replaces the draft with that version. Couples see nothing until you publish.",
+      confirmLabel: "Restore to draft",
+    });
+    if (yes) act(() => restoreVersionAction(d.id, v.version), `Version ${v.version} restored to the draft.`);
+  };
+  const discard = async () => {
+    if (!publishedVersion) return;
+    const yes = await confirm({
+      title: "Discard draft changes?",
+      message: "The draft goes back to the live version. Your unpublished changes are lost.",
+      confirmLabel: "Discard changes",
+      tone: "danger",
+    });
+    if (yes) act(() => restoreVersionAction(d.id, publishedVersion), "Draft changes discarded.");
+  };
+  const archive = async (on: boolean) => {
+    const yes = await confirm(
+      on
+        ? {
+            title: `Archive ${d.name}?`,
+            message: `New couples won't see it. ${usedBy ? `The ${plural(usedBy, "site")} using it keep their look.` : ""}`,
+            confirmLabel: "Archive",
+          }
+        : { title: `Restore ${d.name} from the archive?`, message: "Couples can choose it again.", confirmLabel: "Restore" }
+    );
+    if (yes) act(() => setTemplateArchivedAction(d.id, on), on ? "Archived." : "Restored from the archive.");
+  };
+  const remove = async () => {
+    const yes = await confirm({
+      title: `Delete ${d.name}?`,
+      message: "It was never published, so no site uses it. This can't be undone.",
+      confirmLabel: "Delete",
+      tone: "danger",
+    });
+    if (!yes) return;
+    start(async () => {
+      const r = await deleteTemplateAction(d.id);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       setDirty(false);
-      setMsg({ ok: true, text: status === "published" ? "Draft saved. Couples still see the published version." : "Draft saved." });
+      router.push("/admin/templates");
     });
   };
 
@@ -750,9 +980,32 @@ export default function TemplateDesigner({
       <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="font-display text-2xl font-semibold tracking-tight">{d.name || "Untitled template"}</h1>
         <span className="text-sm text-gray-600">
-          {status === "draft" ? "Draft, not published yet" : status === "archived" ? "Archived" : "Published"} · Used by {plural(usedBy, "site")}
+          {status === "draft" ? "Draft, not published yet" : archived ? "Archived" : `Published, version ${publishedVersion}`} · Used by{" "}
+          {plural(usedBy, "site")}
+        </span>
+        <span className="ml-auto flex gap-2">
+          {publishedVersion === null ? (
+            <button type="button" className={buttonClasses("dangerOutline", "sm")} disabled={pending} onClick={remove}>
+              Delete
+            </button>
+          ) : (
+            <button type="button" className={buttonClasses("outline", "sm")} disabled={pending} onClick={() => archive(!archived)}>
+              {archived ? "Restore from archive" : "Archive"}
+            </button>
+          )}
         </span>
       </div>
+      {archived && (
+        <p className="mt-3 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">
+          Archived: new couples can&apos;t choose it, and sites already using it keep their last published look. Restore it to edit or publish.
+        </p>
+      )}
+      {!archived && publishedVersion !== null && (unpublishedChanges.length > 0 || savedSinceLoad) && (
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          The draft has changes couples don&apos;t see yet
+          {unpublishedChanges.length > 0 && !savedSinceLoad ? ` (${unpublishedChanges.join(", ")})` : ""}. Publish to put them live.
+        </p>
+      )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
         {/* Settings */}
@@ -771,11 +1024,20 @@ export default function TemplateDesigner({
             {tab === "Layout" && <LayoutTab design={d.design} setDesign={setDesign} />}
             {tab === "Pattern & motif" && <PatternTab d={d} setDesign={setDesign} />}
             {tab === "Starter sections" && <SectionsTab sections={d.starterSections} onChange={(starterSections) => set({ starterSections })} />}
+            {tab === "Versions" && <VersionsTab versions={versions} disabled={pending || archived} onRestore={restore} />}
           </div>
           <div className="sticky bottom-0 mt-auto flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-gray-100 bg-white px-5 py-4">
-            <button type="button" className={buttonClasses("primary", "md")} disabled={pending || !dirty || status === "archived"} onClick={save}>
+            <button type="button" className={buttonClasses("primary", "md")} disabled={pending || !dirty || archived} onClick={save}>
               {pending ? "Saving…" : "Save draft"}
             </button>
+            <button type="button" className={buttonClasses("success", "md")} disabled={pending || archived} onClick={openPublish}>
+              Publish…
+            </button>
+            {publishedVersion !== null && !archived && (unpublishedChanges.length > 0 || savedSinceLoad || dirty) && (
+              <button type="button" className={buttonClasses("ghost", "md")} disabled={pending} onClick={discard}>
+                Discard changes
+              </button>
+            )}
             {dirty && !msg && <span className="text-sm text-gray-600">Unsaved changes</span>}
             {msg && (
               <span role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>
@@ -842,6 +1104,8 @@ export default function TemplateDesigner({
           <p className={hintClasses}>The preview shows your unsaved draft. Links in it don&apos;t open.</p>
         </div>
       </div>
+      <PublishDialog open={publishing} name={d.name} state={pub} pending={pending} onClose={() => setPublishing(false)} onPublish={publish} />
+      {confirmDialog}
     </div>
   );
 }

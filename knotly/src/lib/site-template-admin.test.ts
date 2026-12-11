@@ -4,10 +4,17 @@ import { mockSb } from "./actions/test-utils";
 import {
   assetPaths,
   blankDesign,
+  changedParts,
   createTemplate,
+  deleteTemplate,
   listTemplates,
+  publishChecks,
+  publishTemplate,
   requestTemplateUpload,
+  restoreVersion,
   saveTemplateDraft,
+  setTemplateArchived,
+  snapshotOf,
   suggestTemplateKey,
   type TemplateRow,
 } from "./site-template-admin";
@@ -170,17 +177,133 @@ describe("requestTemplateUpload", () => {
 });
 
 describe("listTemplates", () => {
-  it("counts sites and flags unpublished changes", async () => {
-    const pub = row({ status: "published", published_version: 1, updated_at: "2026-12-10T12:00:00Z" });
-    const fresh = row({ id: OTHER, key: "fresh", name: "Fresh" });
+  it("counts sites and flags unpublished changes by comparing with the live version", async () => {
+    const pub = row({ status: "published", published_version: 1, name: "Red Thread (renamed)" });
+    const same = row({ id: OTHER, key: "same", status: "published", published_version: 1 });
+    const fresh = row({ id: "3f2b1c4d-0000-4000-8000-000000000003", key: "fresh", name: "Fresh" });
     const { sb } = mockSb({
-      site_templates: { data: [pub, fresh] },
-      site_template_versions: { data: [{ template_id: T, version: 1, published_at: "2026-12-10T10:00:00Z" }] },
+      site_templates: { data: [pub, same, fresh] },
+      site_template_versions: {
+        data: [
+          { template_id: T, version: 1, published_at: "2026-12-10T10:00:00Z", snapshot: snapshotOf(row()) },
+          { template_id: OTHER, version: 1, published_at: "2026-12-10T10:00:00Z", snapshot: snapshotOf(same) },
+        ],
+      },
       wedding_sites: { data: [{ template_id: T }, { template_id: T }, { template_id: null }] },
     });
     const rows = await listTemplates(sb);
     expect(rows[0]).toMatchObject({ id: T, usedBy: 2, publishedAt: "2026-12-10T10:00:00Z", unpublished: true });
-    expect(rows[1]).toMatchObject({ id: OTHER, usedBy: 0, publishedAt: null, unpublished: true });
+    expect(rows[1]).toMatchObject({ id: OTHER, unpublished: false });
+    expect(rows[2]).toMatchObject({ usedBy: 0, publishedAt: null, unpublished: true });
     expect(rows[0].swatches).toEqual([legacyDesign("classic").palettes[0].accent]);
+  });
+});
+
+// ---------- step 4: publishing ----------
+
+const PREVIEW = `site-templates/${T}/3f2b1c4d-0000-4000-8000-0000000000dd.webp`;
+const ready = (over: Partial<TemplateRow> = {}) => row({ preview_path: PREVIEW, ...over });
+
+describe("changedParts", () => {
+  it("names what changed, ignoring key order in stored JSON", () => {
+    const a = snapshotOf(row());
+    expect(changedParts(a, snapshotOf(row()))).toEqual([]);
+    const reordered = { ...a, design: Object.fromEntries(Object.entries(a.design as object).reverse()) };
+    expect(changedParts(a, reordered)).toEqual([]);
+    const d = legacyDesign("classic");
+    const b = snapshotOf(row({ name: "New", design: { ...d, layout: { ...d.layout, hero: "framed" }, fonts: { ...d.fonts, display: "cinzel" } } }));
+    expect(changedParts(a, b)).toEqual(["Name", "Fonts", "Layout"]);
+    expect(changedParts(null, a)).toEqual(["First version"]);
+  });
+});
+
+describe("publishChecks", () => {
+  it("passes a ready template", async () => {
+    const { sb } = mockSb({ site_templates: { data: [] }, wedding_sites: { data: [] } });
+    const checks = await publishChecks(sb, ready());
+    expect(checks.every((c) => c.ok)).toBe(true);
+  });
+
+  it("flags low contrast, a missing preview, a taken name and a removed color set", async () => {
+    const d = legacyDesign("classic");
+    d.palettes[0] = { ...d.palettes[0], ink: "#eeeeee" };
+    const { sb } = mockSb({ site_templates: { data: [{ id: OTHER }] }, wedding_sites: { data: [{ palette: "gone" }] } });
+    const failed = (await publishChecks(sb, row({ design: d }))).filter((c) => !c.ok).map((c) => c.label);
+    expect(failed).toEqual([
+      "Every color set is easy to read (contrast)",
+      "Color sets that sites use are still there",
+      "A preview image is set",
+      "The name isn't used by another template",
+    ]);
+  });
+
+  it("needs its tradition packs published", async () => {
+    const { sb } = mockSb({ site_templates: { data: [] }, wedding_sites: { data: [] }, tradition_packs: { data: [{ key: "hindu" }] } });
+    const checks = await publishChecks(sb, ready({ traditions: { mode: "pick_one", packs: ["hindu", "sikh"] } }));
+    expect(checks.find((c) => c.label.startsWith("Its tradition packs"))).toMatchObject({ ok: false, detail: "Not published: sikh" });
+  });
+});
+
+describe("publishTemplate", () => {
+  it("publishes through the database function once the checks pass", async () => {
+    const { sb, called } = mockSb({ site_templates: { data: ready() }, wedding_sites: { data: [] } }, { data: 3 });
+    const r = await publishTemplate(sb, ADMIN, T);
+    expect(r.ok && r.data.version).toBe(3);
+    expect(called("rpc:publish_site_template", "rpc")[0].args[0]).toEqual({ p_admin: ADMIN, p_template: T });
+  });
+
+  it("stops before the database when a check fails", async () => {
+    const { sb, called } = mockSb({ site_templates: { data: row() }, wedding_sites: { data: [] } });
+    const r = await publishTemplate(sb, ADMIN, T);
+    expect(!r.ok && r.error).toMatch(/Not ready to publish: a preview image is set/);
+    expect(called("rpc:publish_site_template", "rpc")).toHaveLength(0);
+  });
+
+  it("won't publish an archived template", async () => {
+    const { sb } = mockSb({ site_templates: { data: ready({ status: "archived", published_version: 1 }) } });
+    expect((await publishTemplate(sb, ADMIN, T)).ok).toBe(false);
+  });
+});
+
+describe("restoreVersion", () => {
+  it("copies a version into the draft and logs restore vs discard", async () => {
+    const snap = snapshotOf(row({ name: "Old name" }));
+    const { sb, called } = mockSb({
+      site_templates: { data: row({ status: "published", published_version: 2 }) },
+      site_template_versions: { data: { snapshot: snap } },
+    });
+    expect((await restoreVersion(sb, ADMIN, { id: T, version: 1 })).ok).toBe(true);
+    expect(called("site_templates", "update")[0].args[0]).toMatchObject({ name: "Old name", updated_by: ADMIN });
+    expect(called("rpc:admin_log", "rpc")[0].args[0]).toMatchObject({ p_action: "site_template_restore" });
+    await restoreVersion(sb, ADMIN, { id: T, version: 2 });
+    expect(called("rpc:admin_log", "rpc")[1].args[0]).toMatchObject({ p_action: "site_template_discard" });
+  });
+
+  it("refuses a version that doesn't exist", async () => {
+    const { sb } = mockSb({ site_templates: { data: row({ published_version: 1, status: "published" }) }, site_template_versions: { data: null } });
+    expect((await restoreVersion(sb, ADMIN, { id: T, version: 9 })).ok).toBe(false);
+  });
+});
+
+describe("archive and delete", () => {
+  it("archives a published template and restores it to published", async () => {
+    const { sb, called } = mockSb({ site_templates: [{ data: row({ status: "published", published_version: 1 }) }, { data: null }, { data: row({ status: "archived", published_version: 1 }) }] });
+    const a = await setTemplateArchived(sb, ADMIN, { id: T, archived: true });
+    expect(a.ok && a.data.status).toBe("archived");
+    const b = await setTemplateArchived(sb, ADMIN, { id: T, archived: false });
+    expect(b.ok && b.data.status).toBe("published");
+    expect(called("rpc:admin_log", "rpc").map((c) => (c.args[0] as { p_action: string }).p_action)).toEqual(["site_template_archive", "site_template_unarchive"]);
+  });
+
+  it("deletes only never-published, unused templates, with their images", async () => {
+    const motif = `site-templates/${T}/3f2b1c4d-0000-4000-8000-0000000000ee.webp`;
+    const design = { ...legacyDesign("classic"), motif: { path: motif } };
+    const { sb, called } = mockSb({ site_templates: { data: row({ design, preview_path: PREVIEW }) }, wedding_sites: { count: 0 } });
+    expect((await deleteTemplate(sb, ADMIN, T)).ok).toBe(true);
+    expect(called("site_templates", "delete")).toHaveLength(1);
+    expect(fakeStorage.calls).toContain(`remove:sites/${PREVIEW},${motif}`);
+
+    const pub = mockSb({ site_templates: { data: row({ status: "published", published_version: 1 }) } });
+    expect((await deleteTemplate(pub.sb, ADMIN, T)).ok).toBe(false);
   });
 });
