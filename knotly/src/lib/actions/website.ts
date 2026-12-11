@@ -25,7 +25,7 @@ const url = z
   .refine((v) => !v || /^https?:\/\//i.test(v), "Links must start with https://")
   .default("");
 
-const SectionInput = z.discriminatedUnion("type", [
+export const SectionInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hero"), enabled: z.boolean(), subtitle: text(120).default("") }),
   z.object({ type: z.literal("story"), enabled: z.boolean(), text: text(4000).default("") }),
   z.object({ type: z.literal("schedule"), enabled: z.boolean() }),
