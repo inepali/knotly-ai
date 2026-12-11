@@ -17,6 +17,7 @@ import { hashSitePassword } from "@/lib/site-password";
 import { getProject } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
 import { loadTemplateChoices } from "@/lib/site-template-choices";
+import { mergePack, offeredPacks, packChoiceProblem, type PackSnapshot } from "@/lib/site-traditions";
 
 const text = (max: number) => z.string().trim().max(max);
 const url = z
@@ -30,6 +31,11 @@ export const SectionInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hero"), enabled: z.boolean(), subtitle: text(120).default("") }),
   z.object({ type: z.literal("story"), enabled: z.boolean(), text: text(4000).default("") }),
   z.object({ type: z.literal("schedule"), enabled: z.boolean() }),
+  z.object({
+    type: z.literal("traditions"),
+    enabled: z.boolean(),
+    items: z.array(z.object({ title: text(120).min(1, "Each tradition needs a title."), text: text(1000).default("") })).max(20),
+  }),
   z.object({
     type: z.literal("travel"),
     enabled: z.boolean(),
@@ -87,6 +93,7 @@ type SiteRow = {
   theme: keyof typeof THEMES;
   template_id: string | null;
   palette: string | null;
+  traditions?: string[];
   title: string | null;
   sections: unknown;
   photos: SitePhoto[];
@@ -117,8 +124,11 @@ export async function loadSiteEditor(sb: Sb, userId: string) {
     .order("sort");
   const { data: owned } = await sb.from("couple_addons").select("addon_key, active_until").eq("project_id", project.id);
   const templates = await loadTemplateChoices(sb, site?.template_id ?? null, (project.love_story as string | null) ?? null);
+  // Reviewed tradition packs (couples can read packs with live content).
+  const { data: livePacks } = await sb.from("tradition_packs").select("key, name, description").order("name");
   return ok({
     templates,
+    packs: ((livePacks ?? []) as { key: string; name: string; description: string }[]).map((p) => ({ key: p.key, name: p.name, description: p.description })),
     active,
     projectId: project.id as string,
     partnerNames: (project.partner_names as string | null) ?? null,
@@ -131,6 +141,7 @@ export async function loadSiteEditor(sb: Sb, userId: string) {
       theme: site?.theme ?? "classic",
       templateId: site?.template_id ?? templates.find((t) => t.key === "classic")?.id ?? templates[0]?.id ?? null,
       palette: site?.palette ?? null,
+      traditions: site?.traditions ?? [],
       title: site?.title ?? "",
       sections: normalizeSections(site?.sections, project.love_story as string | null),
       photos: site?.photos ?? [],
@@ -303,4 +314,74 @@ export async function moveSitePhoto(sb: Sb, userId: string, input: unknown) {
   const [item] = list.splice(from, 1);
   list.splice(Math.min(p.data.to ?? 0, list.length), 0, item);
   return writePhotos(sb, c.project.id, list);
+}
+
+// ---------- tradition packs (wedding-website-cultural-spec.md §1) ----------
+
+export const ApplyTraditionsInput = z.object({ packs: z.array(z.string().regex(/^[a-z0-9_]{3,40}$/)).min(1).max(5) });
+
+/** Add tradition packs to the site: their events, "Our traditions" explanations and FAQs. Adding
+ *  a pack again only adds what's missing; the couple's own edits are kept. Every guest is invited
+ *  to the pack's "everyone" events; invited-only events (e.g. Mehndi) are left for the couple to
+ *  assign on the Guest List. */
+export async function applyTraditions(sb: Sb, userId: string, input: unknown) {
+  const p = parseInput(ApplyTraditionsInput, input);
+  if (!p.ok) return p;
+  const c = await context(sb, userId);
+  if ("error" in c) return fail(c.error!);
+  if (!c.active) return fail(LOCKED);
+  if (!c.site) return fail("Save your website first, then add traditions.");
+  const site = c.site;
+  const pid = c.project.id as string;
+
+  const choice = (await loadTemplateChoices(sb, site.template_id, null)).find((t) => t.id === site.template_id);
+  if (!choice) return fail("Choose a design for your website first.");
+  const { data: packRows } = await sb.from("tradition_packs").select("key, published_snapshot").in("key", p.data.packs);
+  const packs = ((packRows ?? []) as { key: string; published_snapshot: PackSnapshot | null }[]).filter((x) => x.published_snapshot);
+  const { data: liveRows } = await sb.from("tradition_packs").select("key");
+  const live = ((liveRows ?? []) as { key: string }[]).map((x) => x.key);
+  const already = site.traditions ?? [];
+  const problem = packChoiceProblem(choice.traditions, live, [...new Set(p.data.packs)], already);
+  if (problem) return fail(problem);
+  if (packs.length !== new Set(p.data.packs).size) return fail("That tradition isn't available right now.");
+
+  const { data: evRows } = await sb.from("wedding_events").select("tradition_key, tradition_item, sort").eq("project_id", pid);
+  const existing = (evRows ?? []) as { tradition_key: string | null; tradition_item: string | null; sort: number }[];
+  let sort = Math.max(-1, ...existing.map((e) => e.sort ?? 0)) + 1;
+
+  let sections = normalizeSections(site.sections);
+  const newEvents: (ReturnType<typeof mergePack>["events"][number] & { sort: number })[] = [];
+  const added = { events: 0, traditions: 0, faqs: 0 };
+  for (const pack of packs) {
+    const have = existing.filter((e) => e.tradition_key === pack.key).map((e) => e.tradition_item ?? "");
+    const m = mergePack(sections, pack.key, pack.published_snapshot!, have);
+    sections = m.sections;
+    for (const e of m.events) newEvents.push({ ...e, sort: sort++ });
+    added.events += m.added.events;
+    added.traditions += m.added.traditions;
+    added.faqs += m.added.faqs;
+  }
+
+  if (newEvents.length) {
+    const { data: inserted, error } = await sb
+      .from("wedding_events")
+      .insert(newEvents.map((e) => ({ ...e, project_id: pid })))
+      .select("id, visibility");
+    if (error) return fail(error.message);
+    // Every household is invited to the events every guest can see.
+    const open = ((inserted ?? []) as { id: string; visibility: string }[]).filter((e) => e.visibility === "everyone").map((e) => e.id);
+    if (open.length) {
+      const { data: hh } = await sb.from("guest_households").select("id").eq("project_id", pid);
+      const invites = ((hh ?? []) as { id: string }[]).flatMap((h) => open.map((event_id) => ({ household_id: h.id, event_id })));
+      if (invites.length) {
+        const { error: invErr } = await sb.from("guest_event_invites").insert(invites);
+        if (invErr) return fail(invErr.message);
+      }
+    }
+  }
+
+  const traditions = [...new Set([...already, ...packs.map((x) => x.key)])];
+  const { error } = await sb.from("wedding_sites").update({ sections, traditions }).eq("project_id", pid);
+  if (error) return fail(error.message);
+  return ok({ added, traditions });
 }

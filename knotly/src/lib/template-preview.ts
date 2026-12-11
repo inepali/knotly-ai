@@ -71,6 +71,7 @@ export function sampleSite(look: SiteLook, starter?: Section[]): PublicSite {
       { id: "e2", name: "Ceremony", starts_at: "2027-10-16T15:00:00Z", venue: "The Example Estate", address: "Charlotte, NC", notes: "" },
       { id: "e3", name: "Reception", starts_at: "2027-10-16T23:00:00Z", venue: "The Example Estate", address: "Charlotte, NC", notes: "Dinner and dancing." },
     ],
+    hiddenEvents: 0,
     owned: ["website", "rsvp", "registry", "photo_share"],
     archived: false,
   };
