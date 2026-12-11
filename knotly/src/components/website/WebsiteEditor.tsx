@@ -79,7 +79,8 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
         <>
           <p>
             Your sections (story, travel, FAQ, &ldquo;Our traditions&rdquo; and the rest) will be replaced with {t.name}&apos;s
-            starting layout when you save. Your events, guests and photos stay as they are.
+            starting layout when you save. Events added by your old design&apos;s traditions are removed too, unless a
+            guest has already replied to one. Your own events, guests and photos stay as they are.
           </p>
           <p className="mt-2">Or keep your sections and only change the look.</p>
         </>

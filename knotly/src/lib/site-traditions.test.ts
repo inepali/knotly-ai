@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergePack, offeredPacks, packChoiceProblem, type PackSnapshot } from "./site-traditions";
+import { eventNameKey, mergePack, offeredPacks, packChoiceProblem, type PackSnapshot } from "./site-traditions";
 import { defaultSections } from "./wedding-site";
 
 const pickOne = { mode: "pick_one" as const, packs: ["hindu", "sikh", "gujarati"] };
@@ -60,7 +60,10 @@ describe("mergePack", () => {
     const edited = first.sections.map((s) =>
       s.type === "traditions" ? { ...s, items: [{ title: "saptapadi ", text: "Our own words." }] } : s
     );
-    const again = mergePack(edited, "hindu", pack, ["mehndi", "ceremony"]);
+    const again = mergePack(edited, "hindu", pack, [
+      { item: "mehndi", name: "Mehndi" },
+      { item: "ceremony", name: "Wedding ceremony" },
+    ]);
     expect(again.events).toEqual([]);
     expect(again.added).toEqual({ events: 0, traditions: 0, faqs: 0 });
     expect(again.sections.find((s) => s.type === "traditions")).toMatchObject({ items: [{ text: "Our own words." }] });
@@ -69,6 +72,24 @@ describe("mergePack", () => {
   it("leaves a turned-off section off when nothing new is added", () => {
     const first = mergePack(defaultSections(), "hindu", pack, []);
     const off = first.sections.map((s) => (s.type === "faq" ? { ...s, enabled: false } : s));
-    expect(mergePack(off, "hindu", pack, ["mehndi", "ceremony"]).sections.find((s) => s.type === "faq")?.enabled).toBe(false);
+    expect(mergePack(off, "hindu", pack, [
+      { item: "mehndi", name: "Mehndi" },
+      { item: "ceremony", name: "Wedding ceremony" },
+    ]).sections.find((s) => s.type === "faq")?.enabled).toBe(false);
+  });
+});
+
+describe("no event twice", () => {
+  it("matches events by name, ignoring a note in brackets", () => {
+    expect(eventNameKey("Wedding ceremony (Vivaah)")).toBe(eventNameKey("wedding ceremony"));
+    expect(eventNameKey("Garba and Raas")).not.toBe(eventNameKey("Reception"));
+  });
+
+  it("skips another tradition's Mehndi or Reception and ones the couple added by hand", () => {
+    const m = mergePack(defaultSections(), "gujarati", pack, [
+      { item: "mehndi", name: "Mehndi" }, // from the Hindu pack
+      { item: null, name: "Wedding Ceremony" }, // added by the couple
+    ]);
+    expect(m.events).toEqual([]);
   });
 });
