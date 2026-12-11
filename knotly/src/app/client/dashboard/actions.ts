@@ -24,6 +24,8 @@ import {
   type HouseholdInput,
   type ImportHouseholdsInput,
   type SaveEventInput,
+  setEventVisibility,
+  type EventVisibilityInput,
 } from "@/lib/actions/guests";
 import {
   addSitePhoto,
@@ -40,6 +42,7 @@ import {
   type SitePhotoInput,
   type SitePhotoRef,
   type SiteUploadInput,
+  applyTraditions,
 } from "@/lib/actions/website";
 import {
   addSubtask,
@@ -275,6 +278,11 @@ export const importHouseholdsAction = async (i: ImportHouseholdsInput) => asCoup
 export const applyGuestCountAction = async () => asCouple((sb, u) => setGuestCountFromList(sb, u), undefined);
 export const saveEventAction = async (i: SaveEventInput) => asCouple(saveEvent, i);
 export const deleteEventAction = async (i: DeleteHouseholdInput) => asCouple(deleteEvent, i);
+export const setEventVisibilityAction = async (i: EventVisibilityInput) => {
+  const r = await asCouple(setEventVisibility, i);
+  if (r.ok) revalidatePath("/w/[slug]", "page");
+  return r;
+};
 
 // Tasks & Checklist (free). RLS keeps tasks to the couple's own wedding.
 export const addTaskAction = async (i: AddTaskInput) => asCouple(addTask, i);
@@ -286,6 +294,12 @@ export const setTaskRemindersAction = async (on: boolean) => asCouple(setTaskRem
 
 // Wedding Website (add-on). RLS also refuses writes without an active add-on.
 export const saveSiteAction = async (i: SaveSiteInput) => asCouple(saveSite, i);
+/** Add tradition packs (events, "Our traditions", FAQs) to the couple's site. */
+export const applyTraditionsAction = async (packs: string[]) => {
+  const r = await asCouple(applyTraditions, { packs });
+  if (r.ok) revalidatePath("/w/[slug]", "page");
+  return r;
+};
 export const checkSlugAction = async (slug: string) => asCouple(checkSlug, { slug });
 export const setSitePasswordAction = async (i: SetSitePasswordInput) => asCouple(setSitePassword, i);
 export const publishSiteAction = async (i: PublishSiteInput) => {

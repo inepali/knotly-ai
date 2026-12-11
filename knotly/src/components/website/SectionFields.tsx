@@ -92,6 +92,20 @@ export default function SectionFields({ section: s, onChange }: Props) {
           onChange={(members) => onChange({ ...s, members })}
         />
       );
+    case "traditions":
+      return (
+        <ListEditor
+          items={s.items}
+          blank={{ title: "", text: "" }}
+          max={20}
+          addLabel="Add a tradition"
+          fields={[
+            { key: "title", label: "Tradition (e.g. Saat phere)" },
+            { key: "text", label: "What it means, for your guests", long: true },
+          ]}
+          onChange={(items) => onChange({ ...s, items })}
+        />
+      );
     case "faq":
       return (
         <ListEditor

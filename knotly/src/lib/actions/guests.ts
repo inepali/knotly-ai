@@ -70,7 +70,12 @@ export async function loadGuestList(sb: Sb, userId: string) {
       .select("id, label, side, tags, plus_ones, address, notes, guests(id, first_name, last_name, is_child, email, phone, sort), guest_event_invites(event_id)")
       .eq("project_id", project.id)
       .order("created_at"),
-    sb.from("wedding_events").select("id, name, starts_at, venue, sort").eq("project_id", project.id).order("sort").order("created_at"),
+    sb
+      .from("wedding_events")
+      .select("id, name, starts_at, venue, sort, visibility, tradition_key")
+      .eq("project_id", project.id)
+      .order("sort")
+      .order("created_at"),
   ]);
   type Row = Omit<Household, "guests" | "event_ids"> & {
     guests: (Household["guests"][number] & { sort: number })[];
@@ -199,4 +204,24 @@ export async function deleteEvent(sb: Sb, userId: string, input: unknown) {
   if (!project) return fail(NO_PROJECT);
   const { error } = await sb.from("wedding_events").delete().eq("id", p.data.id).eq("project_id", project.id);
   return error ? fail(error.message) : ok({ removed: p.data.id });
+}
+
+export const EventVisibilityInput = z.object({ id: z.uuid(), visibility: z.enum(["everyone", "invited"]) });
+export type EventVisibilityInput = z.input<typeof EventVisibilityInput>;
+
+/** Who sees an event on the website: every guest, or only households invited to it. */
+export async function setEventVisibility(sb: Sb, userId: string, input: unknown) {
+  const p = parseInput(EventVisibilityInput, input);
+  if (!p.ok) return p;
+  const project = await projectOr(sb, userId);
+  if (!project) return fail(NO_PROJECT);
+  const { data, error } = await sb
+    .from("wedding_events")
+    .update({ visibility: p.data.visibility })
+    .eq("id", p.data.id)
+    .eq("project_id", project.id)
+    .select("id")
+    .maybeSingle();
+  if (error) return fail(error.message);
+  return data ? ok({ id: p.data.id }) : fail("That event isn't on your list.");
 }

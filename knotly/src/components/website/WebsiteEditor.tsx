@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { fieldClasses, panelClasses } from "@/components/ui/fields";
 import { useAction } from "@/components/dashboard/useAction";
 import {
+  applyTraditionsAction,
   checkSlugAction,
   publishSiteAction,
   saveSiteAction,
@@ -16,6 +17,7 @@ import type { loadSiteEditor } from "@/lib/actions/website";
 import { ADDON_SECTIONS, SECTION_LABELS, type Section } from "@/lib/wedding-site";
 import { mediaUrl } from "@/lib/storage/areas";
 import type { TemplateChoice } from "@/lib/site-template-choices";
+import { offeredPacks } from "@/lib/site-traditions";
 import SectionFields from "./SectionFields";
 import SitePhotos from "./SitePhotos";
 
@@ -140,6 +142,15 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
           </span>
         </label>
       </section>
+
+      <TraditionsPanel
+        key={templateId ?? "none"}
+        template={data.templates.find((t) => t.id === templateId) ?? null}
+        savedTemplateId={site.exists ? site.templateId : null}
+        packs={data.packs}
+        applied={site.traditions}
+        dirty={dirty}
+      />
 
       <section className={`${panelClasses} p-5`}>
         <h2 className="text-base font-semibold">Sections</h2>
@@ -309,5 +320,109 @@ function TemplatePicker({
         </div>
       )}
     </fieldset>
+  );
+}
+
+/** After a design with traditions is chosen: which tradition(s) to add, and adding them. */
+function TraditionsPanel({
+  template,
+  savedTemplateId,
+  packs,
+  applied,
+  dirty,
+}: {
+  template: TemplateChoice | null;
+  savedTemplateId: string | null;
+  packs: { key: string; name: string; description: string }[];
+  applied: string[];
+  dirty: boolean;
+}) {
+  const add = useAction();
+  const offered = template ? offeredPacks(template.traditions, packs.map((p) => p.key)) : [];
+  const mode = template?.traditions.mode ?? "none";
+  const appliedHere = applied.filter((k) => offered.includes(k));
+  const [picked, setPicked] = useState<string[]>(
+    appliedHere.length ? appliedHere : mode === "preselected" ? offered : mode === "pick_one" && offered.length === 1 ? offered : []
+  );
+  if (!template || !offered.length) return null;
+
+  const saved = savedTemplateId === template.id && !dirty;
+  const name = (k: string) => packs.find((p) => p.key === k)?.name ?? k;
+  const toggle = (k: string, on: boolean) => setPicked(mode === "pick_one" ? [k] : on ? [...picked, k] : picked.filter((x) => x !== k));
+  const lockedPick = mode === "pick_one" && appliedHere.length > 0;
+
+  return (
+    <section className={`${panelClasses} space-y-3 p-5`} aria-labelledby="traditions-title">
+      <h2 id="traditions-title" className="text-base font-semibold">
+        Traditions
+      </h2>
+      <p className="text-sm text-gray-600">
+        {mode === "pick_one"
+          ? `${template.name} comes with tradition content. Which tradition is your wedding?`
+          : mode === "preselected"
+            ? `${template.name} comes with these traditions.`
+            : "Add the traditions you're celebrating. You can mix them."}{" "}
+        We&apos;ll add their events to your schedule, explain the customs for your guests in &ldquo;Our traditions&rdquo;,
+        and add helpful FAQs. You can edit or remove anything afterwards.
+      </p>
+      <fieldset>
+        <legend className="sr-only">Traditions</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {offered.map((k) => {
+            const p = packs.find((x) => x.key === k);
+            const isOn = picked.includes(k);
+            return (
+              <label
+                key={k}
+                className={clsx(
+                  "flex cursor-pointer gap-3 rounded-xl border p-3 text-sm",
+                  isOn ? "border-cyan-600 bg-cyan-50 ring-1 ring-cyan-600" : "border-gray-200",
+                  lockedPick && !isOn && "cursor-not-allowed opacity-50"
+                )}
+              >
+                <input
+                  type={mode === "pick_one" ? "radio" : "checkbox"}
+                  name="tradition"
+                  className="mt-1"
+                  checked={isOn}
+                  disabled={lockedPick && !isOn}
+                  onChange={(e) => toggle(k, e.target.checked)}
+                />
+                <span>
+                  <span className="block font-medium text-gray-900">
+                    {name(k)}
+                    {applied.includes(k) && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Added</span>}
+                  </span>
+                  {p?.description && <span className="mt-0.5 block text-xs text-gray-600">{p.description}</span>}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          disabled={add.pending || !saved || picked.length === 0}
+          title={!saved ? "Save your changes first" : undefined}
+          onClick={() =>
+            add.run(
+              () => applyTraditionsAction(picked),
+              undefined,
+              "Added. Check your schedule, Our traditions and FAQ below."
+            )
+          }
+        >
+          {add.pending ? "Adding…" : picked.every((k) => applied.includes(k)) && picked.length ? "Add anything missing" : "Add to my site"}
+        </Button>
+        {!saved && <span className="text-sm text-amber-700">Save your design choice first, then add traditions.</span>}
+        {add.notice && <span role="status" className="text-sm text-emerald-700">{add.notice}</span>}
+        {add.error && <span role="alert" className="text-sm text-red-600">{add.error}</span>}
+      </div>
+      <p className="text-xs text-gray-500">
+        Family-only events like Mehndi are added as &ldquo;invited guests only&rdquo;: they don&apos;t show on your public schedule.
+        Choose who&apos;s invited on the Guest List.
+      </p>
+    </section>
   );
 }

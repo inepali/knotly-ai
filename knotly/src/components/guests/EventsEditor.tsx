@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { fieldClasses, panelClasses } from "@/components/ui/fields";
 import { useAction } from "@/components/dashboard/useAction";
-import { deleteEventAction, saveEventAction } from "@/app/client/dashboard/actions";
+import { deleteEventAction, saveEventAction, setEventVisibilityAction } from "@/app/client/dashboard/actions";
 import type { WeddingEvent } from "@/lib/guests";
 
 const SUGGESTIONS = ["Ceremony", "Reception", "Rehearsal dinner", "Welcome party", "Mehndi", "Sangeet", "Brunch"];
@@ -16,6 +16,7 @@ const when = (iso: string | null) =>
 export default function EventsEditor({ events }: { events: WeddingEvent[] }) {
   const save = useAction();
   const del = useAction();
+  const vis = useAction();
   const [name, setName] = useState("");
   const [at, setAt] = useState(""); // datetime-local value
   const [venue, setVenue] = useState("");
@@ -31,7 +32,19 @@ export default function EventsEditor({ events }: { events: WeddingEvent[] }) {
               <span>
                 <strong>{e.name}</strong>
                 {(e.starts_at || e.venue) && <span className="ml-2 text-gray-500">{[when(e.starts_at), e.venue].filter(Boolean).join(" · ")}</span>}
+                {e.visibility === "invited" && (
+                  <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Invited guests only</span>
+                )}
               </span>
+              <button
+                type="button"
+                className="ml-auto text-cyan-700 underline disabled:opacity-50"
+                disabled={vis.pending}
+                title={e.visibility === "invited" ? "Show it on your public schedule" : "Hide it from your public schedule"}
+                onClick={() => vis.run(() => setEventVisibilityAction({ id: e.id, visibility: e.visibility === "invited" ? "everyone" : "invited" }))}
+              >
+                {e.visibility === "invited" ? "Show to everyone" : "Invited only"}
+              </button>
               <button
                 type="button"
                 className="text-red-600 underline disabled:opacity-50"
@@ -85,7 +98,7 @@ export default function EventsEditor({ events }: { events: WeddingEvent[] }) {
           Add event
         </Button>
       </form>
-      {(save.error || del.error) && <p role="alert" className="text-sm text-red-600">{save.error || del.error}</p>}
+      {(save.error || del.error || vis.error) && <p role="alert" className="text-sm text-red-600">{save.error || del.error || vis.error}</p>}
     </section>
   );
 }

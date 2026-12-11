@@ -21,7 +21,17 @@ export type Household = {
   guests: Guest[];
   event_ids: string[];
 };
-export type WeddingEvent = { id: string; name: string; starts_at: string | null; venue: string | null; sort: number };
+export type WeddingEvent = {
+  id: string;
+  name: string;
+  starts_at: string | null;
+  venue: string | null;
+  sort: number;
+  /** everyone: on the public schedule. invited: only invited households see it (RSVP). */
+  visibility?: "everyone" | "invited";
+  /** The tradition pack it came from, if any (e.g. "hindu"). */
+  tradition_key?: string | null;
+};
 
 export const GUEST_LIMIT = 1000;
 

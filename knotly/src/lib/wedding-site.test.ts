@@ -26,6 +26,12 @@ describe("sections", () => {
     expect(s).toHaveLength(defaultSections().length);
   });
 
+  it("puts a section type added later next to where it belongs", () => {
+    const saved = defaultSections().filter((x) => x.type !== "traditions");
+    const types = normalizeSections(saved).map((x) => x.type);
+    expect(types.indexOf("traditions")).toBe(types.indexOf("schedule") + 1);
+  });
+
   it("starts the story from Our Wedding", () => {
     expect(normalizeSections(null, "We met at a concert").find((x) => x.type === "story")).toMatchObject({ enabled: true, text: "We met at a concert" });
   });
