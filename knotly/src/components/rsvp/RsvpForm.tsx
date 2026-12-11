@@ -166,7 +166,7 @@ export default function RsvpForm({
       {/* Honeypot: hidden from people, filled in by bots. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={honey} onChange={(e) => setHoney(e.target.value)} />
 
-      <button type="submit" disabled={pending} className="w-full rounded-lg px-3 py-3 font-semibold text-white disabled:opacity-50" style={{ background: "var(--ws-accent)" }}>
+      <button type="submit" disabled={pending} className="w-full rounded-lg px-3 py-3 font-semibold disabled:opacity-50" style={{ background: "var(--ws-accent)", color: "var(--ws-on-accent)" }}>
         {pending ? "Sending…" : answers?.responded_at ? "Update my RSVP" : "Send RSVP"}
       </button>
       {error && <p role="alert" className="text-center text-sm text-red-600">{error}</p>}

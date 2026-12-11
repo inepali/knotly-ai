@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { chunk, defaultDesign, invitationEmail, MAX_PER_SEND, sendable, type Design, type Kind, type Recipient } from "@/lib/invitations";
 import { formatWeddingDate, sitePhotoUrl, type SitePhoto, type ThemeKey } from "@/lib/wedding-site";
+import { resolveLook } from "@/lib/site-templates";
 import type { OutgoingEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site";
 import { getProject } from "./wedding";
@@ -38,11 +39,17 @@ export async function loadInvitations(sb: Sb, userId: string) {
   const pid = c.project.id as string;
   const [{ data: designs }, { data: site }, { data: hh }, { data: sends }, { data: metro }] = await Promise.all([
     sb.from("invitation_designs").select("kind, template, heading, message, details, show_photo").eq("project_id", pid),
-    sb.from("wedding_sites").select("slug, theme, title, photos, published_at").eq("project_id", pid).maybeSingle(),
+    sb.from("wedding_sites").select("slug, theme, template_id, palette, title, photos, published_at").eq("project_id", pid).maybeSingle(),
     sb.from("guest_households").select("id, label, invite_token, rsvp_code, guests(email)").eq("project_id", pid).order("created_at"),
     sb.from("invitation_sends").select("household_id, kind, status, sent_at").eq("project_id", pid).order("sent_at"),
     c.project.metro_slug ? sb.from("metros").select("name, state").eq("slug", c.project.metro_slug).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  // Card colors follow the website's template and color set (its published design).
+  const { data: templateDesign } = site?.template_id
+    ? await sb.rpc("site_template_design", { p_template: site.template_id as string })
+    : { data: null };
+  const p = resolveLook(templateDesign, (site?.palette as string | null) ?? null, ((site?.theme as ThemeKey) ?? "classic")).palette;
+  const colors = { bg: p.bg, ink: p.ink, accent: p.accent };
   const design = (k: Kind): Design => {
     const d = (designs ?? []).find((x) => x.kind === k);
     return d ? (d as unknown as Design) : defaultDesign(k);
@@ -66,7 +73,8 @@ export async function loadInvitations(sb: Sb, userId: string) {
   return ok({
     active: c.active,
     rsvp: c.rsvp,
-    site: site ? { slug: site.slug as string, published: !!site.published_at, theme: (site.theme as ThemeKey) ?? "classic" } : null,
+    site: site ? { slug: site.slug as string, published: !!site.published_at } : null,
+    colors,
     names: ((site?.title as string | null) || (c.project.partner_names as string | null) || "Our wedding") as string,
     date: formatWeddingDate(c.project.wedding_date as string | null),
     place: [c.project.venue, m ? `${m.name}, ${m.state}` : null].filter(Boolean).join(" · "),
@@ -122,7 +130,7 @@ export async function sendInvitations(sb: Sb, userId: string, input: unknown, de
     const card = invitationEmail({
       kind,
       design: d.designs[kind],
-      theme: d.site.theme,
+      colors: d.colors,
       names: d.names,
       date: d.date,
       place: d.place,

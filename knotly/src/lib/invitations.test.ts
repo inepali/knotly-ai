@@ -4,7 +4,7 @@ import { chunk, defaultDesign, invitationEmail, sendable } from "./invitations";
 const card = {
   kind: "invitation" as const,
   design: { ...defaultDesign("invitation"), message: 'Line 1\nLine <2> & "3"' },
-  theme: "classic" as const,
+  colors: { bg: "#fbf8f3", ink: "#2b2622", accent: "#8a6a3b" },
   names: "Priya & Sam",
   date: "Saturday, October 16, 2027",
   place: "Charlotte, NC",

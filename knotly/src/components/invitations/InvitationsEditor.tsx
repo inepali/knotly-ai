@@ -49,7 +49,7 @@ function KindEditor({ kind, data, baseUrl }: { kind: Kind; data: InvitationsData
       invitationEmail({
         kind,
         design,
-        theme: data.site?.theme ?? "classic",
+        colors: data.colors,
         names: data.names,
         date: data.date,
         place: data.place,
@@ -73,7 +73,7 @@ function KindEditor({ kind, data, baseUrl }: { kind: Kind; data: InvitationsData
               </button>
             ))}
           </div>
-          <p className="text-xs text-gray-500">Colors come from your website theme. Names, date and place come from Our Wedding and your website title.</p>
+          <p className="text-xs text-gray-500">Colors come from your website design. Names, date and place come from Our Wedding and your website title.</p>
           <label className="block text-sm">Heading<input className={`${fieldClasses} mt-1`} maxLength={80} value={design.heading} onChange={(e) => set({ heading: e.target.value })} /></label>
           <label className="block text-sm">Message<textarea rows={4} className={`${fieldClasses} mt-1`} maxLength={800} value={design.message} onChange={(e) => set({ message: e.target.value })} /></label>
           <label className="block text-sm">

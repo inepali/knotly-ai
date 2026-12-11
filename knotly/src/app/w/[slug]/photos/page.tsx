@@ -18,11 +18,11 @@ export default async function GuestPhotosPage({ params }: { params: Promise<{ sl
   const site = await loadPublicSite(slug);
   if (!site || site.archived || !site.owned.includes("photo_share")) notFound();
   const cookie = (await cookies()).get(unlockCookieName(site.slug))?.value;
-  if (!isUnlocked(site.slug, site.passwordHash, cookie)) return <SitePasswordGate slug={site.slug} title={site.title} theme={site.theme} />;
+  if (!isUnlocked(site.slug, site.passwordHash, cookie)) return <SitePasswordGate slug={site.slug} title={site.title} theme={site.look} />;
 
   const photos = await withSignedUrls(supabaseAdmin, (await loadPhotos(supabaseAdmin, site.projectId, true)).slice(0, 300));
   return (
-    <main style={themeStyle(site.theme)} className="min-h-dvh px-4 py-10">
+    <main style={themeStyle(site.look)} className="min-h-dvh px-4 py-10">
       <div className="mx-auto max-w-3xl">
         <Link href={`/w/${site.slug}`} className="text-sm underline opacity-80">← {site.title}</Link>
         <h1 className="mt-6 text-center text-4xl">Share your photos</h1>

@@ -16,6 +16,7 @@ import {
 import { hashSitePassword } from "@/lib/site-password";
 import { getProject } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
+import { loadTemplateChoices } from "@/lib/site-template-choices";
 
 const text = (max: number) => z.string().trim().max(max);
 const url = z
@@ -25,7 +26,7 @@ const url = z
   .refine((v) => !v || /^https?:\/\//i.test(v), "Links must start with https://")
   .default("");
 
-const SectionInput = z.discriminatedUnion("type", [
+export const SectionInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hero"), enabled: z.boolean(), subtitle: text(120).default("") }),
   z.object({ type: z.literal("story"), enabled: z.boolean(), text: text(4000).default("") }),
   z.object({ type: z.literal("schedule"), enabled: z.boolean() }),
@@ -52,7 +53,11 @@ const SectionInput = z.discriminatedUnion("type", [
 
 export const SaveSiteInput = z.object({
   slug: z.string().trim().toLowerCase(),
-  theme: z.enum(Object.keys(THEMES) as [keyof typeof THEMES, ...(keyof typeof THEMES)[]]),
+  /** Older clients send only a theme key; the database maps it to that template. */
+  theme: z.enum(Object.keys(THEMES) as [keyof typeof THEMES, ...(keyof typeof THEMES)[]]).optional(),
+  /** The chosen website template and one of its color sets (wedding-site-templates-admin-spec.md). */
+  templateId: z.uuid().optional(),
+  palette: z.string().regex(/^[a-z0-9_]{1,40}$/).nullable().optional(),
   title: text(80).default(""),
   sections: z.array(SectionInput).max(20),
   indexable: z.boolean().default(false),
@@ -80,6 +85,8 @@ type SiteRow = {
   project_id: string;
   slug: string;
   theme: keyof typeof THEMES;
+  template_id: string | null;
+  palette: string | null;
   title: string | null;
   sections: unknown;
   photos: SitePhoto[];
@@ -109,7 +116,9 @@ export async function loadSiteEditor(sb: Sb, userId: string) {
     .eq("project_id", project.id)
     .order("sort");
   const { data: owned } = await sb.from("couple_addons").select("addon_key, active_until").eq("project_id", project.id);
+  const templates = await loadTemplateChoices(sb, site?.template_id ?? null, (project.love_story as string | null) ?? null);
   return ok({
+    templates,
     active,
     projectId: project.id as string,
     partnerNames: (project.partner_names as string | null) ?? null,
@@ -120,6 +129,8 @@ export async function loadSiteEditor(sb: Sb, userId: string) {
       exists: !!site,
       slug: site?.slug ?? suggestSlug(project.partner_names as string | null, year),
       theme: site?.theme ?? "classic",
+      templateId: site?.template_id ?? templates.find((t) => t.key === "classic")?.id ?? templates[0]?.id ?? null,
+      palette: site?.palette ?? null,
       title: site?.title ?? "",
       sections: normalizeSections(site?.sections, project.love_story as string | null),
       photos: site?.photos ?? [],
@@ -151,10 +162,27 @@ export async function saveSite(sb: Sb, userId: string, input: unknown) {
   if (!c.active) return fail(LOCKED);
 
   const sections = normalizeSections(p.data.sections as Section[]);
+
+  // The template: a published one, or the one the site already has (even if it was archived since).
+  let template: { template_id: string; palette: string | null; theme?: keyof typeof THEMES } | null = null;
+  if (p.data.templateId) {
+    const keeping = p.data.templateId === c.site?.template_id;
+    const { data: t } = await sb.from("site_templates").select("id, key").eq("id", p.data.templateId).eq("status", "published").maybeSingle();
+    if (!t && !keeping) return fail("That design isn't available any more. Pick another one.");
+    const key = (t as { key: string } | null)?.key;
+    template = {
+      template_id: p.data.templateId,
+      palette: p.data.palette ?? null,
+      // Keep the old theme column in step for the five original designs.
+      ...(key && key in THEMES ? { theme: key as keyof typeof THEMES } : {}),
+    };
+  }
+
   const row = {
     project_id: c.project.id,
     slug: p.data.slug,
-    theme: p.data.theme,
+    ...(p.data.theme && !template ? { theme: p.data.theme } : {}),
+    ...(template ?? {}),
     title: p.data.title || null,
     sections,
     indexable: p.data.indexable,

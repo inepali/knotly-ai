@@ -1,6 +1,11 @@
 // src/lib/invitations.ts — Save-the-Dates & Invitations: templates, the email itself, and who
 // can be sent one. No database here.
-import { THEMES, type ThemeKey } from "./wedding-site";
+import { onAccent } from "./site-templates";
+import { THEMES } from "./wedding-site";
+
+/** The card's colors: from the wedding website's template and color set. */
+export type InviteColors = { bg: string; ink: string; accent: string };
+export const DEFAULT_INVITE_COLORS: InviteColors = { bg: THEMES.classic.bg, ink: THEMES.classic.ink, accent: THEMES.classic.accent };
 
 export type Kind = "save_the_date" | "invitation";
 export type Template = "classic" | "modern" | "garden" | "minimal";
@@ -32,7 +37,7 @@ export function defaultDesign(kind: Kind): Design {
 export type CardData = {
   kind: Kind;
   design: Design;
-  theme: ThemeKey;
+  colors: InviteColors;
   names: string;
   date: string; // formatted
   place: string;
@@ -47,7 +52,7 @@ const nl = (s: string) => esc(s).replace(/\n/g, "<br>");
 /** Email-safe HTML (tables + inline styles) for one household. Also used for the on-screen preview. */
 export function invitationEmail(d: CardData): { subject: string; html: string; text: string } {
   const t = TEMPLATES[d.design.template] ?? TEMPLATES.classic;
-  const c = THEMES[d.theme] ?? THEMES.classic;
+  const c = d.colors ?? DEFAULT_INVITE_COLORS;
   const font = t.serif ? "Georgia, 'Times New Roman', serif" : "Helvetica, Arial, sans-serif";
   const border = t.border === "double" ? `4px double ${c.accent}` : t.border === "thin" ? `1px solid ${c.accent}` : "none";
   const button = d.kind === "invitation" ? "RSVP" : "Visit our website";
@@ -64,7 +69,7 @@ ${d.date ? `<p style="margin:12px 0 0;font-size:18px">${esc(d.date)}</p>` : ""}
 ${d.place ? `<p style="margin:4px 0 0;font-size:15px;opacity:.8">${esc(d.place)}</p>` : ""}
 ${d.design.message ? `<p style="margin:24px 0 0;font-size:16px;line-height:1.5">${nl(d.design.message)}</p>` : ""}
 ${d.design.details ? `<p style="margin:16px 0 0;font-size:14px;line-height:1.5;opacity:.85">${nl(d.design.details)}</p>` : ""}
-<p style="margin:28px 0 0"><a href="${esc(d.link)}" style="display:inline-block;padding:12px 28px;background:${c.accent};color:${c.bg};text-decoration:none;border-radius:999px;font-family:Helvetica,Arial,sans-serif;font-weight:bold">${button}</a></p>
+<p style="margin:28px 0 0"><a href="${esc(d.link)}" style="display:inline-block;padding:12px 28px;background:${c.accent};color:${onAccent(c.accent)};text-decoration:none;border-radius:999px;font-family:Helvetica,Arial,sans-serif;font-weight:bold">${button}</a></p>
 </td></tr></table>
 <p style="font-family:Helvetica,Arial,sans-serif;font-size:11px;color:#999">Sent with Knotly for ${esc(d.names)}.</p>
 </td></tr></table></body></html>`;
