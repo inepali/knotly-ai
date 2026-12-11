@@ -16,7 +16,11 @@ export async function loadPublicSite(slug: string) {
 
   const [{ data: project }, { data: events }, { data: owned }, { data: design }] = await Promise.all([
     db.from("couple_projects").select("partner_names, wedding_date, venue, love_story, metros(name, state)").eq("id", site.project_id).single(),
-    db.from("wedding_events").select("id, name, starts_at, venue, address, notes").eq("project_id", site.project_id).order("sort"),
+    db
+      .from("wedding_events")
+      .select("id, name, starts_at, venue, address, notes, description, dress_code, visibility")
+      .eq("project_id", site.project_id)
+      .order("sort"),
     db.from("couple_addons").select("addon_key, active_until").eq("project_id", site.project_id),
     // The template's published design; null (no template yet) falls back to the legacy theme.
     site.template_id
@@ -44,7 +48,10 @@ export async function loadPublicSite(slug: string) {
     indexable: !!site.indexable,
     weddingDate: (project.wedding_date as string | null) ?? null,
     place: [project.venue, metro].filter(Boolean).join(" · "),
-    events: events ?? [],
+    // Invited-only events (e.g. a family Mehndi) never reach the public page; invited households
+    // see them in RSVP. hiddenEvents lets the schedule mention that there's more for invitees.
+    events: (events ?? []).filter((e) => (e as { visibility?: string }).visibility !== "invited"),
+    hiddenEvents: (events ?? []).filter((e) => (e as { visibility?: string }).visibility === "invited").length,
     owned: active,
     /** Past the add-on's window: show the thank-you view instead of the full site. */
     archived: !active.includes("website"),

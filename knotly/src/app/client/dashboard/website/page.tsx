@@ -14,7 +14,12 @@ export default async function WebsitePage() {
       <p className="mt-1 text-sm text-gray-600">
         One page for your guests. It&apos;s hidden from search engines unless you turn that on, and you can add a password.
       </p>
-      <WebsiteEditor data={r.data} baseUrl={`${await requestSiteUrl()}/w/`} />
+      <WebsiteEditor
+        // Adding a tradition changes the saved sections on the server: start the editor fresh then.
+        key={`${r.data.site.traditions.join(",")}:${JSON.stringify(r.data.site.sections).length}`}
+        data={r.data}
+        baseUrl={`${await requestSiteUrl()}/w/`}
+      />
     </div>
   );
 }

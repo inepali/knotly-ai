@@ -67,10 +67,11 @@ export function sampleSite(look: SiteLook, starter?: Section[]): PublicSite {
     weddingDate: "2027-10-16",
     place: "The Example Estate · Charlotte, NC",
     events: [
-      { id: "e1", name: "Mehndi", starts_at: "2027-10-14T22:00:00Z", venue: "Family home", address: "", notes: "Close family and friends." },
-      { id: "e2", name: "Ceremony", starts_at: "2027-10-16T15:00:00Z", venue: "The Example Estate", address: "Charlotte, NC", notes: "" },
-      { id: "e3", name: "Reception", starts_at: "2027-10-16T23:00:00Z", venue: "The Example Estate", address: "Charlotte, NC", notes: "Dinner and dancing." },
+      { id: "e1", name: "Mehndi", starts_at: "2027-10-14T22:00:00Z", venue: "Family home", address: "", notes: "Close family and friends.", description: "", dress_code: "", visibility: "everyone" },
+      { id: "e2", name: "Ceremony", starts_at: "2027-10-16T15:00:00Z", venue: "The Example Estate", address: "Charlotte, NC", notes: "", description: "", dress_code: "", visibility: "everyone" },
+      { id: "e3", name: "Reception", starts_at: "2027-10-16T23:00:00Z", venue: "The Example Estate", address: "Charlotte, NC", notes: "Dinner and dancing.", description: "", dress_code: "", visibility: "everyone" },
     ],
+    hiddenEvents: 0,
     owned: ["website", "rsvp", "registry", "photo_share"],
     archived: false,
   };

@@ -187,11 +187,20 @@ function SectionView({
                       {where}
                     </a>
                   )}
+                  {e.description && <p className="mt-2 whitespace-pre-line opacity-90">{e.description}</p>}
+                  {e.dress_code && (
+                    <p className="mt-2 text-sm">
+                      <span className="font-semibold">Dress code:</span> {e.dress_code}
+                    </p>
+                  )}
                   {e.notes && <p className="mt-2 text-sm whitespace-pre-line opacity-80">{e.notes}</p>}
                 </li>
               );
             })}
           </ol>
+          {site.hiddenEvents > 0 && (
+            <p className="mt-4 text-center text-sm opacity-70">Some events are for invited guests. Details are on your invitation.</p>
+          )}
         </Block>
       );
     case "travel":
@@ -225,6 +234,22 @@ function SectionView({
               <li key={i}>
                 <p className="text-lg">{m.name}</p>
                 {m.role && <p className="text-sm opacity-70">{m.role}</p>}
+              </li>
+            ))}
+          </ul>
+        </Block>
+      );
+    case "traditions":
+      return (
+        <Block look={site.look} id="traditions">
+          <Heading look={site.look}>{SECTION_LABELS.traditions}</Heading>
+          <ul className="mt-6 space-y-5">
+            {s.items.map((t, i) => (
+              <li key={i}>
+                <p className="text-lg" style={{ color: "var(--ws-accent)" }}>
+                  {t.title}
+                </p>
+                {t.text && <p className="mt-1 whitespace-pre-line opacity-80">{t.text}</p>}
               </li>
             ))}
           </ul>

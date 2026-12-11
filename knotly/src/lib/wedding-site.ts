@@ -48,11 +48,14 @@ export function suggestSlug(partnerNames: string | null | undefined, year?: numb
 export type TravelItem = { title: string; details: string; url: string };
 export type PartyMember = { name: string; role: string };
 export type FaqItem = { q: string; a: string };
+/** An "Our traditions" explanation, often added from a tradition pack. */
+export type TraditionItem = { title: string; text: string };
 
 export type Section =
   | { type: "hero"; enabled: boolean; subtitle: string }
   | { type: "story"; enabled: boolean; text: string }
   | { type: "schedule"; enabled: boolean }
+  | { type: "traditions"; enabled: boolean; items: TraditionItem[] }
   | { type: "travel"; enabled: boolean; items: TravelItem[] }
   | { type: "party"; enabled: boolean; members: PartyMember[] }
   | { type: "faq"; enabled: boolean; items: FaqItem[] }
@@ -66,6 +69,7 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   hero: "Welcome",
   story: "Our story",
   schedule: "Schedule",
+  traditions: "Our traditions",
   travel: "Travel & stay",
   party: "Wedding party",
   faq: "FAQ",
@@ -83,6 +87,7 @@ export function defaultSections(loveStory?: string | null): Section[] {
     { type: "hero", enabled: true, subtitle: "We're getting married!" },
     { type: "story", enabled: !!loveStory, text: loveStory ?? "" },
     { type: "schedule", enabled: true },
+    { type: "traditions", enabled: false, items: [] },
     { type: "travel", enabled: false, items: [] },
     { type: "party", enabled: false, members: [] },
     { type: "faq", enabled: false, items: [] },
@@ -105,7 +110,15 @@ export function normalizeSections(stored: unknown, loveStory?: string | null): S
     seen.add(s.type);
     out.push({ ...d, ...s } as Section);
   }
-  for (const d of defaults) if (!seen.has(d.type)) out.push(d);
+  // A missing type goes right after the nearest earlier default type the site has, so a section
+  // added later (e.g. "Our traditions") lands in a sensible place rather than at the very end.
+  defaults.forEach((d, i) => {
+    if (seen.has(d.type)) return;
+    const before = defaults.slice(0, i).reverse().find((x) => seen.has(x.type));
+    const at = before ? out.findIndex((x) => x.type === before.type) + 1 : out.length;
+    out.splice(at, 0, d);
+    seen.add(d.type);
+  });
   return out;
 }
 
@@ -125,6 +138,7 @@ export function visibleSections(
         return o.hasEvents;
       case "travel":
       case "faq":
+      case "traditions":
         return s.items.length > 0;
       case "party":
         return s.members.length > 0;
