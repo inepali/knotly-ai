@@ -141,6 +141,21 @@ describe("saveSite: choosing a design (template)", () => {
     expect((await saveSite(keeping.sb, "u1", { ...input, templateId: T })).ok).toBe(true);
   });
 
+  it("starting fresh with a new design forgets the traditions added before", async () => {
+    const old = { ...site, template_id: "3f2b1c4d-0000-4000-8000-000000000009", traditions: ["hindu"] };
+    const fresh = tdb({ site: old, template: { id: T, key: "red_thread" } });
+    await saveSite(fresh.sb, "u1", { ...input, theme: undefined, templateId: T, freshStart: true });
+    expect(fresh.called("wedding_sites", "update")[0].args[0]).toMatchObject({ template_id: T, traditions: [] });
+
+    const keep = tdb({ site: old, template: { id: T, key: "red_thread" } });
+    await saveSite(keep.sb, "u1", { ...input, theme: undefined, templateId: T });
+    expect("traditions" in (keep.called("wedding_sites", "update")[0].args[0] as object)).toBe(false);
+
+    const same = tdb({ site: { ...old, template_id: T }, template: { id: T, key: "red_thread" } });
+    await saveSite(same.sb, "u1", { ...input, theme: undefined, templateId: T, freshStart: true });
+    expect("traditions" in (same.called("wedding_sites", "update")[0].args[0] as object)).toBe(false);
+  });
+
   it("still accepts a theme key from older clients", async () => {
     const { sb, called } = tdb({ site });
     await saveSite(sb, "u1", input);
