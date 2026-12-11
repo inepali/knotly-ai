@@ -89,7 +89,18 @@ const FRAME: Record<SiteLook["layout"]["photoFrame"], React.CSSProperties> = {
   border: { borderRadius: "var(--ws-radius)", padding: "8px", border: "1px solid var(--ws-accent)", background: "var(--ws-bg)" },
 };
 
-export default function WeddingSite({ site, registry = null }: { site: PublicSite; registry?: PublicRegistry | null }) {
+type PhotoSrc = (path: string) => string;
+
+export default function WeddingSite({
+  site,
+  registry = null,
+  photoSrc = sitePhotoUrl,
+}: {
+  site: PublicSite;
+  registry?: PublicRegistry | null;
+  /** Where photos load from. The admin template preview passes sample images. */
+  photoSrc?: PhotoSrc;
+}) {
   const date = formatWeddingDate(site.weddingDate);
   const cover = site.photos[0];
 
@@ -125,7 +136,7 @@ export default function WeddingSite({ site, registry = null }: { site: PublicSit
       {shown.map((s, i) => (
         <div key={s.type}>
           {i > 0 && shown[i - 1].type !== "hero" && <Divider look={site.look} />}
-          <SectionView s={s} site={site} date={date} cover={cover} registry={registry} />
+          <SectionView s={s} site={site} date={date} cover={cover} registry={registry} photoSrc={photoSrc} />
         </div>
       ))}
       <footer className="px-6 py-10 text-center text-xs opacity-60">
@@ -141,16 +152,18 @@ function SectionView({
   date,
   cover,
   registry,
+  photoSrc,
 }: {
   s: Section;
   site: PublicSite;
   date: string;
   cover?: PublicSite["photos"][number];
   registry: PublicRegistry | null;
+  photoSrc: PhotoSrc;
 }) {
   switch (s.type) {
     case "hero":
-      return <Hero site={site} subtitle={s.subtitle} date={date} cover={cover} />;
+      return <Hero site={site} subtitle={s.subtitle} date={date} cover={cover} photoSrc={photoSrc} />;
     case "story":
       return (
         <Block look={site.look} id="story">
@@ -241,7 +254,7 @@ function SectionView({
             {photos.map((p) => (
               <li key={p.path}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- public CDN image */}
-                <img src={sitePhotoUrl(p.path)} alt={p.caption || `${site.title} photo`} loading="lazy" decoding="async" className="aspect-square w-full object-cover" style={{ borderRadius: "var(--ws-radius-sm)" }} />
+                <img src={photoSrc(p.path)} alt={p.caption || `${site.title} photo`} loading="lazy" decoding="async" className="aspect-square w-full object-cover" style={{ borderRadius: "var(--ws-radius-sm)" }} />
               </li>
             ))}
           </ul>
@@ -282,7 +295,19 @@ function SectionView({
   }
 }
 
-function Hero({ site, subtitle, date, cover }: { site: PublicSite; subtitle?: string; date: string; cover?: PublicSite["photos"][number] }) {
+function Hero({
+  site,
+  subtitle,
+  date,
+  cover,
+  photoSrc,
+}: {
+  site: PublicSite;
+  subtitle?: string;
+  date: string;
+  cover?: PublicSite["photos"][number];
+  photoSrc: PhotoSrc;
+}) {
   const look = site.look;
   // Without a cover photo, photo layouts fall back to the original stacked one (just the words).
   const hero = cover || look.layout.hero === "text_only" ? look.layout.hero : "photo_full";
@@ -298,7 +323,7 @@ function Hero({ site, subtitle, date, cover }: { site: PublicSite; subtitle?: st
     cover && (
       // eslint-disable-next-line @next/next/no-img-element -- public CDN image with known size
       <img
-        src={sitePhotoUrl(cover.path)}
+        src={photoSrc(cover.path)}
         alt={cover.caption || site.title}
         width={cover.width}
         height={cover.height}
