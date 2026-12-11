@@ -51,17 +51,34 @@ export type NewEvent = {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** Merge one pack into the site: events the site doesn't have yet, explanations into "Our
+/** An event's name for matching: "Wedding ceremony (Vivaah)" and "wedding ceremony" are the same event. */
+export const eventNameKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** An event already on the wedding: from a pack (item) or added by the couple. */
+export type ExistingEvent = { item: string | null; name: string };
+
+/** Merge one pack into the site: events the wedding doesn't have yet (the same event from another
+ *  tradition, e.g. both packs' Mehndi or Reception, or one the couple added by name, counts as
+ *  had), explanations into "Our
  *  traditions" and FAQs into the FAQ section (both matched by title so nothing repeats), and the
  *  sections they need switched on. The couple's own edits are never overwritten. */
 export function mergePack(
   sections: Section[],
   packKey: string,
   pack: PackSnapshot,
-  existingEventItems: string[]
+  existing: ExistingEvent[]
 ): { sections: Section[]; events: NewEvent[]; added: { events: number; traditions: number; faqs: number } } {
   const events: NewEvent[] = pack.items
-    .filter((i) => i.kind === "event" && !existingEventItems.includes(i.item_key))
+    .filter(
+      (i) =>
+        i.kind === "event" &&
+        !existing.some((e) => e.item === i.item_key || eventNameKey(e.name) === eventNameKey(i.title))
+    )
     .map((i) => ({
       name: i.title.slice(0, 80),
       description: i.body || null,

@@ -17,7 +17,7 @@ import { hashSitePassword } from "@/lib/site-password";
 import { getProject } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
 import { loadTemplateChoices } from "@/lib/site-template-choices";
-import { mergePack, offeredPacks, packChoiceProblem, type PackSnapshot } from "@/lib/site-traditions";
+import { mergePack, offeredPacks, packChoiceProblem, type ExistingEvent, type PackSnapshot } from "@/lib/site-traditions";
 
 const text = (max: number) => z.string().trim().max(max);
 const url = z
@@ -191,6 +191,9 @@ export async function saveSite(sb: Sb, userId: string, input: unknown) {
     };
   }
 
+  // Starting fresh only counts when the design really changes.
+  const freshStart = p.data.freshStart && !!c.site && !!template && template.template_id !== c.site.template_id;
+
   const row = {
     project_id: c.project.id,
     slug: p.data.slug,
@@ -199,10 +202,13 @@ export async function saveSite(sb: Sb, userId: string, input: unknown) {
     title: p.data.title || null,
     sections,
     indexable: p.data.indexable,
-    // Only when the design really changes; the events those traditions added stay on the Guest List.
-    ...(p.data.freshStart && c.site && template && template.template_id !== c.site.template_id ? { traditions: [] } : {}),
+    ...(freshStart ? { traditions: [] } : {}),
     updated_at: new Date().toISOString(),
   };
+  if (freshStart) {
+    const cleared = await removeTraditionEvents(sb, c.project.id as string);
+    if (cleared) return fail(cleared);
+  }
   const { error } = c.site
     ? await sb.from("wedding_sites").update(row).eq("project_id", c.project.id)
     : await sb.from("wedding_sites").insert(row);
@@ -213,6 +219,21 @@ export async function saveSite(sb: Sb, userId: string, input: unknown) {
     return fail(error.message);
   }
   return ok({ slug: p.data.slug });
+}
+
+/** Starting fresh with a new design: take away the events the old design's traditions added.
+ *  An event a guest has already replied to stays (deleting it would delete their reply). */
+async function removeTraditionEvents(sb: Sb, projectId: string): Promise<string | null> {
+  const { data: evs, error } = await sb.from("wedding_events").select("id").eq("project_id", projectId).not("tradition_key", "is", null);
+  if (error) return error.message;
+  const ids = ((evs ?? []) as { id: string }[]).map((e) => e.id);
+  if (!ids.length) return null;
+  const { data: replied } = await sb.from("rsvp_responses").select("event_id").in("event_id", ids);
+  const keep = new Set(((replied ?? []) as { event_id: string }[]).map((r) => r.event_id));
+  const drop = ids.filter((id) => !keep.has(id));
+  if (!drop.length) return null;
+  const { error: delError } = await sb.from("wedding_events").delete().in("id", drop).eq("project_id", projectId);
+  return delError?.message ?? null;
 }
 
 export async function setSitePassword(sb: Sb, userId: string, input: unknown) {
@@ -349,18 +370,22 @@ export async function applyTraditions(sb: Sb, userId: string, input: unknown) {
   if (problem) return fail(problem);
   if (packs.length !== new Set(p.data.packs).size) return fail("That tradition isn't available right now.");
 
-  const { data: evRows } = await sb.from("wedding_events").select("tradition_key, tradition_item, sort").eq("project_id", pid);
-  const existing = (evRows ?? []) as { tradition_key: string | null; tradition_item: string | null; sort: number }[];
+  const { data: evRows } = await sb.from("wedding_events").select("name, tradition_item, sort").eq("project_id", pid);
+  const existing = (evRows ?? []) as { name: string; tradition_item: string | null; sort: number }[];
+  // Every event the wedding has, from any tradition or added by hand, so nothing is added twice.
+  const known: ExistingEvent[] = existing.map((e) => ({ item: e.tradition_item, name: e.name }));
   let sort = Math.max(-1, ...existing.map((e) => e.sort ?? 0)) + 1;
 
   let sections = normalizeSections(site.sections);
   const newEvents: (ReturnType<typeof mergePack>["events"][number] & { sort: number })[] = [];
   const added = { events: 0, traditions: 0, faqs: 0 };
   for (const pack of packs) {
-    const have = existing.filter((e) => e.tradition_key === pack.key).map((e) => e.tradition_item ?? "");
-    const m = mergePack(sections, pack.key, pack.published_snapshot!, have);
+    const m = mergePack(sections, pack.key, pack.published_snapshot!, known);
     sections = m.sections;
-    for (const e of m.events) newEvents.push({ ...e, sort: sort++ });
+    for (const e of m.events) {
+      newEvents.push({ ...e, sort: sort++ });
+      known.push({ item: e.tradition_item, name: e.name });
+    }
     added.events += m.added.events;
     added.traditions += m.added.traditions;
     added.faqs += m.added.faqs;
