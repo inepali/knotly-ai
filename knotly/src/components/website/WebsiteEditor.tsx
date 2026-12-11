@@ -13,7 +13,9 @@ import {
   setSitePasswordAction,
 } from "@/app/client/dashboard/actions";
 import type { loadSiteEditor } from "@/lib/actions/website";
-import { ADDON_SECTIONS, SECTION_LABELS, THEMES, type Section, type ThemeKey } from "@/lib/wedding-site";
+import { ADDON_SECTIONS, SECTION_LABELS, type Section } from "@/lib/wedding-site";
+import { mediaUrl } from "@/lib/storage/areas";
+import type { TemplateChoice } from "@/lib/site-template-choices";
 import SectionFields from "./SectionFields";
 import SitePhotos from "./SitePhotos";
 
@@ -29,7 +31,10 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
   const pw = useAction();
   const [slug, setSlug] = useState(site.slug);
   const [title, setTitle] = useState(site.title);
-  const [theme, setTheme] = useState<ThemeKey>(site.theme);
+  const [templateId, setTemplateId] = useState<string | null>(site.templateId);
+  const [palette, setPalette] = useState<string | null>(site.palette);
+  // A new site starts with the chosen template's sections, until the couple edits them.
+  const [sectionsEdited, setSectionsEdited] = useState(site.exists);
   const [indexable, setIndexable] = useState(site.indexable);
   const [sections, setSections] = useState<Section[]>(site.sections);
   const [open, setOpen] = useState<string | null>(null);
@@ -42,13 +47,23 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
       set(v);
       setDirty(true);
     };
-  const setSection = (i: number, s: Section) => touch(setSections)(sections.map((x, j) => (j === i ? s : x)));
+  const editSections = (next: Section[]) => {
+    setSectionsEdited(true);
+    touch(setSections)(next);
+  };
+  const setSection = (i: number, s: Section) => editSections(sections.map((x, j) => (j === i ? s : x)));
+  const chooseTemplate = (t: TemplateChoice) => {
+    setTemplateId(t.id);
+    setPalette(null);
+    setDirty(true);
+    if (!site.exists && !sectionsEdited) setSections(t.starterSections);
+  };
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= sections.length) return;
     const next = [...sections];
     [next[i], next[j]] = [next[j], next[i]];
-    touch(setSections)(next);
+    editSections(next);
   };
   const url = `${baseUrl}${site.slug}`;
   const published = !!site.publishedAt;
@@ -110,25 +125,13 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
           Title
           <input className={`${fieldClasses} mt-1 max-w-md`} placeholder={data.partnerNames ?? "Priya & Sam"} value={title} onChange={(e) => touch(setTitle)(e.target.value)} />
         </label>
-        <fieldset>
-          <legend className="text-sm">Theme</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(Object.keys(THEMES) as ThemeKey[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={theme === k}
-                onClick={() => touch(setTheme)(k)}
-                className={clsx("rounded-xl border p-2 text-xs", theme === k ? "border-cyan-500 ring-2 ring-cyan-200" : "border-gray-200")}
-              >
-                <span className="flex h-8 w-20 items-center justify-center rounded-lg" style={{ background: THEMES[k].bg, color: THEMES[k].ink, fontFamily: THEMES[k].font === "serif" ? "Georgia, serif" : "system-ui" }}>
-                  <span style={{ color: THEMES[k].accent }}>Aa</span>
-                </span>
-                <span className="mt-1 block">{THEMES[k].name}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <TemplatePicker
+          templates={data.templates}
+          templateId={templateId}
+          palette={palette}
+          onTemplate={chooseTemplate}
+          onPalette={(k) => touch(setPalette)(k)}
+        />
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5" checked={indexable} onChange={(e) => touch(setIndexable)(e.target.checked)} />
           <span>
@@ -180,7 +183,7 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
           type="button"
           color="cyan"
           disabled={save.pending || !dirty}
-          onClick={() => save.run(() => saveSiteAction({ slug, title, theme, indexable, sections }), () => setDirty(false), "Saved.")}
+          onClick={() => save.run(() => saveSiteAction({ slug, title, templateId: templateId ?? undefined, palette, indexable, sections }), () => setDirty(false), "Saved.")}
         >
           {save.pending ? "Saving…" : site.exists ? "Save changes" : "Create my site"}
         </Button>
@@ -220,5 +223,91 @@ export default function WebsiteEditor({ data, baseUrl }: { data: Data; baseUrl: 
         <p className="text-sm text-gray-500">Create your site to add photos and a password.</p>
       )}
     </div>
+  );
+}
+
+/** The website designs a couple can choose, and the chosen design's color sets. */
+function TemplatePicker({
+  templates,
+  templateId,
+  palette,
+  onTemplate,
+  onPalette,
+}: {
+  templates: TemplateChoice[];
+  templateId: string | null;
+  palette: string | null;
+  onTemplate: (t: TemplateChoice) => void;
+  onPalette: (key: string) => void;
+}) {
+  const chosen = templates.find((t) => t.id === templateId) ?? null;
+  const shownPalette = chosen ? (chosen.palettes.some((p) => p.key === palette) ? palette : chosen.defaultPalette) : null;
+  if (!templates.length) return null;
+  return (
+    <fieldset>
+      <legend className="text-sm">Design</legend>
+      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {templates.map((t) => {
+          const p = t.palettes.find((x) => x.key === (t.id === templateId ? shownPalette : t.defaultPalette)) ?? t.palettes[0];
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={t.id === templateId}
+              onClick={() => onTemplate(t)}
+              className={clsx(
+                "overflow-hidden rounded-xl border text-left text-xs transition-colors",
+                t.id === templateId ? "border-cyan-600 ring-2 ring-cyan-200" : "border-gray-200 hover:border-gray-300"
+              )}
+            >
+              {t.previewPath ? (
+                // eslint-disable-next-line @next/next/no-img-element -- small preview of a published design
+                <img src={mediaUrl("sites", t.previewPath)} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
+              ) : (
+                <span className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1" style={{ background: p?.bg, color: p?.ink }}>
+                  <span className="text-lg" style={{ color: p?.accent, fontFamily: "Georgia, serif" }}>
+                    A &amp; B
+                  </span>
+                  <span className="h-1.5 w-10 rounded-full" style={{ background: p?.soft }} />
+                </span>
+              )}
+              <span className="block p-2">
+                <span className="block text-sm font-medium text-gray-900">{t.name}</span>
+                {t.tags.length > 0 && <span className="block truncate text-gray-500">{t.tags.join(" · ")}</span>}
+                {t.archived && <span className="block text-amber-700">No longer offered to new sites</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {chosen?.description && <p className="mt-2 text-xs text-gray-600">{chosen.description}</p>}
+      {chosen && chosen.palettes.length > 1 && (
+        <div className="mt-3">
+          <p className="text-sm">Colors</p>
+          <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Colors">
+            {chosen.palettes.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                role="radio"
+                aria-checked={shownPalette === p.key}
+                onClick={() => onPalette(p.key)}
+                className={clsx(
+                  "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs",
+                  shownPalette === p.key ? "border-cyan-600 ring-2 ring-cyan-200" : "border-gray-200"
+                )}
+              >
+                <span className="flex" aria-hidden="true">
+                  {[p.bg, p.accent, p.soft].map((c, i) => (
+                    <span key={i} className="-ml-1 h-4 w-4 rounded-full ring-1 ring-black/10 first:ml-0" style={{ background: c }} />
+                  ))}
+                </span>
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </fieldset>
   );
 }
