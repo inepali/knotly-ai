@@ -67,6 +67,8 @@ export const SaveSiteInput = z.object({
   title: text(80).default(""),
   sections: z.array(SectionInput).max(20),
   indexable: z.boolean().default(false),
+  /** The couple chose to start fresh with a new design: also forget the traditions added before. */
+  freshStart: z.boolean().default(false),
 });
 export type SaveSiteInput = z.input<typeof SaveSiteInput>;
 
@@ -197,6 +199,8 @@ export async function saveSite(sb: Sb, userId: string, input: unknown) {
     title: p.data.title || null,
     sections,
     indexable: p.data.indexable,
+    // Only when the design really changes; the events those traditions added stay on the Guest List.
+    ...(p.data.freshStart && c.site && template && template.template_id !== c.site.template_id ? { traditions: [] } : {}),
     updated_at: new Date().toISOString(),
   };
   const { error } = c.site
