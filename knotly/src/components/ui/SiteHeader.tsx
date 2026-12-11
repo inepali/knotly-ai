@@ -8,8 +8,7 @@ import { Logo } from "./Logo";
 import { buttonClasses } from "@/components/ui/fields";
 
 const links = [
-  ["How it works", "/#how"],
-  ["Planning tools", "/#planning"],
+  ["For couples", "/for-couples"],
   ["For vendors", "/for-vendors"],
   ["Find vendors", "/wedding-vendors"],
   ["Contact", "/contact"],

@@ -71,14 +71,16 @@ function StepNumber({ n }: { n: number }) {
   );
 }
 
-/** Numbered steps as cards in a row (stacked on phones). */
-export function StepCards({ steps }: { steps: { title: string; body: string }[] }) {
+/** Numbered steps as cards in a row (stacked on phones). `tag` puts a small label above a step's
+ *  title (the home page marks each step "Couple" or "Vendor"); `cols={2}` keeps two per row (for a narrow column). */
+export function StepCards({ steps, cols = 3 }: { steps: { title: string; body: string; tag?: string }[]; cols?: 2 | 3 }) {
   return (
-    <ol className="grid gap-4 sm:grid-cols-3">
+    <ol className={clsx("grid gap-4", cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
       {steps.map((s, i) => (
         <li key={s.title} className="flex gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200/70">
           <StepNumber n={i + 1} />
           <div>
+            {s.tag && <p className="mb-1 text-xs font-semibold tracking-wide text-cyan-700 uppercase">{s.tag}</p>}
             <h3 className="font-display text-lg font-bold tracking-tight text-gray-900">{s.title}</h3>
             <p className="mt-1 text-[0.9375rem] leading-6 text-gray-600">{s.body}</p>
           </div>

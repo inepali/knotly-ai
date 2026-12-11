@@ -1,6 +1,6 @@
-// src/app/page.tsx — home: what Knotly does, for couples first, in one short scroll.
-// Kept deliberately short (about 200 words): one idea per section, no price lists (those live on
-// their own pages), vendors get one strip that links to /for-vendors.
+// src/app/page.tsx — home: a short front door for both sides of the marketplace. One shared line on
+// what Knotly is, then two equal doors (couples, vendors); each side goes deeper on its own page
+// (/for-couples, /for-vendors). Kept to about 200 words, no price lists.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -11,7 +11,8 @@ import HeroPicture from "@/components/home/HeroPicture";
 import { KNOTLY_ADDRESS, KNOTLY_SOCIAL_URLS, OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, organizationNode, websiteNode } from "@/lib/vendor-seo";
 import { isPublicRelease } from "@/lib/release";
-import { DarkBand, Eyebrow, Icon, IconCard, SectionHeading, StepCards, type IconName } from "@/components/marketing/Marketing";
+import { AudienceDoors } from "@/components/home/AudienceDoors";
+import { CheckList, Eyebrow, SectionHeading, StepCards } from "@/components/marketing/Marketing";
 
 export const revalidate = 3600;
 
@@ -29,17 +30,25 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
+// One loop that shows both sides, so each side sees the other is there.
 const STEPS = [
-  { title: "Post your wedding", body: "Date, city, guests and budget." },
-  { title: "Vendors send prices", body: "Only ones free on your date." },
-  { title: "Compare and book", body: "All in one inbox." },
+  { tag: "Couple", title: "Post your wedding", body: "Date, city, guests and budget." },
+  { tag: "Vendor", title: "Get the lead", body: "Only vendors free on the date who fit." },
+  { tag: "Vendor", title: "Send a price", body: "Your assistant drafts it, you approve." },
+  { tag: "Couple", title: "Compare and book", body: "All in one inbox." },
 ];
 
-const TOOLS: { icon: IconName; title: string; body: string }[] = [
-  { icon: "chat", title: "Messages", body: "Every vendor in one inbox." },
-  { icon: "chart", title: "Budget", body: "Booked and left, by category." },
-  { icon: "guests", title: "Guest list", body: "Replies and plus-ones." },
-  { icon: "inbox", title: "Estimates", body: "Compare side by side." },
+const SIDES = [
+  {
+    title: "For couples",
+    items: ["Free prices from vendors who fit", "Budget, guests and messages in one place", "Look for the Verified by Knotly badge"],
+    link: { href: "/for-couples", label: "More for couples" },
+  },
+  {
+    title: "For vendors",
+    items: ["Leads that fit your date, area and prices", "An assistant drafts replies, you approve", "A free public page on Google"],
+    link: { href: "/for-vendors", label: "More for vendors" },
+  },
 ];
 
 export default function Home() {
@@ -52,92 +61,69 @@ export default function Home() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main id="main" className="flex-1">
-        {/* Hero: the idea in one sentence on the left, the same idea as a picture on the right */}
+        {/* Hero: one shared line, then two equal doors */}
         <section className="relative overflow-hidden py-12 sm:py-20">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem] bg-gradient-to-b from-cyan-50/70 to-transparent"
           />
           <Container>
-            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-              <div>
-                <Eyebrow className="bg-white">Free for couples · Charlotte &amp; the Carolinas</Eyebrow>
-                <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-gray-900 sm:text-6xl sm:leading-[1.05]">
-                  Tell us about your wedding. <span className="text-cyan-600">Vendors who are free send you prices.</span>
-                </h1>
-                <p className="mt-5 max-w-xl text-lg text-gray-600">Find photographers, DJs, florists and more, without calling around.</p>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <Button href={coupleCta.href} color="cyan" size="lg">
-                    {coupleCta.label}
-                  </Button>
-                  <Button href="/wedding-vendors" variant="outline" size="lg">
-                    Browse vendors
-                  </Button>
-                </div>
-                <p className="mt-6 text-sm text-gray-600">
-                  Wedding vendor?{" "}
-                  <Link href="/for-vendors" className="font-semibold text-cyan-700 underline">
-                    Join free →
-                  </Link>
-                </p>
+            <div className="mx-auto max-w-3xl text-center">
+              <Eyebrow className="bg-white">Charlotte &amp; the Carolinas</Eyebrow>
+              <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-gray-900 sm:text-6xl sm:leading-[1.05]">
+                Knotly matches couples with wedding vendors <span className="text-cyan-600">who are free on their date.</span>
+              </h1>
+            </div>
+            <div className="mx-auto mt-10 max-w-5xl">
+              <AudienceDoors couplesOpen={couplesOpen} coupleCta={coupleCta} />
+            </div>
+          </Container>
+        </section>
+
+        {/* How it works: both sides in one loop, with the picture beside it */}
+        <section id="how" className="scroll-mt-8 border-t border-gray-100 bg-gray-50 py-16">
+          <Container>
+            <SectionHeading title="How Knotly works" className="mb-8" />
+            <div className="grid items-center gap-10 lg:grid-cols-5">
+              <div className="lg:col-span-3">
+                <StepCards steps={STEPS} cols={2} />
               </div>
-              <div className="mx-auto w-full max-w-md">
+              <div className="mx-auto w-full max-w-md lg:col-span-2">
                 <HeroPicture />
               </div>
             </div>
           </Container>
         </section>
 
-        {/* How it works */}
-        <section id="how" className="scroll-mt-8 border-t border-gray-100 bg-gray-50 py-16">
+        {/* What each side gets, equal weight */}
+        <section className="py-16">
           <Container>
-            <SectionHeading title="How it works" className="mb-8" />
-            <StepCards steps={STEPS} />
-            {/* Accurate on purpose: verification is optional for NC/SC vendors, so we point to the badge
-                rather than claiming every vendor is verified (vendor-referrals-verification-spec.md). */}
-            <p className="mt-6 flex items-center gap-2 text-sm text-gray-600">
-              <Icon name="shield" className="text-cyan-700" />
-              Look for the <strong className="font-semibold text-gray-900">Verified by Knotly</strong> badge.
-            </p>
-          </Container>
-        </section>
-
-        {/* Planning tools */}
-        <section id="planning" className="scroll-mt-8 py-16">
-          <Container>
-            <SectionHeading
-              title="Plan it all in one place"
-              lead="The basics are free. Add a wedding website, RSVPs and more when you need them."
-              className="mb-8"
-            />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {TOOLS.map((t) => (
-                <IconCard key={t.title} icon={t.icon} title={t.title} body={t.body} />
+            <div className="grid gap-4 md:grid-cols-2">
+              {SIDES.map((side) => (
+                <div key={side.title} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70 sm:p-8">
+                  <h2 className="font-display text-2xl font-bold tracking-tight text-gray-900">{side.title}</h2>
+                  <CheckList className="mt-5" items={side.items} />
+                  <Link href={side.link.href} className="mt-6 inline-block text-sm font-semibold text-cyan-700 hover:underline">
+                    {side.link.label} →
+                  </Link>
+                </div>
               ))}
             </div>
           </Container>
         </section>
 
-        {/* Vendors: one strip, the details live on /for-vendors */}
-        <section id="vendors" className="scroll-mt-8 pb-16">
-          <Container>
-            <DarkBand eyebrow="For wedding vendors" title="Get leads that fit your date and prices.">
-              <Button href="/for-vendors" color="white" size="lg">
-                How it works for vendors →
-              </Button>
-            </DarkBand>
-          </Container>
-        </section>
-
-        {/* Final call to action */}
+        {/* Final call to action, both sides */}
         <section className="pb-20">
           <Container>
-            <div className="mx-auto max-w-2xl rounded-3xl bg-cyan-700 px-6 py-12 text-center text-white">
+            <div className="mx-auto max-w-3xl rounded-3xl bg-cyan-700 px-6 py-12 text-center text-white">
               <h2 className="font-display text-3xl font-bold tracking-tight">Ready when you are</h2>
               <p className="mt-3 text-cyan-50">It takes a few minutes, and it&apos;s free.</p>
-              <div className="mt-8">
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <Button href={coupleCta.href} color="white" size="lg">
                   {coupleCta.label}
+                </Button>
+                <Button href="/signup?role=vendor" color="white" size="lg">
+                  Join as a vendor, free
                 </Button>
               </div>
             </div>
