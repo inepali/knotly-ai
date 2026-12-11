@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { THEMES, type ThemeKey } from "./wedding-site";
 import { FONTS, TemplateDesign, contrastRatio, legacyDesign, paletteContrast, resolveLook } from "./site-templates";
-import { themeStyle } from "@/components/website/theme";
+import { headingStyle, themeStyle } from "@/components/website/theme";
 
 const KEYS = Object.keys(THEMES) as ThemeKey[];
 
@@ -36,6 +36,18 @@ describe("legacy themes", () => {
     }
   });
 
+  it("keeps the original corners, plain background and headings", () => {
+    for (const k of KEYS) {
+      const s = themeStyle(k) as unknown as Record<string, string>;
+      expect(s["--ws-radius"]).toBe("1rem"); // Tailwind rounded-2xl
+      expect(s["--ws-radius-sm"]).toBe("0.75rem"); // rounded-xl
+      expect(s.backgroundImage).toBeUndefined();
+      const look = resolveLook(legacyDesign(k), null, k);
+      expect(headingStyle(look)).toEqual({ fontFamily: "var(--ws-display)", fontWeight: 400 });
+      expect(look.layout).toEqual({ hero: "photo_full", sections: "plain", divider: "none", radius: "soft", photoFrame: "none" });
+    }
+  });
+
   it("the migration seeds the same colors as THEMES", () => {
     const sql = readFileSync(fileURLToPath(new URL("../../supabase/migrations/20261210170000_site_templates.sql", import.meta.url)), "utf8");
     for (const k of KEYS) {
@@ -57,6 +69,7 @@ describe("TemplateDesign", () => {
     const d = design();
     expect(TemplateDesign.safeParse({ ...d, fonts: { ...d.fonts, display: "comic_sans" } }).success).toBe(false);
     expect(TemplateDesign.safeParse({ ...d, layout: { ...d.layout, hero: "carousel" } }).success).toBe(false);
+    expect(TemplateDesign.safeParse({ ...d, layout: { ...d.layout, hero: "photo_overlay" } }).success).toBe(true);
     expect(TemplateDesign.safeParse({ ...d, pattern: { kind: "builtin", key: "zebra", opacity: 0.05 } }).success).toBe(false);
   });
 
@@ -82,6 +95,37 @@ describe("TemplateDesign", () => {
     for (const bad of ["https://evil.example/x.png", "../secret", "site-templates/x/../../y.png"]) {
       expect(TemplateDesign.safeParse(design({ pattern: { kind: "image", path: bad, opacity: 0.05 } })).success).toBe(false);
     }
+  });
+});
+
+describe("fonts", () => {
+  it("every non-system font points at a variable declared in site-fonts.ts", () => {
+    const src = readFileSync(fileURLToPath(new URL("./site-fonts.ts", import.meta.url)), "utf8");
+    for (const [key, f] of Object.entries(FONTS)) {
+      if (key.startsWith("system_")) continue;
+      const v = f.stack.match(/^var\((--wsf-[a-z-]+)\)/)?.[1];
+      expect(v, key).toBeTruthy();
+      expect(src, key).toContain(`variable: "${v}"`);
+    }
+  });
+});
+
+describe("theme styles", () => {
+  it("adds a pattern only when the template has one", () => {
+    const look = resolveLook(design({ pattern: { kind: "builtin", key: "lattice", opacity: 0.05 } }), null);
+    expect((themeStyle(look) as Record<string, unknown>).backgroundImage).toMatch(/^url\("data:image\/svg\+xml/);
+  });
+
+  it("sets rounder or square corners", () => {
+    const round = themeStyle(resolveLook(design({ layout: { ...legacyDesign("classic").layout, radius: "round" } }), null)) as Record<string, unknown>;
+    const none = themeStyle(resolveLook(design({ layout: { ...legacyDesign("classic").layout, radius: "none" } }), null)) as Record<string, unknown>;
+    expect(round["--ws-radius"]).toBe("1.75rem");
+    expect(none["--ws-radius"]).toBe("0");
+  });
+
+  it("styles headings from the template", () => {
+    const look = resolveLook(design({ fonts: { display: "cinzel", body: "lora", headingWeight: 600, headingCase: "upper" } }), null);
+    expect(headingStyle(look)).toMatchObject({ fontWeight: 600, textTransform: "uppercase" });
   });
 });
 

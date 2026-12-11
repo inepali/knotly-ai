@@ -7,26 +7,28 @@ import { THEMES, type ThemeKey } from "./wedding-site";
 
 // ---------- option sets (code-owned) ----------
 
-/** Fonts admins can choose. `system_*` keep the original five themes identical; the rest are
- *  loaded with next/font in a later step (until then they fall back to the same family stack). */
+/** Fonts admins can choose. `system_*` keep the original five themes identical; the rest come
+ *  from src/lib/site-fonts.ts (next/font, --wsf-* variables, downloaded only when used). */
 export const FONTS = {
   system_serif: { name: "Classic serif (system)", stack: 'ui-serif, Georgia, Cambria, "Times New Roman", serif' },
   system_sans: { name: "Clean sans (system)", stack: "ui-sans-serif, system-ui, sans-serif" },
-  cormorant: { name: "Cormorant Garamond", stack: '"Cormorant Garamond", ui-serif, Georgia, serif' },
-  playfair: { name: "Playfair Display", stack: '"Playfair Display", ui-serif, Georgia, serif' },
-  marcellus: { name: "Marcellus", stack: "Marcellus, ui-serif, Georgia, serif" },
-  cinzel: { name: "Cinzel", stack: "Cinzel, ui-serif, Georgia, serif" },
-  jakarta: { name: "Plus Jakarta Sans", stack: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif' },
-  montserrat: { name: "Montserrat", stack: "Montserrat, ui-sans-serif, system-ui, sans-serif" },
-  inter: { name: "Inter", stack: "Inter, ui-sans-serif, system-ui, sans-serif" },
-  lora: { name: "Lora", stack: "Lora, ui-serif, Georgia, serif" },
-  source_serif: { name: "Source Serif 4", stack: '"Source Serif 4", ui-serif, Georgia, serif' },
-  dm_sans: { name: "DM Sans", stack: '"DM Sans", ui-sans-serif, system-ui, sans-serif' },
-  great_vibes: { name: "Great Vibes", stack: '"Great Vibes", cursive' },
+  cormorant: { name: "Cormorant Garamond", stack: "var(--wsf-cormorant), ui-serif, Georgia, serif" },
+  playfair: { name: "Playfair Display", stack: "var(--wsf-playfair), ui-serif, Georgia, serif" },
+  marcellus: { name: "Marcellus", stack: "var(--wsf-marcellus), ui-serif, Georgia, serif" },
+  cinzel: { name: "Cinzel", stack: "var(--wsf-cinzel), ui-serif, Georgia, serif" },
+  jakarta: { name: "Plus Jakarta Sans", stack: "var(--wsf-jakarta), ui-sans-serif, system-ui, sans-serif" },
+  montserrat: { name: "Montserrat", stack: "var(--wsf-montserrat), ui-sans-serif, system-ui, sans-serif" },
+  inter: { name: "Inter", stack: "var(--wsf-inter), ui-sans-serif, system-ui, sans-serif" },
+  lora: { name: "Lora", stack: "var(--wsf-lora), ui-serif, Georgia, serif" },
+  source_serif: { name: "Source Serif 4", stack: "var(--wsf-source-serif), ui-serif, Georgia, serif" },
+  dm_sans: { name: "DM Sans", stack: "var(--wsf-dm-sans), ui-sans-serif, system-ui, sans-serif" },
+  great_vibes: { name: "Great Vibes", stack: "var(--wsf-great-vibes), cursive" },
 } as const;
 export type FontKey = keyof typeof FONTS;
 
-export const HERO_STYLES = ["photo_full", "photo_split", "framed", "text_only"] as const;
+/** photo_full: big photo, names under it (the original layout). photo_overlay: names over the
+ *  photo. photo_split: photo beside the names. framed: photo in an ornamental frame. text_only. */
+export const HERO_STYLES = ["photo_full", "photo_overlay", "photo_split", "framed", "text_only"] as const;
 export const SECTION_STYLES = ["plain", "cards", "bordered"] as const;
 export const DIVIDERS = ["none", "line", "motif", "pattern_band"] as const;
 export const RADII = ["none", "soft", "round"] as const;
