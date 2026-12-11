@@ -106,3 +106,44 @@ describe("photos", () => {
     expect(upd.photos.map((p) => p.path)).toEqual([photo(3).path, photo(1).path, photo(2).path]);
   });
 });
+
+describe("saveSite: choosing a design (template)", () => {
+  const T = "3f2b1c4d-0000-4000-8000-000000000001";
+  const tdb = (o: { site?: unknown; template?: { id: string; key: string } | null }) =>
+    mockSb(
+      {
+        couple_projects: { data: project },
+        wedding_sites: { data: o.site ?? null },
+        site_templates: { data: o.template ?? null },
+      },
+      { data: true }
+    );
+
+  it("saves a published template and color set (and the old theme key for the original five)", async () => {
+    const { sb, called } = tdb({ site, template: { id: T, key: "midnight" } });
+    const r = await saveSite(sb, "u1", { ...input, theme: undefined, templateId: T, palette: "default" });
+    expect(r.ok).toBe(true);
+    expect(called("wedding_sites", "update")[0].args[0]).toMatchObject({ template_id: T, palette: "default", theme: "midnight" });
+  });
+
+  it("leaves the theme alone for new designs like Gathbandhan", async () => {
+    const { sb, called } = tdb({ site, template: { id: T, key: "gathbandhan" } });
+    await saveSite(sb, "u1", { ...input, theme: undefined, templateId: T, palette: "rani_gold" });
+    const row = called("wedding_sites", "update")[0].args[0] as Record<string, unknown>;
+    expect(row).toMatchObject({ template_id: T, palette: "rani_gold" });
+    expect("theme" in row).toBe(false);
+  });
+
+  it("refuses a design that isn't published, unless the site already has it", async () => {
+    const draft = tdb({ site, template: null });
+    expect((await saveSite(draft.sb, "u1", { ...input, templateId: T })).ok).toBe(false);
+    const keeping = tdb({ site: { ...site, template_id: T }, template: null });
+    expect((await saveSite(keeping.sb, "u1", { ...input, templateId: T })).ok).toBe(true);
+  });
+
+  it("still accepts a theme key from older clients", async () => {
+    const { sb, called } = tdb({ site });
+    await saveSite(sb, "u1", input);
+    expect(called("wedding_sites", "update")[0].args[0]).toMatchObject({ theme: "classic" });
+  });
+});

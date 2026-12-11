@@ -1,7 +1,6 @@
 // src/components/invitations/PrintCard.tsx — one 5×7 inch card with a QR code to the website or RSVP.
 import { qrSvg } from "@/lib/qr";
 import { KIND_LABELS, TEMPLATES, type Kind } from "@/lib/invitations";
-import { THEMES } from "@/lib/wedding-site";
 import type { InvitationsData } from "@/lib/actions/invitations";
 
 export default function PrintCard({
@@ -19,7 +18,7 @@ export default function PrintCard({
 }) {
   const design = data.designs[kind];
   const t = TEMPLATES[design.template];
-  const c = THEMES[data.site?.theme ?? "classic"];
+  const c = data.colors;
   const border = t.border === "double" ? `6px double ${c.accent}` : t.border === "thin" ? `1px solid ${c.accent}` : "none";
   return (
     <section
