@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import clsx from "clsx";
 import "./globals.css";
 import { OG_BASE, siteUrl } from "@/lib/site";
+import { WebAnalytics } from "@/components/analytics/WebAnalytics";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -30,7 +31,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={clsx("h-full bg-gray-50 text-gray-900 antialiased", inter.variable, jakarta.variable)}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <WebAnalytics />
+      </body>
     </html>
   );
 }
