@@ -137,7 +137,7 @@ function Item({ slug, item }: { slug: string; item: PublicRegistry["items"][numb
           <input aria-label="Your name" placeholder="Your name (only the couple sees it)" maxLength={60} className={field} value={name} onChange={(e) => setName(e.target.value)} />
           <input aria-label="Note" placeholder="Note (optional)" maxLength={300} className={field} value={note} onChange={(e) => setNote(e.target.value)} />
           <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={honey} onChange={(e) => setHoney(e.target.value)} />
-          <button type="submit" disabled={pending || !name.trim()} className="rounded-lg px-3 py-2 font-semibold text-white disabled:opacity-50" style={{ background: "var(--ws-accent)" }}>
+          <button type="submit" disabled={pending || !name.trim()} className="rounded-lg px-3 py-2 font-semibold disabled:opacity-50" style={{ background: "var(--ws-accent)", color: "var(--ws-on-accent)" }}>
             {pending ? "Saving…" : "Mark as mine"}
           </button>
         </form>
@@ -171,7 +171,7 @@ function GiftNote({ slug, fundId, onDone }: { slug: string; fundId: string | nul
       <textarea aria-label="Note" placeholder="A note for the couple (optional)" rows={2} maxLength={500} className={field} value={note} onChange={(e) => setNote(e.target.value)} />
       <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={honey} onChange={(e) => setHoney(e.target.value)} />
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending || !name.trim()} className="rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--ws-accent)" }}>
+        <button type="submit" disabled={pending || !name.trim()} className="rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50" style={{ background: "var(--ws-accent)", color: "var(--ws-on-accent)" }}>
           {pending ? "Sending…" : "Send"}
         </button>
         <button type="button" className="text-sm underline" onClick={onDone}>Cancel</button>

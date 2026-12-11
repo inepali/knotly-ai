@@ -78,7 +78,7 @@ export default function PhotoUploader({ slug }: { slug: string }) {
     <div className="mx-auto mt-8 max-w-sm space-y-3 text-center">
       <input aria-label="Your name (optional)" placeholder="Your name (optional)" maxLength={60} className="w-full rounded-lg border border-black/10 bg-white/90 px-3 py-2 text-gray-900" value={name} onChange={(e) => setName(e.target.value)} />
       <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={honey} onChange={(e) => setHoney(e.target.value)} />
-      <button type="button" disabled={busy} onClick={() => input.current?.click()} className="w-full rounded-full px-6 py-3 font-semibold text-white disabled:opacity-50" style={{ background: "var(--ws-accent)" }}>
+      <button type="button" disabled={busy} onClick={() => input.current?.click()} className="w-full rounded-full px-6 py-3 font-semibold disabled:opacity-50" style={{ background: "var(--ws-accent)", color: "var(--ws-on-accent)" }}>
         {busy ? "Sending…" : "Choose photos"}
       </button>
       <input

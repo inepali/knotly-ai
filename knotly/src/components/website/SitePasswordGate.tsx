@@ -39,8 +39,8 @@ export default function SitePasswordGate({ slug, title, theme }: { slug: string;
         <button
           type="submit"
           disabled={pending || !pw}
-          className="mt-3 w-full rounded-lg px-3 py-2 font-semibold text-white disabled:opacity-50"
-          style={{ background: "var(--ws-accent)" }}
+          className="mt-3 w-full rounded-lg px-3 py-2 font-semibold disabled:opacity-50"
+          style={{ background: "var(--ws-accent)", color: "var(--ws-on-accent)" }}
         >
           {pending ? "Checking…" : "Enter"}
         </button>

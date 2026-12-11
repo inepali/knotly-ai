@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { THEMES, type ThemeKey } from "./wedding-site";
-import { FONTS, TemplateDesign, TemplateTraditions, contrastRatio, legacyDesign, paletteContrast, resolveLook } from "./site-templates";
+import { FONTS, TemplateDesign, TemplateTraditions, contrastRatio, legacyDesign, onAccent, paletteContrast, resolveLook } from "./site-templates";
 import { headingStyle, themeStyle } from "@/components/website/theme";
 
 const KEYS = Object.keys(THEMES) as ThemeKey[];
@@ -176,5 +176,18 @@ describe("TemplateTraditions", () => {
     expect(TemplateTraditions.safeParse({ mode: "pick_one", packs: ["hindu", "sikh"] }).success).toBe(true);
     expect(TemplateTraditions.safeParse({ mode: "any", packs: [] }).success).toBe(true);
     expect(TemplateTraditions.safeParse({ mode: "none", packs: [] }).success).toBe(true);
+  });
+});
+
+describe("button text on the accent", () => {
+  it("is white on dark accents and near-black on light ones", () => {
+    expect(onAccent("#8a6a3b")).toBe("#ffffff"); // Classic: unchanged
+    expect(onAccent("#111111")).toBe("#ffffff");
+    expect(onAccent("#d6b36a")).toBe("#111111"); // Midnight gold: was white text, hard to read
+    expect(onAccent("#f3c969")).toBe("#111111");
+  });
+  it("is set as a CSS variable", () => {
+    expect((themeStyle("midnight") as Record<string, unknown>)["--ws-on-accent"]).toBe("#111111");
+    expect((themeStyle("classic") as Record<string, unknown>)["--ws-on-accent"]).toBe("#ffffff");
   });
 });

@@ -267,7 +267,7 @@ function SectionView({
           <Heading look={site.look}>{SECTION_LABELS.rsvp}</Heading>
           <p className="mt-4 text-center opacity-80">We hope you can join us. Please let us know either way.</p>
           <p className="mt-6 text-center">
-            <a href={`/w/${site.slug}/rsvp`} className="inline-block rounded-full px-8 py-3 font-semibold text-white" style={{ background: "var(--ws-accent)" }}>
+            <a href={`/w/${site.slug}/rsvp`} className="inline-block rounded-full px-8 py-3 font-semibold" style={{ background: "var(--ws-accent)", color: "var(--ws-on-accent)" }}>
               RSVP
             </a>
           </p>
@@ -286,7 +286,7 @@ function SectionView({
           <Heading look={site.look}>{SECTION_LABELS.photos}</Heading>
           <p className="mt-4 text-center opacity-80">Took a great photo? Add it to our album. No app or account needed.</p>
           <p className="mt-6 text-center">
-            <a href={`/w/${site.slug}/photos`} className="inline-block rounded-full px-8 py-3 font-semibold text-white" style={{ background: "var(--ws-accent)" }}>
+            <a href={`/w/${site.slug}/photos`} className="inline-block rounded-full px-8 py-3 font-semibold" style={{ background: "var(--ws-accent)", color: "var(--ws-on-accent)" }}>
               Share your photos
             </a>
           </p>

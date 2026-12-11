@@ -4,7 +4,7 @@
 // Defaults (radius "soft", no pattern, heading weight 400) reproduce the original five themes.
 import type { CSSProperties } from "react";
 import type { ThemeKey } from "@/lib/wedding-site";
-import { legacyDesign, resolveLook, type SiteLook } from "@/lib/site-templates";
+import { legacyDesign, onAccent, resolveLook, type SiteLook } from "@/lib/site-templates";
 import { patternImage } from "@/lib/site-patterns";
 import { mediaUrl } from "@/lib/storage/areas";
 
@@ -38,6 +38,8 @@ export function themeStyle(lookOrKey: SiteLook | ThemeKey): CSSProperties {
     ["--ws-accent" as string]: p.accent,
     ["--ws-soft" as string]: p.soft,
     ["--ws-accent2" as string]: p.accent2 ?? p.accent,
+    // Button text on the accent color: white or near-black, whichever is easier to read.
+    ["--ws-on-accent" as string]: onAccent(p.accent),
     ["--ws-display" as string]: look.displayFont,
     ["--ws-heading-weight" as string]: String(look.headingWeight),
     ["--ws-radius" as string]: radius,
