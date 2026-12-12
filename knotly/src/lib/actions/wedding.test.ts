@@ -43,6 +43,22 @@ describe("saveWeddingDetails", () => {
     expect(called("couple_projects", "insert")[0].args[0]).toEqual({ couple_id: "u1", partner_names: "A & B" });
   });
 
+  it("creates the first wedding without asking for the new row back (RLS: membership comes from a trigger)", async () => {
+    const row = { id: "p1", partner_names: "Priya and Sam", needs: [] };
+    const { sb, called } = mockSb({ couple_projects: [{ data: null }, { data: null }, { data: row }] });
+    const r = await saveWeddingForm(sb, "u1", { partnerNames: "Priya and Sam", weddingDate: "2027-03-26", guestCount: 100 });
+    expect(r.ok && r.data.wedding).toEqual(row);
+    expect(called("couple_projects", "insert")).toHaveLength(1);
+    expect(called("couple_projects", "single")).toHaveLength(0); // no insert().select().single()
+    expect(called("couple_projects", "maybeSingle")).toHaveLength(2); // getProject before, read-back after
+  });
+
+  it("reports an insert error as is", async () => {
+    const { sb } = mockSb({ couple_projects: [{ data: null }, { error: { message: "boom" } }] });
+    const r = await saveWeddingForm(sb, "u1", { partnerNames: "A & B" });
+    expect(r.ok === false && r.error).toBe("boom");
+  });
+
   it("updates the existing project with only the fields sent", async () => {
     const { sb, called } = mockSb({ couple_projects: [{ data: { id: "p1" } }, { data: { id: "p1" } }] });
     await saveWeddingDetails(sb, "u1", { venue: "Crystal Ballroom" });
