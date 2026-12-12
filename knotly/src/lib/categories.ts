@@ -70,3 +70,21 @@ const NAMES = new Map<string, string>(VENDOR_CATEGORIES.map((c) => [c.slug, c.na
 export function categoryLabel(slug: string) {
   return NAMES.get(slug) ?? slug.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
+
+// "Get 3 Photographers" / "Get 1 DJ" on Our Wedding's list. Names that don't take a plain "s".
+const COUNT_NAMES: Record<string, [one: string, many: string]> = {
+  mc: ["Master of Ceremonies", "Masters of Ceremonies"],
+  ceremony_musicians: ["Ceremony / Cocktail Musician", "Ceremony / Cocktail Musicians"],
+  bartending: ["Bartending service", "Bartending services"],
+  dessert: ["Dessert vendor", "Dessert vendors"],
+  valet_parking: ["Valet Parking service", "Valet Parking services"],
+  transportation: ["Transportation provider", "Transportation providers"],
+};
+
+/** The category name to read after a count: 1 → "Photographer", 3 → "Photographers". */
+export function categoryCountName(slug: string, n: number) {
+  const special = COUNT_NAMES[slug];
+  if (special) return n === 1 ? special[0] : special[1];
+  const name = categoryLabel(slug);
+  return n === 1 ? name : `${name}s`;
+}
