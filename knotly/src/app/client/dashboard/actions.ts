@@ -100,6 +100,7 @@ import { deleteGift, importFromRegistry, markThanked, saveGift, type GiftIdInput
 import { createCheckoutSession } from "@/lib/stripe";
 import { requestSiteUrl, siteUrl } from "@/lib/site";
 import { getProject, saveWeddingForm, type SaveWeddingFormInput } from "@/lib/actions/wedding";
+import { requireWeddingPhone, saveWeddingContact, type SaveContactInput } from "@/lib/actions/couple-contact";
 import { advanceWaves, postProject, requestMoreEstimates, setRequestCap } from "@/lib/actions/posting";
 import { saveVenueDetails, type SaveVenueDetailsInput } from "@/lib/actions/venue";
 import { deletePartyMember, savePartyMember, type DeletePartyMemberInput, type SavePartyMemberInput } from "@/lib/actions/wedding-party";
@@ -143,9 +144,17 @@ export async function removeAvatarAction(): Promise<Result> {
   return { ok: true };
 }
 
+/** Our Wedding's input, plus the owner's phone and contact preferences from The basics. */
+export type OurWeddingInput = SaveWeddingFormInput & { contact?: SaveContactInput };
+
 /** Save Our Wedding. A new venue/area on a posted wedding re-measures vendors not yet answered. */
-async function saveWedding(sb: Parameters<typeof saveWeddingForm>[0], userId: string, input: SaveWeddingFormInput) {
+async function saveWedding(sb: Parameters<typeof saveWeddingForm>[0], userId: string, input: OurWeddingInput) {
   const r = await saveWeddingForm(sb, userId, input, { lookupPlace: placeDetails });
+  // The owner's phone (required before asking vendors) and no-text / no-call choices.
+  if (r.ok && input.contact) {
+    const c = await saveWeddingContact(sb, userId, input.contact);
+    if (!c.ok) return c;
+  }
   // A raised "Vendors" count on a posted wedding asks the next vendors in line (safe to repeat).
   if (r.ok && r.data.wedding.posted_at && input.needBudgets?.some((b) => b.cap !== undefined)) {
     const id = r.data.wedding.id as string;
@@ -158,7 +167,7 @@ async function saveWedding(sb: Parameters<typeof saveWeddingForm>[0], userId: st
   return r;
 }
 
-export async function saveWeddingAction(input: SaveWeddingFormInput): Promise<Result> {
+export async function saveWeddingAction(input: OurWeddingInput): Promise<Result> {
   const me = await coupleOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await saveWedding(me.sb, me.userId, input);
@@ -212,11 +221,14 @@ export async function deletePartyMemberAction(input: DeletePartyMemberInput): Pr
 }
 
 /** Save the form, then post it, so "Post to vendors" always posts what's on screen. */
-export async function saveAndPostAction(input: SaveWeddingFormInput): Promise<Result & { matched?: Record<string, number> }> {
+export async function saveAndPostAction(input: OurWeddingInput): Promise<Result & { matched?: Record<string, number> }> {
   const me = await coupleOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const saved = await saveWedding(me.sb, me.userId, input);
   if (!saved.ok) return saved;
+  // No vendor is asked until the owner's phone is on file (no way to skip; only texts/calls opt out).
+  const phone = await requireWeddingPhone(me.sb);
+  if (!phone.ok) return phone;
   const posted = await postProject(me.sb, me.userId);
   if (!posted.ok) return posted;
   refresh();
@@ -226,6 +238,8 @@ export async function saveAndPostAction(input: SaveWeddingFormInput): Promise<Re
 export async function moreEstimatesAction(category: string): Promise<Result> {
   const me = await coupleOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
+  const phone = await requireWeddingPhone(me.sb);
+  if (!phone.ok) return phone;
   const r = await requestMoreEstimates(me.sb, me.userId, { category });
   if (!r.ok) return r;
   refresh();

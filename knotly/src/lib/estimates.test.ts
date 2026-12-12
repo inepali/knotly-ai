@@ -37,25 +37,41 @@ describe("isExpired", () => {
 
 describe("loadThreadUnlock", () => {
   const card = { vendor_id: "v1", business_name: "Golden Hour", phone: "704-555-0101", email: "hi@gh.com", website: null, instagram: "goldenhour" };
-  const rpcSb = (open: unknown, contact: unknown) =>
+  const rpcSb = (open: unknown, contact: unknown, couple: unknown = []) =>
     ({
       rpc: (name: string) =>
-        Promise.resolve({ data: name === "thread_messaging_open" ? open : contact, error: null }),
+        Promise.resolve({
+          data: name === "thread_messaging_open" ? open : name === "thread_couple_contact" ? couple : contact,
+          error: null,
+        }),
     }) as unknown as Parameters<typeof loadThreadUnlock>[0];
 
   it("returns the contact card once an estimate is opened", async () => {
     expect(await loadThreadUnlock(rpcSb(true, [card]), "t1")).toEqual({
       messagingOpen: true,
       contact: { vendorId: "v1", businessName: "Golden Hour", phone: "704-555-0101", email: "hi@gh.com", website: null, instagram: "goldenhour" },
+      coupleContact: null,
+    });
+  });
+
+  it("gives the vendor the couple's contact card once their estimate is opened", async () => {
+    const couple = { couple_id: "c1", full_name: "Priya Shah", phone: "+17045550100", email: "priya@test.invalid", no_text: true, no_call: false };
+    expect((await loadThreadUnlock(rpcSb(true, [], [couple]), "t1")).coupleContact).toEqual({
+      coupleId: "c1",
+      name: "Priya Shah",
+      phone: "+17045550100",
+      email: "priya@test.invalid",
+      noText: true,
+      noCall: false,
     });
   });
 
   it("is locked with no contact before", async () => {
-    expect(await loadThreadUnlock(rpcSb(false, []), "t1")).toEqual({ messagingOpen: false, contact: null });
+    expect(await loadThreadUnlock(rpcSb(false, []), "t1")).toEqual({ messagingOpen: false, contact: null, coupleContact: null });
   });
 
   it("treats an error as locked", async () => {
-    expect(await loadThreadUnlock(rpcSb(null, null), "t1")).toEqual({ messagingOpen: false, contact: null });
+    expect(await loadThreadUnlock(rpcSb(null, null), "t1")).toEqual({ messagingOpen: false, contact: null, coupleContact: null });
   });
 });
 
