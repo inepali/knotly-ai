@@ -358,3 +358,16 @@ describe("advanceWaves after a vendor is released from locked", () => {
     expect(admin.called("messages", "insert")).toHaveLength(0);
   });
 });
+
+describe("setRequestCap", () => {
+  it("sets the cap and refuses going below what's in use", async () => {
+    const { setRequestCap } = await import("./posting");
+    const a = mockSb({ couple_projects: { data: { id: "p1" } }, project_needs: { data: { estimate_cap: 5 } } }, { data: 3 });
+    const r = await setRequestCap(a.sb, "u", { category: "photographer", cap: 8 });
+    expect(r.ok).toBe(true);
+    expect(a.called("project_needs", "update")[0].args[0]).toEqual({ estimate_cap: 8 });
+    const b = mockSb({ couple_projects: { data: { id: "p1" } }, project_needs: { data: { estimate_cap: 5 } } }, { data: 3 });
+    const low = await setRequestCap(b.sb, "u", { category: "photographer", cap: 2 });
+    expect(low.ok === false && low.error).toMatch(/already have 3/);
+  });
+});
