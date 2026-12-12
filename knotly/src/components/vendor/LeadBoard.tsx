@@ -5,7 +5,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { panelClasses, buttonClasses, chipClasses } from "@/components/ui/fields";
-import { formatWeddingDate, telHref, type LeadBoardRow, type LeadStage } from "@/lib/lead-board";
+import { formatWeddingDate, type LeadBoardRow, type LeadStage } from "@/lib/lead-board";
+import CouplePhone from "@/components/vendor/CouplePhone";
 
 type Filter = "all" | LeadStage;
 
@@ -90,13 +91,7 @@ function LeadRow({ lead }: { lead: LeadBoardRow }) {
               )}
               <dt className="text-gray-500">Phone</dt>
               <dd>
-                {lead.contact!.phone ? (
-                  <a className="text-cyan-700 underline" href={telHref(lead.contact!.phone)}>
-                    {lead.contact!.phone}
-                  </a>
-                ) : (
-                  <span className="text-gray-500">Not shared</span>
-                )}
+                <CouplePhone phone={lead.contact!.phone} noText={lead.contact!.noText} noCall={lead.contact!.noCall} />
               </dd>
               <dt className="text-gray-500">Email</dt>
               <dd className="break-all">

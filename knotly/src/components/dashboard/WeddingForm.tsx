@@ -14,6 +14,7 @@ import { THREAD_STATUS_LABEL, type EstimateCardData } from "@/lib/estimates";
 import EstimateCard from "@/components/inbox/EstimateCard";
 import MetroSelect, { metroText, type MetroChoice } from "@/components/ui/MetroSelect";
 import MoreEstimatesButton from "@/components/dashboard/MoreEstimatesButton";
+import { formatPhone } from "@/lib/phone";
 
 /** What has happened since posting (read on the server; display only). */
 export type WeddingProgress = {
@@ -41,6 +42,12 @@ export type WeddingFormInitial = {
   /** Starting vendor count for a newly picked category (Admin → Pricing default_request_cap). */
   defaultCap?: number;
   postedAt: string | null;
+  /**
+   * The wedding owner's phone (required before vendors are asked) and no-text / no-call choices.
+   * Vendors see these once the couple opens their estimate. Null before the wedding is saved
+   * (the person saving it becomes the owner). The partner sees whether a phone is on file only.
+   */
+  contact: { isOwner: boolean; hasPhone: boolean; phone: string | null; noText: boolean; noCall: boolean } | null;
 };
 
 type Metro = MetroChoice;
@@ -78,6 +85,14 @@ export default function WeddingForm({
     loveStory: initial.loveStory,
     projectDetails: initial.projectDetails,
   });
+  // The owner's phone and contact choices. A new wedding's creator is its owner.
+  const isOwner = initial.contact?.isOwner ?? true;
+  const [contact, setContact] = useState({
+    phone: formatPhone(initial.contact?.phone),
+    noText: initial.contact?.noText ?? false,
+    noCall: initial.contact?.noCall ?? false,
+  });
+  const phoneOnFile = isOwner ? !!contact.phone.trim() : !!initial.contact?.hasPhone;
   // category -> budget text ("" = no budget); present key = needed
   const [needs, setNeeds] = useState<Record<string, string>>(
     Object.fromEntries(initial.needs.map((n) => [n.category, n.budget?.toString() ?? ""]))
@@ -122,6 +137,8 @@ export default function WeddingForm({
     // sent even when empty, so clearing the box clears the saved text
     loveStory: v.loveStory.trim(),
     projectDetails: v.projectDetails.trim(),
+    // Only the owner sends contact; a blank phone is caught before Continue / Post.
+    contact: isOwner && contact.phone.trim() ? { phone: contact.phone.trim(), noText: contact.noText, noCall: contact.noCall } : undefined,
     needs: Object.keys(needs),
     needBudgets: Object.entries(needs).map(([category, b]) => ({
       category,
@@ -131,7 +148,10 @@ export default function WeddingForm({
     })),
   });
 
-  const canPost = !!v.weddingDate && !!v.metro && Object.keys(needs).length > 0;
+  const canPost = !!v.weddingDate && !!v.metro && Object.keys(needs).length > 0 && phoneOnFile;
+  const PHONE_MISSING = isOwner
+    ? "Your phone number is required. Vendors see it only after you open their estimate, and you can choose no texts or no calls."
+    : "Your partner who created this wedding needs to add their phone number before vendors can be asked.";
   const posted = !!initial.postedAt;
 
   function save(then?: () => void) {
@@ -169,7 +189,7 @@ export default function WeddingForm({
   const neededCount = Math.max(initial.needs.length, picked.length);
 
   const done = [
-    !!initial.weddingDate && !!initial.metro, // 1. basics saved (what posting needs)
+    !!initial.weddingDate && !!initial.metro && !!initial.contact?.hasPhone, // 1. basics saved (what posting needs)
     initial.needs.length > 0, // 2. vendor types saved
     posted, // 3. posted
     estimatesIn > 0, // 4. at least one estimate
@@ -178,7 +198,7 @@ export default function WeddingForm({
   const current = Math.max(1, done.findIndex((d) => !d) + 1 || 5);
   const [view, setView] = useState(startStep && startStep >= 1 && startStep <= 5 ? startStep : current);
   const STEPS = [
-    { title: "The basics", heading: "Start with the basics", lead: "Your date and metro area are all vendors need to check they're free." },
+    { title: "The basics", heading: "Start with the basics", lead: "Your date and metro area are all vendors need to check they're free. Your phone stays private until you open an estimate." },
     { title: "Pick vendors", heading: "Pick your vendors", lead: "Tell us who you still need. Vendors quote on exactly this." },
     { title: "Post to vendors", heading: "Post to vendors", lead: "Vendors free on your date who fit your budget will send estimates." },
     { title: "Estimates in", heading: "Estimates coming in", lead: "Review an estimate to see the price. Then you can message that vendor." },
@@ -328,9 +348,20 @@ export default function WeddingForm({
                 <input inputMode="numeric" className={fieldClasses} value={v.budgetTotal} onChange={set("budgetTotal")} placeholder="30000" />
               </Field>
             </div>
+            <ContactFields
+              isOwner={isOwner}
+              hasPhone={!!initial.contact?.hasPhone}
+              value={contact}
+              onChange={(c) => setContact((s) => ({ ...s, ...c }))}
+            />
             <VenueRow initial={initial} />
             <StepFooter>
-              <button type="button" disabled={pending} onClick={() => save(() => setView(2))} className={buttonClasses("primary", "lg")}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => (phoneOnFile ? save(() => setView(2)) : setMessage({ tone: "bad", text: PHONE_MISSING }))}
+                className={buttonClasses("primary", "lg")}
+              >
                 {pending ? "Saving…" : "Continue"}
               </button>
             </StepFooter>
@@ -460,8 +491,17 @@ export default function WeddingForm({
                   ["Guests", guests ? guests.toLocaleString("en-US") : null, 1],
                   ["Budget", totalBudget ? money(totalBudget) : null, 1],
                   ["Vendors", picked.length ? picked.map((c) => c.name).join(", ") : null, 2],
+                  [
+                    "Your contact (after you open their estimate)",
+                    phoneOnFile
+                      ? [isOwner ? contact.phone.trim() : "Phone on file", contact.noText && "no texts", contact.noCall && "no calls"]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : null,
+                    1,
+                  ],
                 ].map(([k, val, go]) => (
-                  <div key={k as string} className={clsx("rounded-xl bg-gray-50 px-4 py-3", k === "Vendors" && "sm:col-span-2")}>
+                  <div key={k as string} className={clsx("rounded-xl bg-gray-50 px-4 py-3", (k === "Vendors" || String(k).startsWith("Your contact")) && "sm:col-span-2")}>
                     <dt className="text-sm text-gray-600">{k}</dt>
                     <dd className="mt-0.5 flex items-center justify-between gap-3 text-base font-semibold text-gray-900">
                       {val ?? <span className="font-normal text-gray-600">Not set</span>}
@@ -505,7 +545,9 @@ export default function WeddingForm({
             <StepFooter
               hint={
                 !canPost
-                  ? "To post, add your date, metro area and at least one vendor type."
+                  ? phoneOnFile
+                    ? "To post, add your date, metro area and at least one vendor type."
+                    : "To post, add your date, metro area, at least one vendor type and your phone number (The basics)."
                   : posted
                     ? `Posted ${new Date(initial.postedAt!).toLocaleDateString("en-US", { dateStyle: "medium" })}. Adding a vendor type and updating asks vendors for that type only.`
                     : undefined
@@ -693,6 +735,67 @@ function VenueRow({ initial }: { initial: WeddingFormInitial }) {
         </Link>
       </div>
     </div>
+  );
+}
+
+/**
+ * The owner's phone (required) and contact choices. Vendors see these only after the couple opens
+ * their estimate. The partner can't change the owner's contact, so they see a note instead.
+ */
+function ContactFields({
+  isOwner,
+  hasPhone,
+  value,
+  onChange,
+}: {
+  isOwner: boolean;
+  hasPhone: boolean;
+  value: { phone: string; noText: boolean; noCall: boolean };
+  onChange: (v: Partial<{ phone: string; noText: boolean; noCall: boolean }>) => void;
+}) {
+  if (!isOwner) {
+    return (
+      <p className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-700">
+        {hasPhone
+          ? "Vendors contact the partner who created this wedding, using the phone they added."
+          : "The partner who created this wedding needs to add their phone number before vendors can be asked."}
+      </p>
+    );
+  }
+  return (
+    <fieldset className="space-y-3">
+      <label className="block">
+        <span className={labelClasses}>
+          Your phone <span className="text-red-700" aria-hidden="true">*</span>
+          <span className="sr-only"> (required)</span>
+        </span>
+        <input
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required
+          aria-required="true"
+          maxLength={25}
+          className={fieldClasses}
+          value={value.phone}
+          onChange={(e) => onChange({ phone: e.target.value })}
+          placeholder="(704) 555-0100"
+        />
+        <span className="mt-1 block text-sm text-gray-600">
+          Required. Vendors see it only after you open their estimate.
+        </span>
+      </label>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-base text-gray-800">
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" className="size-5 accent-cyan-700" checked={value.noText} onChange={(e) => onChange({ noText: e.target.checked })} />
+          No texts, please
+        </label>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" className="size-5 accent-cyan-700" checked={value.noCall} onChange={(e) => onChange({ noCall: e.target.checked })} />
+          No calls, please
+        </label>
+      </div>
+    </fieldset>
   );
 }
 

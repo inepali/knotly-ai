@@ -8,7 +8,7 @@ import { mailCounts } from "@/lib/mail-threads";
 import { DraftReview, MarkRead, ReplyBox } from "@/components/inbox/ThreadActions";
 import EstimateCard from "@/components/inbox/EstimateCard";
 import { loadThreadEstimates, loadThreadUnlock, lockedReplyNotice, type CoupleContact, type VendorContact } from "@/lib/estimates";
-import { telHref } from "@/lib/lead-board";
+import CouplePhone from "@/components/vendor/CouplePhone";
 import { agentLabel } from "@/lib/public-chat";
 import VendorTimelineCard from "@/components/timeline/VendorTimelineCard";
 import type { SharedTimeline } from "@/lib/timeline";
@@ -245,8 +245,8 @@ function CoupleContactCard({ contact }: { contact: CoupleContact }) {
       <p className="mb-2 font-medium text-gray-900">Contact {contact.name || "the couple"}</p>
       <ul className="space-y-1 text-gray-700">
         {contact.phone && (
-          <li>
-            Phone: <a className="text-cyan-700 underline" href={telHref(contact.phone)}>{contact.phone}</a>
+          <li className="flex gap-2">
+            Phone: <CouplePhone phone={contact.phone} noText={contact.noText} noCall={contact.noCall} />
           </li>
         )}
         {contact.email && (

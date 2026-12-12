@@ -55,12 +55,14 @@ describe("loadThreadUnlock", () => {
   });
 
   it("gives the vendor the couple's contact card once their estimate is opened", async () => {
-    const couple = { couple_id: "c1", full_name: "Priya Shah", phone: "+17045550100", email: "priya@test.invalid" };
+    const couple = { couple_id: "c1", full_name: "Priya Shah", phone: "+17045550100", email: "priya@test.invalid", no_text: true, no_call: false };
     expect((await loadThreadUnlock(rpcSb(true, [], [couple]), "t1")).coupleContact).toEqual({
       coupleId: "c1",
       name: "Priya Shah",
       phone: "+17045550100",
       email: "priya@test.invalid",
+      noText: true,
+      noCall: false,
     });
   });
 

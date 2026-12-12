@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatWeddingDate, listLeadBoard, telHref, toLeadBoardRow } from "./lead-board";
+import { formatWeddingDate, listLeadBoard, phoneRoutes, telHref, toLeadBoardRow } from "./lead-board";
 import { mockSb } from "./actions/test-utils";
 
 const base = {
@@ -17,6 +17,8 @@ const base = {
   contact_name: null,
   phone: null,
   email: null,
+  no_text: null,
+  no_call: null,
 };
 
 describe("toLeadBoardRow", () => {
@@ -33,10 +35,11 @@ describe("toLeadBoardRow", () => {
       contact_name: "Priya Shah",
       phone: "+17045550100",
       email: "priya@test.invalid",
+      no_call: true,
     });
     expect(r.stage).toBe("prospect");
     expect(r.revealedAt).toBe("2026-12-11T10:00:00Z");
-    expect(r.contact).toEqual({ name: "Priya Shah", phone: "+17045550100", email: "priya@test.invalid" });
+    expect(r.contact).toEqual({ name: "Priya Shah", phone: "+17045550100", email: "priya@test.invalid", noText: false, noCall: true });
   });
 
   it("treats an unknown stage as new", () => {
@@ -67,5 +70,23 @@ describe("formatting", () => {
   it("builds tel links", () => {
     expect(telHref("(704) 555-0100")).toBe("tel:7045550100");
     expect(telHref("+1 704 555 0100")).toBe("tel:+17045550100");
+  });
+});
+
+describe("phoneRoutes", () => {
+  const phone = "+17045550100";
+  it("allows calls and texts by default", () => {
+    expect(phoneRoutes({ phone, noText: false, noCall: false })).toEqual({ call: true, text: true, note: null });
+  });
+  it("respects no calls", () => {
+    expect(phoneRoutes({ phone, noText: false, noCall: true })).toMatchObject({ call: false, text: true, note: "Prefers texts, no calls." });
+  });
+  it("respects no texts", () => {
+    expect(phoneRoutes({ phone, noText: true, noCall: false })).toMatchObject({ call: true, text: false });
+  });
+  it("points to email or messages when both are off", () => {
+    const r = phoneRoutes({ phone, noText: true, noCall: true });
+    expect(r.call || r.text).toBe(false);
+    expect(r.note).toMatch(/email or Knotly messages/);
   });
 });

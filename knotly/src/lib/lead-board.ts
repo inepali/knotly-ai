@@ -19,7 +19,7 @@ export type LeadBoardRow = {
   stage: LeadStage;
   revealedAt: string | null;
   /** Only for prospects; always null for new leads. */
-  contact: { name: string | null; phone: string | null; email: string | null } | null;
+  contact: { name: string | null; phone: string | null; email: string | null; noText: boolean; noCall: boolean } | null;
 };
 
 type Raw = {
@@ -37,6 +37,8 @@ type Raw = {
   contact_name: string | null;
   phone: string | null;
   email: string | null;
+  no_text: boolean | null;
+  no_call: boolean | null;
 };
 
 /** Maps one database row. Contact details never leave this function for a 'new' lead. */
@@ -53,7 +55,10 @@ export function toLeadBoardRow(r: Raw): LeadBoardRow {
     venue: r.venue,
     stage,
     revealedAt: stage === "prospect" ? r.revealed_at : null,
-    contact: stage === "prospect" ? { name: r.contact_name, phone: r.phone, email: r.email } : null,
+    contact:
+      stage === "prospect"
+        ? { name: r.contact_name, phone: r.phone, email: r.email, noText: !!r.no_text, noCall: !!r.no_call }
+        : null,
   };
 }
 
@@ -79,3 +84,16 @@ export function formatWeddingDate(d: string | null) {
 
 /** A phone number as a tel: link target (digits and a leading +). */
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+
+/** How a vendor may reach the couple by phone, from their no-text / no-call choices. */
+export function phoneRoutes(c: { phone: string | null; noText: boolean; noCall: boolean }) {
+  const call = !!c.phone && !c.noCall;
+  const text = !!c.phone && !c.noText;
+  const note =
+    !c.phone ? null
+    : c.noCall && c.noText ? "Prefers no calls or texts. Reach out by email or Knotly messages."
+    : c.noCall ? "Prefers texts, no calls."
+    : c.noText ? "Prefers calls, no texts."
+    : null;
+  return { call, text, note };
+}

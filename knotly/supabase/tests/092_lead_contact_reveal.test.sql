@@ -3,7 +3,7 @@
 
 create function tap_tests.test_lcr_stages() returns setof text language plpgsql as $$
 begin
-  update profiles set full_name = 'Priya Shah', phone = '+17045550100' where id = tap_tests.id('a1');
+  update profiles set full_name = 'Priya Shah', phone = '+17045550100', contact_no_call = true where id = tap_tests.id('a1');
   update couple_projects set venue = 'The Foundry' where id = tap_tests.id('b1');
   insert into messages (thread_id, sender, status, body, payload)
   values (tap_tests.id('71'), 'system', 'sent', 'Posted wedding', '{"type":"project_post"}');
@@ -34,6 +34,8 @@ begin
                  'and email');
   return next is((select full_name from thread_couple_contact(tap_tests.id('71'))), 'Priya Shah',
                  'the conversation''s contact card has the couple''s name');
+  return next ok((select no_call and not no_text from vendor_lead_board() where thread_id = tap_tests.id('71')),
+                 'and the couple''s no-calls choice');
   perform tap_tests.logout();
 end $$;
 
@@ -63,6 +65,27 @@ begin
 
   perform tap_tests.login_anon();
   return next isnt(tap_tests.sqlstate_of('select * from vendor_lead_board()'), null, 'anon can''t call the board');
+  perform tap_tests.logout();
+end $$;
+
+create function tap_tests.test_lcr_my_contact() returns setof text language plpgsql as $$
+begin
+  update profiles set phone = '+17045550100', contact_no_text = true where id = tap_tests.id('a1');
+
+  perform tap_tests.login(tap_tests.id('a1'));
+  return next ok((select is_owner and has_phone and phone = '+17045550100' and no_text from my_wedding_contact()),
+                 'the owner sees their own phone and choices');
+  return next is(tap_tests.sqlstate_of('update profiles set contact_no_call = true where id = auth.uid()'), null,
+                 'and can change their choices');
+  perform tap_tests.logout();
+
+  update profiles set phone = null where id = tap_tests.id('a1');
+  perform tap_tests.login(tap_tests.id('a1'));
+  return next ok((select not has_phone from my_wedding_contact()), 'a missing phone shows as missing');
+  perform tap_tests.logout();
+
+  perform tap_tests.login(tap_tests.id('c1'));
+  return next is((select count(*)::int from my_wedding_contact()), 0, 'a vendor has no wedding contact');
   perform tap_tests.logout();
 end $$;
 

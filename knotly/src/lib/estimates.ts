@@ -91,9 +91,18 @@ export type CoupleContact = {
   name: string | null;
   phone: string | null;
   email: string | null;
+  noText: boolean;
+  noCall: boolean;
 };
 
-type CoupleContactRow = { couple_id: string; full_name: string | null; phone: string | null; email: string | null };
+type CoupleContactRow = {
+  couple_id: string;
+  full_name: string | null;
+  phone: string | null;
+  email: string | null;
+  no_text: boolean | null;
+  no_call: boolean | null;
+};
 
 /**
  * Whether this viewer may send messages here, the vendor's contact card if unlocked for the couple,
@@ -118,7 +127,14 @@ export async function loadThreadUnlock(sb: SupabaseClient, threadId: string) {
     : null;
   const cRow = (Array.isArray(coupleRows) ? coupleRows[0] : coupleRows) as CoupleContactRow | null | undefined;
   const coupleContact: CoupleContact | null = cRow?.couple_id
-    ? { coupleId: cRow.couple_id, name: cRow.full_name, phone: cRow.phone, email: cRow.email }
+    ? {
+        coupleId: cRow.couple_id,
+        name: cRow.full_name,
+        phone: cRow.phone,
+        email: cRow.email,
+        noText: !!cRow.no_text,
+        noCall: !!cRow.no_call,
+      }
     : null;
   return { messagingOpen: open === true, contact, coupleContact };
 }
