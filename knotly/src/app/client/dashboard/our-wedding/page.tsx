@@ -8,6 +8,7 @@ import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
 import PartnerCard from "@/components/dashboard/PartnerCard";
 import CoupleRequests from "@/components/requests/CoupleRequests";
+import RequestCaps from "@/components/requests/RequestCaps";
 import { loadCoupleRequests } from "@/lib/actions/direct-requests";
 import { effectiveStatus, type VenueStatus } from "@/lib/venue";
 import { loadMetros, metroChoices } from "@/lib/metros";
@@ -52,6 +53,15 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
     .maybeSingle();
   const requestLimits = limits as { direct_request_msg_limit: number; direct_request_max_reoffers: number } | null;
   const requests = project ? await loadCoupleRequests(sb, requestLimits?.direct_request_max_reoffers ?? 0) : [];
+  const { data: capNeeds } = project
+    ? await sb.from("project_needs").select("category, estimate_cap").eq("project_id", project.id)
+    : { data: [] };
+  const caps = await Promise.all(
+    ((capNeeds ?? []) as { category: string; estimate_cap: number }[]).map(async (n) => {
+      const { data: used } = await sb.rpc("request_slots_used", { p_project: project!.id, p_category: n.category });
+      return { category: n.category, cap: n.estimate_cap, used: typeof used === "number" ? used : 0 };
+    })
+  );
 
   const progress: WeddingProgress = {
     estimates: estimates.ok
@@ -115,6 +125,7 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
         }
       />
       <CoupleRequests cards={requests} msgLimit={requestLimits?.direct_request_msg_limit ?? 0} />
+      {project?.posted_at || requests.length ? <RequestCaps rows={caps} /> : null}
     </div>
   );
 }

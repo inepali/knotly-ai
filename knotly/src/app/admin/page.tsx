@@ -11,6 +11,7 @@ import { needCards } from "@/lib/admin/needs";
 import { ageLabel, etDateTime, parseRange } from "@/lib/admin/time";
 import { Badge, FilterBar, ReadinessBar, SignupChart, Stat, money, parseFilters, withParams } from "@/components/admin/dashboard/Bits";
 import { AdminChip } from "@/components/admin/dashboard/Assignee";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Knotly admin" };
 export const dynamic = "force-dynamic";
@@ -56,6 +57,27 @@ export default async function AdminHome(props: PageProps<"/admin">) {
     completed: mt.filter((m) => m.status === "completed" && inRange(m.completed_at)).length,
     noShow: mt.filter((m) => m.status === "no_show" && inRange(m.completed_at)).length,
   };
+
+  // Direct requests in the range (client-direct-request-spec.md §7): sent, outcomes, fees collected.
+  const [{ data: reqRows }, { data: reqFees }] = await Promise.all([
+    supabaseAdmin
+      .from("direct_requests")
+      .select("status, decline_reason, vendors(is_test)")
+      .gte("created_at", range.from.toISOString())
+      .lt("created_at", range.to.toISOString()),
+    supabaseAdmin
+      .from("wallet_transactions")
+      .select("amount_cents, vendors(is_test)")
+      .eq("kind", "direct_request")
+      .gte("created_at", range.from.toISOString())
+      .lt("created_at", range.to.toISOString()),
+  ]);
+  type ReqRow = { status: string; decline_reason: string | null; vendors: { is_test: boolean | null } | null };
+  const reqs = ((reqRows ?? []) as unknown as ReqRow[]).filter((r) => f.includeTest || !r.vendors?.is_test);
+  const reqCount = (st: string) => reqs.filter((r) => r.status === st).length;
+  const reqFeeCents = ((reqFees ?? []) as unknown as { amount_cents: number; vendors: { is_test: boolean | null } | null }[])
+    .filter((r) => f.includeTest || !r.vendors?.is_test)
+    .reduce((sum, r) => sum - r.amount_cents, 0);
 
   // Team workload (this week = last 7 days)
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
@@ -124,6 +146,12 @@ export default async function AdminHome(props: PageProps<"/admin">) {
           <Stat label="Support" value="—" sub="Help Scout (coming next)" />
           <Stat label="Wallet top-ups" value={money(money1.topupCents)} delta={delta(money1.topupCents / 100, money0.topupCents / 100)} />
           <Stat label="Lead fees charged" value={money(money1.leadFeeCents - money1.leadCreditCents)} sub={money1.leadCreditCents ? `${money(money1.leadCreditCents)} credited back` : undefined} />
+          <Stat
+            label="Direct requests"
+            value={reqs.length}
+            sub={`${reqCount("accepted")} accepted · ${reqCount("declined")} declined · ${reqCount("expired")} expired`}
+          />
+          <Stat label="Request fees charged" value={money(reqFeeCents)} />
           <Stat label="Website Assistant" value={money1.waActive} sub={`${money1.waTrialing} on trial`} />
           <Stat label="Waitlist" value={money1.waitlistCouples + money1.waitlistVendors} sub={`${money1.waitlistCouples} couples · ${money1.waitlistVendors} vendors`} />
         </div>
