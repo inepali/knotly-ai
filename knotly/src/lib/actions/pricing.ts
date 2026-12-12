@@ -84,7 +84,7 @@ export async function loadPricing(admin: Sb) {
       .order("metro_slug", { ascending: true, nullsFirst: true }),
     admin.from("metros").select("slug, name, state").order("name"),
   ]);
-  const all = (rows ?? []) as PricingRow[];
+  const all = (rows ?? []) as unknown as PricingRow[];
   const used = new Set(all.map((r) => r.metro_slug));
   return {
     rows: all,
