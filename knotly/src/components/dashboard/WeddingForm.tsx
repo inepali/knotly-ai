@@ -88,12 +88,15 @@ export default function WeddingForm({
   );
   // category -> how many vendors (estimates + direct requests); never below what's in use
   const defaultCap = initial.defaultCap ?? 5;
-  const [caps, setCaps] = useState<Record<string, number>>(
-    Object.fromEntries(initial.needs.map((n) => [n.category, n.cap ?? defaultCap]))
+  const [caps, setCaps] = useState<Record<string, string>>(
+    Object.fromEntries(initial.needs.map((n) => [n.category, String(n.cap ?? defaultCap)]))
   );
   const minCap = Object.fromEntries(initial.needs.map((n) => [n.category, Math.max(1, n.used ?? 0)])) as Record<string, number>;
-  const bumpCap = (category: string, d: number) =>
-    setCaps((s) => ({ ...s, [category]: Math.min(50, Math.max(minCap[category] ?? 1, (s[category] ?? defaultCap) + d)) }));
+  // The number typed, kept between what's in use (or 1) and 50; empty means the default.
+  const capOf = (category: string) => {
+    const n = Number(caps[category]);
+    return Math.min(50, Math.max(minCap[category] ?? 1, Number.isInteger(n) && n > 0 ? n : defaultCap));
+  };
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
 
@@ -124,7 +127,7 @@ export default function WeddingForm({
       category,
       budget: whole(b) ?? null,
       hours: HOURLY_CATEGORIES.has(category) ? Math.min(whole(hours[category] ?? "") ?? 0, 24) || null : null,
-      cap: caps[category] ?? defaultCap,
+      cap: capOf(category),
     })),
   });
 
@@ -377,29 +380,17 @@ export default function WeddingForm({
                       {/* Reads as a sentence: "Get 3 Photographers · 8 hrs · $3,000" (client-direct-request-spec.md D2). */}
                       <span className="flex flex-none items-center gap-2">
                         Get
-                        <span className="inline-flex items-center overflow-hidden rounded-lg bg-white ring-1 ring-gray-300">
-                          <button
-                            type="button"
-                            onClick={() => bumpCap(c.slug, -1)}
-                            aria-label={`Fewer ${categoryCountName(c.slug, 2)}`}
-                            className="flex size-9 cursor-pointer items-center justify-center text-lg text-gray-700 hover:bg-gray-100"
-                          >
-                            −
-                          </button>
-                          <span className="min-w-7 text-center font-semibold text-gray-900 tabular-nums" aria-live="polite">
-                            {caps[c.slug] ?? defaultCap}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => bumpCap(c.slug, 1)}
-                            aria-label={`More ${categoryCountName(c.slug, 2)}`}
-                            className="flex size-9 cursor-pointer items-center justify-center text-lg text-gray-700 hover:bg-gray-100"
-                          >
-                            +
-                          </button>
-                        </span>
+                        <input
+                          inputMode="numeric"
+                          maxLength={2}
+                          aria-label={`How many ${categoryCountName(c.slug, 2)}`}
+                          value={caps[c.slug] ?? String(defaultCap)}
+                          onChange={(e) => setCaps((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
+                          onBlur={() => setCaps((s) => ({ ...s, [c.slug]: String(capOf(c.slug)) }))}
+                          className={clsx(fieldClasses, "w-12! text-center tabular-nums")}
+                        />
                       </span>
-                      <span className="min-w-40 flex-1 font-semibold break-words text-gray-900">{categoryCountName(c.slug, caps[c.slug] ?? defaultCap)}</span>
+                      <span className="min-w-40 flex-1 font-semibold break-words text-gray-900">{categoryCountName(c.slug, capOf(c.slug))}</span>
                       {/* A fixed slot for hours (empty when the category isn't hourly), so the budget lines up. */}
                       <span className="flex flex-none items-center md:w-24">
                         {HOURLY_CATEGORIES.has(c.slug) && (
