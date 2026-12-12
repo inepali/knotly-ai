@@ -68,6 +68,21 @@ export async function getProject(sb: Sb, userId: string) {
   return data;
 }
 
+/**
+ * First save: add the wedding, then read it back. Not insert().select(): a couple may only read a
+ * wedding they're a member of, and the owner membership is added by an AFTER INSERT trigger
+ * (couple_projects_owner_member), which runs after RETURNING is checked, so asking for the new row
+ * back fails with "new row violates row-level security policy". By the second query it's there.
+ */
+async function createWedding(sb: Sb, userId: string, patch: Record<string, unknown>) {
+  const { error } = await sb.from("couple_projects").insert({ couple_id: userId, ...patch });
+  if (error) return { data: null, error };
+  const { data, error: readError } = await sb.from("couple_projects").select("*").limit(1).maybeSingle();
+  if (readError) return { data: null, error: readError };
+  if (!data) return { data: null, error: { message: "We couldn't load your wedding. Please try again." } };
+  return { data, error: null };
+}
+
 export async function getMyWedding(sb: Sb, userId: string) {
   return ok((await getProject(sb, userId)) ?? { empty: true });
 }
@@ -195,11 +210,7 @@ async function persist(sb: Sb, userId: string, i: Saved, deps: WeddingDeps = {})
   Object.assign(patch, locPatch);
   const { data, error } = existing
     ? await sb.from("couple_projects").update(patch).eq("id", existing.id).select().single()
-    : await sb
-        .from("couple_projects")
-        .insert({ couple_id: userId, ...patch })
-        .select()
-        .single();
+    : await createWedding(sb, userId, patch);
   if (error) return fail(error.message);
   const locationChanged = LOCATION_COLUMNS.some((k) => k in locPatch);
 
