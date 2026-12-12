@@ -12,7 +12,7 @@ import { usd } from "@/lib/lead-fee";
 import { dollars } from "@/lib/direct-requests";
 import { DECLINE_REASON_LABELS, STATUS_LABEL } from "@/lib/actions/direct-requests";
 import { DECLINE_REASONS, timeLeft, type VendorRequestCard } from "@/lib/actions/direct-requests-vendor";
-import { acceptRequestAction, declineRequestAction, reportRequestSpamAction, sendProposalAction, vendorRequestMessageAction } from "@/app/vendor/dashboard/requests/actions";
+import { acceptRequestAction, declineRequestAction, draftRequestAction, reportRequestSpamAction, sendProposalAction, vendorRequestMessageAction } from "@/app/vendor/dashboard/requests/actions";
 import { SPAM_REASON_LABELS } from "@/lib/actions/spam";
 import { SPAM_REASONS } from "@/contracts/db";
 
@@ -64,6 +64,20 @@ function OpenCard({ card: c, msgLimit }: { card: VendorRequestCard; msgLimit: nu
   const [note, setNote] = useState("");
 
   const fee = usd(c.feeCents);
+  const [drafting, startDraft] = useTransition();
+  // Step 8: the assistant drafts; the vendor reviews, edits and sends (never sent automatically).
+  const draft = (kind: "question" | "package") =>
+    startDraft(async () => {
+      setError(null);
+      const r = await draftRequestAction(c.id, kind);
+      if (!r.ok) return setError(r.error);
+      if (kind === "question" && r.question) setQuestion(r.question);
+      if (kind === "package" && r.package) {
+        setPrice(String(r.package.price));
+        setHours(r.package.hours != null ? String(r.package.hours) : "");
+        setItems(r.package.deliverables.join("\n"));
+      }
+    });
   const mine = c.messages.filter((m) => m.sender === "vendor").length;
   const left = timeLeft(c.expiresAt);
 
@@ -164,9 +178,14 @@ function OpenCard({ card: c, msgLimit }: { card: VendorRequestCard; msgLimit: nu
           <p className={hintClasses}>
             {msgLimit - mine} of {msgLimit} messages left before you connect. Contact details are hidden until then.
           </p>
-          <button type="submit" disabled={pending || !question.trim()} className={buttonClasses("secondary", "sm")}>
-            Send question
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={pending || !question.trim()} className={buttonClasses("secondary", "sm")}>
+              Send question
+            </button>
+            <button type="button" disabled={drafting} onClick={() => draft("question")} className={buttonClasses("ghost", "sm")}>
+              {drafting ? "Drafting…" : "Draft with your assistant"}
+            </button>
+          </div>
         </form>
       )}
 
@@ -215,9 +234,12 @@ function OpenCard({ card: c, msgLimit }: { card: VendorRequestCard; msgLimit: nu
             <textarea id={`pk-items-${c.id}`} rows={4} value={items} onChange={(e) => setItems(e.target.value)} className={fieldClasses} />
             <p className={hintClasses}>{fee} is held from your balance until the couple decides. It&apos;s charged only if they accept.</p>
           </div>
-          <div className="sm:col-span-3">
+          <div className="flex flex-wrap gap-2 sm:col-span-3">
             <button type="submit" disabled={pending} className={buttonClasses("primary", "sm")}>
               Send package ({fee} held until the couple decides)
+            </button>
+            <button type="button" disabled={drafting} onClick={() => draft("package")} className={buttonClasses("ghost", "sm")}>
+              {drafting ? "Drafting…" : "Draft with your assistant"}
             </button>
           </div>
         </form>
