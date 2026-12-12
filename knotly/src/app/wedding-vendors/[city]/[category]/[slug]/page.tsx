@@ -263,6 +263,12 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
             <Link href={cta.href} className={buttonClasses("primary", "lg")}>
               {cta.label === "Get free estimates" ? "Get a free estimate" : cta.label}
             </Link>
+            {/* Direct request with the couple's own terms (client-direct-request-spec.md); signed-in couples only. */}
+            {isPublicRelease() && (
+              <Link href={`/client/dashboard/request/${v.id}`} className={buttonClasses("outline", "lg")}>
+                Request this vendor
+              </Link>
+            )}
             {v.chat && (
               <TalkToAgent
                 vendorId={v.id}
