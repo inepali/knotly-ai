@@ -16,6 +16,14 @@ export const PricingInput = z
     signupCreditCents: cents(100_000),
     smsFreeMonthly: z.number().int().min(0).max(10_000),
     smsOverageCents: cents(1_000),
+    // Direct requests (client-direct-request-spec.md §7). Optional so older callers keep working.
+    directRequestFeeCents: cents(10_000).optional(),
+    directRequestExpiryHours: z.number().int().min(1).max(720).optional(),
+    directRequestMsgLimit: z.number().int().min(0).max(20).optional(),
+    directRequestMaxReoffers: z.number().int().min(0).max(10).optional(),
+    defaultRequestCap: z.number().int().min(1).max(50).optional(),
+    lowOfferThresholdPct: z.number().int().min(1).max(100).optional(),
+    marketPriceMinSample: z.number().int().min(1).max(100).optional(),
   })
   .refine((p) => p.reloadStepCents * p.reloadMaxSteps <= 100_000, {
     message: "The largest reload (step × max) can't be over $1,000.",
@@ -32,6 +40,13 @@ export type PricingRow = {
   signup_credit_cents: number;
   sms_free_monthly: number;
   sms_overage_cents: number;
+  direct_request_fee_cents?: number;
+  direct_request_expiry_hours?: number;
+  direct_request_msg_limit?: number;
+  direct_request_max_reoffers?: number;
+  default_request_cap?: number;
+  low_offer_threshold_pct?: number;
+  market_price_min_sample?: number;
   updated_at: string;
 };
 
@@ -43,14 +58,29 @@ export const toRow = (p: z.output<typeof PricingInput>) => ({
   signup_credit_cents: p.signupCreditCents,
   sms_free_monthly: p.smsFreeMonthly,
   sms_overage_cents: p.smsOverageCents,
+  ...defined({
+    direct_request_fee_cents: p.directRequestFeeCents,
+    direct_request_expiry_hours: p.directRequestExpiryHours,
+    direct_request_msg_limit: p.directRequestMsgLimit,
+    direct_request_max_reoffers: p.directRequestMaxReoffers,
+    default_request_cap: p.defaultRequestCap,
+    low_offer_threshold_pct: p.lowOfferThresholdPct,
+    market_price_min_sample: p.marketPriceMinSample,
+  }),
 });
+
+/** Only the keys that were given, so a form without the direct-request fields leaves them as they are. */
+function defined<T extends Record<string, number | undefined>>(o: T) {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<Record<keyof T, number>>;
+}
 
 /** Default row first, then metro overrides; plus metros without one. Service-role read. */
 export async function loadPricing(admin: Sb) {
   const [{ data: rows }, { data: metros }] = await Promise.all([
     admin
       .from("pricing_config")
-      .select("metro_slug, lead_fee_cents, reload_step_cents, reload_max_steps, reload_below_cents, signup_credit_cents, sms_free_monthly, sms_overage_cents, updated_at")
+      .select("metro_slug, lead_fee_cents, reload_step_cents, reload_max_steps, reload_below_cents, signup_credit_cents, sms_free_monthly, sms_overage_cents, " +
+          "direct_request_fee_cents, direct_request_expiry_hours, direct_request_msg_limit, direct_request_max_reoffers, default_request_cap, low_offer_threshold_pct, market_price_min_sample, updated_at")
       .order("metro_slug", { ascending: true, nullsFirst: true }),
     admin.from("metros").select("slug, name, state").order("name"),
   ]);

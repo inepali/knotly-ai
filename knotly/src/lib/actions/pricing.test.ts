@@ -73,3 +73,34 @@ describe("dollars and cents", () => {
     expect(centsToDollars(1250)).toBe("12.50");
   });
 });
+
+describe("savePricing: direct requests", () => {
+  it("saves the request fee and limits", async () => {
+    const { sb, called } = mockSb({ pricing_config: {} });
+    const r = await savePricing(sb, "a", {
+      ...valid,
+      directRequestFeeCents: 250,
+      directRequestExpiryHours: 48,
+      directRequestMsgLimit: 3,
+      directRequestMaxReoffers: 2,
+      defaultRequestCap: 5,
+      lowOfferThresholdPct: 70,
+      marketPriceMinSample: 5,
+    });
+    expect(r.ok).toBe(true);
+    expect(called("pricing_config", "update")[0].args[0]).toMatchObject({ direct_request_fee_cents: 250, direct_request_expiry_hours: 48, low_offer_threshold_pct: 70 });
+  });
+
+  it("leaves them alone when they aren't given", async () => {
+    const { sb, called } = mockSb({ pricing_config: {} });
+    await savePricing(sb, "a", valid);
+    expect(called("pricing_config", "update")[0].args[0]).not.toHaveProperty("direct_request_fee_cents");
+  });
+
+  it("refuses out-of-range values", async () => {
+    const { sb } = mockSb();
+    expect((await savePricing(sb, "a", { ...valid, lowOfferThresholdPct: 0 })).ok).toBe(false);
+    expect((await savePricing(sb, "a", { ...valid, defaultRequestCap: 51 })).ok).toBe(false);
+    expect((await savePricing(sb, "a", { ...valid, directRequestFeeCents: -1 })).ok).toBe(false);
+  });
+});
