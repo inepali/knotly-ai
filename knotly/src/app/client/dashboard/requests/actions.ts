@@ -16,6 +16,7 @@ import {
   type SendRequestInput,
 } from "@/lib/actions/direct-requests";
 import type { OfferCheck } from "@/lib/direct-requests";
+import { requireWeddingPhone } from "@/lib/actions/couple-contact";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -24,6 +25,9 @@ const refresh = () => revalidatePath("/client/dashboard", "layout");
 export async function sendRequestAction(input: SendRequestInput): Promise<Result & { requestId?: string }> {
   const me = await coupleOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
+  // The owner's phone is required before any vendor is asked.
+  const phone = await requireWeddingPhone(me.sb);
+  if (!phone.ok) return { ok: false, error: phone.error };
   const r = await sendDirectRequest(me.sb, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
   after(() => notifyRequest(r.data.requestId, "new_request"));

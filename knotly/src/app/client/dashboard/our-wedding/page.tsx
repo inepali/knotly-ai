@@ -6,6 +6,7 @@ import { estimateProgress } from "@/lib/actions/posting";
 import { loadCoupleEstimateCards } from "@/lib/estimates";
 import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
+import { loadWeddingContact } from "@/lib/actions/couple-contact";
 import PartnerCard from "@/components/dashboard/PartnerCard";
 import CoupleRequests from "@/components/requests/CoupleRequests";
 import { loadCoupleRequests } from "@/lib/actions/direct-requests";
@@ -23,10 +24,11 @@ const one = (p: Param) => (Array.isArray(p) ? p[0] : p);
 export default async function OurWeddingPage({ searchParams }: { searchParams: Promise<{ metro?: Param; need?: Param; joined?: Param; step?: Param }> }) {
   const { sb, userId } = await requireCouple();
   const prefill = await searchParams;
-  const [project, allMetros, partners] = await Promise.all([
+  const [project, allMetros, partners, contact] = await Promise.all([
     getProject(sb, userId),
     loadMetros(sb),
     getPartnerState(sb, userId),
+    loadWeddingContact(sb),
   ]);
   // Active metros, plus the one this wedding already has even if it was switched off.
   const metros = metroChoices(allMetros, project?.metro_slug);
@@ -89,6 +91,7 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
     }),
     defaultCap: requestLimits?.default_request_cap ?? 5,
     postedAt: project?.posted_at ?? null,
+    contact,
   };
 
   const metroParam = one(prefill.metro);
