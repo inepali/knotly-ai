@@ -54,6 +54,25 @@ async function emailCredited(admin: Sb, vendorIds: string[], send: Send) {
   }
 }
 
+export const ReportSpamRequestInput = z.object({
+  requestId: z.uuid(),
+  reason: z.enum(SPAM_REASONS),
+  details: z.string().trim().max(1000).optional(),
+});
+
+/** Vendor: report a charged direct request as spam (14 days, same rules as estimate leads). */
+export async function reportSpamRequest(sb: Sb, _userId: string, input: unknown) {
+  const p = parseInput(ReportSpamRequestInput, input);
+  if (!p.ok) return p;
+  const { data, error } = await sb.rpc("report_spam_request", {
+    p_request: p.data.requestId,
+    p_reason: p.data.reason,
+    p_details: p.data.details || null,
+  });
+  if (error) return fail(friendly(error.message.replace("not your request", "not your estimate")));
+  return ok({ reportId: data as string });
+}
+
 export const ResolveSpamInput = z.object({ reportId: z.uuid(), approve: z.boolean() });
 
 /** Admin: approve (credits the lead) or reject a report. `admin` is the service-role client. */
@@ -128,14 +147,12 @@ export type SpamQueueItem = {
 
 /** Admin: pending reports, oldest first, with who's involved. Service-role read. */
 export async function loadSpamQueue(admin: Sb): Promise<SpamQueueItem[]> {
-  const { data } = await admin
-    .from("lead_spam_reports")
-    .select(
-      "id, reason, details, created_at, vendors(business_name), quotes(thread_id, threads(couple_projects(couple_id, partner_names, wedding_date)))"
-    )
-    .eq("status", "pending")
-    .order("created_at", { ascending: true })
-    .limit(100);
+  const base = "id, reason, details, created_at, vendors(business_name), quotes(thread_id, threads(couple_projects(couple_id, partner_names, wedding_date)))";
+  const query = (cols: string) =>
+    admin.from("lead_spam_reports").select(cols).eq("status", "pending").order("created_at", { ascending: true }).limit(100);
+  // Direct-request reports (20261212140000_direct_request_spam.sql); before that migration, the base columns.
+  const first = await query(`${base}, direct_requests(thread_id, couple_projects(couple_id, partner_names, wedding_date))`);
+  const { data } = first.error ? await query(base) : first;
   type Row = {
     id: string;
     reason: SpamQueueItem["reason"];
@@ -143,9 +160,10 @@ export async function loadSpamQueue(admin: Sb): Promise<SpamQueueItem[]> {
     created_at: string;
     vendors: { business_name: string } | null;
     quotes: { thread_id: string; threads: { couple_projects: { couple_id: string; partner_names: string | null; wedding_date: string | null } | null } | null } | null;
+    direct_requests?: { thread_id: string | null; couple_projects: { couple_id: string; partner_names: string | null; wedding_date: string | null } | null } | null;
   };
   return ((data ?? []) as unknown as Row[]).map((r) => {
-    const cp = r.quotes?.threads?.couple_projects ?? null;
+    const cp = r.quotes?.threads?.couple_projects ?? r.direct_requests?.couple_projects ?? null;
     return {
       id: r.id,
       reason: r.reason,
@@ -153,7 +171,7 @@ export async function loadSpamQueue(admin: Sb): Promise<SpamQueueItem[]> {
       created_at: r.created_at,
       vendor: r.vendors?.business_name ?? "A vendor",
       couple: cp ? { id: cp.couple_id, names: cp.partner_names, weddingDate: cp.wedding_date } : null,
-      threadId: r.quotes?.thread_id ?? null,
+      threadId: r.quotes?.thread_id ?? r.direct_requests?.thread_id ?? null,
     };
   });
 }

@@ -112,3 +112,19 @@ describe("loadSpamQueue", () => {
     ]);
   });
 });
+
+describe("reportSpamRequest", () => {
+  it("reports a direct request", async () => {
+    const { reportSpamRequest } = await import("./spam");
+    const m = mockSb({}, { data: "r1" });
+    const r = await reportSpamRequest(m.sb, "v", { requestId: "123e4567-e89b-42d3-a456-426614174000", reason: "fake_couple" });
+    expect(r).toEqual({ ok: true, data: { reportId: "r1" } });
+    expect(m.called("rpc:report_spam_request", "rpc")[0].args[0]).toMatchObject({ p_reason: "fake_couple", p_details: null });
+  });
+  it("explains the 14-day window", async () => {
+    const { reportSpamRequest } = await import("./spam");
+    const m = mockSb({}, { error: { message: "this lead can no longer be reported" } });
+    const r = await reportSpamRequest(m.sb, "v", { requestId: "123e4567-e89b-42d3-a456-426614174000", reason: "other" });
+    expect(r.ok === false && r.error).toBe("This lead can no longer be reported.");
+  });
+});
