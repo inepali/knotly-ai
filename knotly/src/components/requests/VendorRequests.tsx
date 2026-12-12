@@ -12,7 +12,9 @@ import { usd } from "@/lib/lead-fee";
 import { dollars } from "@/lib/direct-requests";
 import { DECLINE_REASON_LABELS, STATUS_LABEL } from "@/lib/actions/direct-requests";
 import { DECLINE_REASONS, timeLeft, type VendorRequestCard } from "@/lib/actions/direct-requests-vendor";
-import { acceptRequestAction, declineRequestAction, sendProposalAction, vendorRequestMessageAction } from "@/app/vendor/dashboard/requests/actions";
+import { acceptRequestAction, declineRequestAction, reportRequestSpamAction, sendProposalAction, vendorRequestMessageAction } from "@/app/vendor/dashboard/requests/actions";
+import { SPAM_REASON_LABELS } from "@/lib/actions/spam";
+import { SPAM_REASONS } from "@/contracts/db";
 
 const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
@@ -37,16 +39,7 @@ export default function VendorRequests({ cards, msgLimit }: { cards: VendorReque
           <summary className="cursor-pointer text-sm text-gray-600">Closed requests ({closed.length})</summary>
           <ul className="mt-2 space-y-2">
             {closed.map((c) => (
-              <li key={c.id} className={`${panelClasses} flex flex-wrap items-center justify-between gap-2 p-3 text-sm`}>
-                <span>
-                  {c.coupleFirstName ?? "A couple"} · {fmtDate(c.eventDate)} · {STATUS_LABEL[c.status]}
-                </span>
-                {c.status === "accepted" && c.threadId && (
-                  <Link href={`/inbox/${c.threadId}`} className="text-cyan-700 underline">
-                    Open conversation
-                  </Link>
-                )}
-              </li>
+              <ClosedRow key={c.id} card={c} />
             ))}
           </ul>
         </details>
@@ -271,5 +264,60 @@ function OpenCard({ card: c, msgLimit }: { card: VendorRequestCard; msgLimit: nu
       )}
       {confirmDialog}
     </article>
+  );
+}
+
+/** A closed request; a connected one can be reported as spam (the server checks the 14-day window). */
+function ClosedRow({ card: c }: { card: VendorRequestCard }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<(typeof SPAM_REASONS)[number]>("fake_couple");
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <li className={`${panelClasses} space-y-2 p-3 text-sm`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          {c.coupleFirstName ?? "A couple"} · {fmtDate(c.eventDate)} · {STATUS_LABEL[c.status]}
+        </span>
+        <span className="flex gap-3">
+          {c.status === "accepted" && c.threadId && (
+            <Link href={`/inbox/${c.threadId}`} className="text-cyan-700 underline">
+              Open conversation
+            </Link>
+          )}
+          {c.status === "accepted" && !open && (
+            <button type="button" onClick={() => setOpen(true)} className="text-gray-600 underline">
+              Report as spam
+            </button>
+          )}
+        </span>
+      </div>
+      {open && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            start(async () => {
+              const r = await reportRequestSpamAction(c.id, reason);
+              setMsg(r.ok ? "Reported. If Knotly confirms it, the fee comes back to your balance." : r.error);
+              if (r.ok) router.refresh();
+            });
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <select aria-label="Why is this spam?" value={reason} onChange={(e) => setReason(e.target.value as (typeof SPAM_REASONS)[number])} className={`${fieldClasses} max-w-64`}>
+            {SPAM_REASONS.map((r) => (
+              <option key={r} value={r}>
+                {SPAM_REASON_LABELS[r]}
+              </option>
+            ))}
+          </select>
+          <button type="submit" disabled={pending} className={buttonClasses("dangerOutline", "sm")}>
+            Report
+          </button>
+        </form>
+      )}
+      {msg && <p className="text-gray-700">{msg}</p>}
+    </li>
   );
 }

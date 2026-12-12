@@ -13,6 +13,8 @@ import {
   type ProposalInput,
 } from "@/lib/actions/direct-requests-vendor";
 
+import { reportSpamRequest } from "@/lib/actions/spam";
+
 type Result = { ok: true } | { ok: false; error: string };
 
 const refresh = () => revalidatePath("/vendor/dashboard", "layout");
@@ -53,6 +55,15 @@ export async function sendProposalAction(input: ProposalInput): Promise<Result> 
   const r = await sendProposal(me.sb, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
   after(() => notifyRequest(input.requestId, "proposal"));
+  refresh();
+  return { ok: true };
+}
+
+export async function reportRequestSpamAction(requestId: string, reason: string, details?: string): Promise<Result> {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await reportSpamRequest(me.sb, me.userId, { requestId, reason, details });
+  if (!r.ok) return { ok: false, error: r.error };
   refresh();
   return { ok: true };
 }
