@@ -7,7 +7,8 @@ import MailShell from "@/components/inbox/MailShell";
 import { mailCounts } from "@/lib/mail-threads";
 import { DraftReview, MarkRead, ReplyBox } from "@/components/inbox/ThreadActions";
 import EstimateCard from "@/components/inbox/EstimateCard";
-import { loadThreadEstimates, loadThreadUnlock, lockedReplyNotice, type VendorContact } from "@/lib/estimates";
+import { loadThreadEstimates, loadThreadUnlock, lockedReplyNotice, type CoupleContact, type VendorContact } from "@/lib/estimates";
+import { telHref } from "@/lib/lead-board";
 import { agentLabel } from "@/lib/public-chat";
 import VendorTimelineCard from "@/components/timeline/VendorTimelineCard";
 import type { SharedTimeline } from "@/lib/timeline";
@@ -91,6 +92,7 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
       <h1 className="font-display text-xl font-semibold">{subject ?? "Conversation"}</h1>
       <p className="mb-4 text-sm text-gray-500">With {counterpart}</p>
       {viewer.side === "couple" && unlock.contact && <VendorContactCard contact={unlock.contact} />}
+      {viewer.side === "vendor" && unlock.coupleContact && <CoupleContactCard contact={unlock.coupleContact} />}
       {timeline && <VendorTimelineCard t={timeline} threadId={threadId} />}
 
       <ol className="space-y-3">
@@ -230,6 +232,28 @@ function VendorContactCard({ contact }: { contact: VendorContact }) {
             See their profile and portfolio
           </a>
         </li>
+      </ul>
+    </section>
+  );
+}
+
+// Shown to the vendor once the couple has opened their estimate (lead-contact-reveal-spec.md).
+function CoupleContactCard({ contact }: { contact: CoupleContact }) {
+  if (!contact.phone && !contact.email) return null;
+  return (
+    <section aria-label="Couple's contact details" className="mb-4 rounded-xl border border-gray-200 bg-white p-4 text-sm">
+      <p className="mb-2 font-medium text-gray-900">Contact {contact.name || "the couple"}</p>
+      <ul className="space-y-1 text-gray-700">
+        {contact.phone && (
+          <li>
+            Phone: <a className="text-cyan-700 underline" href={telHref(contact.phone)}>{contact.phone}</a>
+          </li>
+        )}
+        {contact.email && (
+          <li>
+            Email: <a className="text-cyan-700 underline" href={`mailto:${contact.email}`}>{contact.email}</a>
+          </li>
+        )}
       </ul>
     </section>
   );

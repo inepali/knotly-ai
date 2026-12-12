@@ -85,11 +85,25 @@ type ContactRow = {
   instagram: string | null;
 };
 
-/** Whether this viewer may send messages here, and the vendor's contact card if unlocked for them. */
+/** The couple's contact card, for the vendor once the couple opened their estimate (lead-contact-reveal-spec.md). */
+export type CoupleContact = {
+  coupleId: string;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+};
+
+type CoupleContactRow = { couple_id: string; full_name: string | null; phone: string | null; email: string | null };
+
+/**
+ * Whether this viewer may send messages here, the vendor's contact card if unlocked for the couple,
+ * and the couple's contact card if unlocked for the vendor (both open at the same moment).
+ */
 export async function loadThreadUnlock(sb: SupabaseClient, threadId: string) {
-  const [{ data: open }, { data: rows }] = await Promise.all([
+  const [{ data: open }, { data: rows }, { data: coupleRows }] = await Promise.all([
     sb.rpc("thread_messaging_open", { t: threadId }),
     sb.rpc("thread_vendor_contact", { t: threadId }),
+    sb.rpc("thread_couple_contact", { t: threadId }),
   ]);
   const row = (Array.isArray(rows) ? rows[0] : rows) as ContactRow | null | undefined;
   const contact: VendorContact | null = row?.vendor_id
@@ -102,7 +116,11 @@ export async function loadThreadUnlock(sb: SupabaseClient, threadId: string) {
         instagram: row.instagram,
       }
     : null;
-  return { messagingOpen: open === true, contact };
+  const cRow = (Array.isArray(coupleRows) ? coupleRows[0] : coupleRows) as CoupleContactRow | null | undefined;
+  const coupleContact: CoupleContact | null = cRow?.couple_id
+    ? { coupleId: cRow.couple_id, name: cRow.full_name, phone: cRow.phone, email: cRow.email }
+    : null;
+  return { messagingOpen: open === true, contact, coupleContact };
 }
 
 /** One vendor's estimate as a card on Our Wedding (step 4). */

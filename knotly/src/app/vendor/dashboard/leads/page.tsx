@@ -14,6 +14,8 @@ import CategoryChangedLeads from "@/components/vendor/CategoryChangedLeads";
 import { pricingForVendor } from "@/lib/vendor-pricing";
 import VendorRequests from "@/components/requests/VendorRequests";
 import { loadVendorRequests } from "@/lib/actions/direct-requests-vendor";
+import LeadBoard from "@/components/vendor/LeadBoard";
+import { listLeadBoard } from "@/lib/lead-board";
 
 type LeadThread = {
   id: string;
@@ -27,11 +29,13 @@ export default async function NeedsYouPage() {
   // balance covers them: after a reload, the signup credit, or an admin credit.
   const { error: unlockError } = await supabaseAdmin.rpc("unlock_page_leads", { p_vendor: userId });
   if (unlockError) console.error("[leads] unlock page leads", unlockError.message);
-  const [pageLeads, agentName, prices] = await Promise.all([
+  const [pageLeads, agentName, prices, board] = await Promise.all([
     listPageLeads(sb),
     sb.rpc("vendor_agent_name", { v: userId }).then((r) => (typeof r.data === "string" && r.data) || "your assistant"),
     pricingForVendor(userId), // the lead fee shown on Unlock / Send (Admin → Pricing)
+    listLeadBoard(sb), // every lead, New or Prospect (lead-contact-reveal-spec.md)
   ]);
+  if (!board.ok) console.error("[leads] lead board", board.error);
   const leadFeeCents = prices?.lead_fee_cents ?? null;
 
   // Direct requests: couples who asked for this vendor with their own terms (client-direct-request-spec.md §3).
@@ -179,7 +183,8 @@ export default async function NeedsYouPage() {
       )}
       <CategoryChangedLeads leads={changedLeads} />
       <VendorRequests cards={requests} msgLimit={requestMsgLimit} />
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Leads ({items?.length ?? 0})</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Leads</h1>
+      <h2 className="mt-4 text-lg font-semibold">Needs your decision ({items?.length ?? 0})</h2>
       <p className="mt-1 text-sm text-gray-600">Things your agent wants you to decide.</p>
 
       <div className="mt-6 space-y-4">
@@ -202,6 +207,8 @@ export default async function NeedsYouPage() {
           />
         ))}
       </div>
+
+      <LeadBoard leads={board.ok ? board.data : []} />
 
       {leadRows.length > 0 && (
         <section className="mt-10">
