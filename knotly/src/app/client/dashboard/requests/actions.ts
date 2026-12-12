@@ -2,6 +2,8 @@
 // Server actions for direct requests (client-direct-request-spec.md). Each re-checks the signed-in
 // couple, then calls the shared function in src/lib/actions/direct-requests.ts (which runs as them).
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { notifyRequest } from "@/lib/direct-request-notify";
 import { coupleOrError } from "@/lib/couple-session";
 import {
   checkOffer,
@@ -24,6 +26,7 @@ export async function sendRequestAction(input: SendRequestInput): Promise<Result
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await sendDirectRequest(me.sb, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
+  after(() => notifyRequest(r.data.requestId, "new_request"));
   refresh();
   return { ok: true, requestId: r.data.requestId };
 }
@@ -40,6 +43,7 @@ export async function reofferAction(input: ReofferInput): Promise<Result> {
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await reofferDirectRequest(me.sb, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
+  after(() => notifyRequest(r.data.requestId, "new_request"));
   refresh();
   return { ok: true };
 }
@@ -53,11 +57,12 @@ export async function withdrawRequestAction(requestId: string): Promise<Result> 
   return { ok: true };
 }
 
-export async function respondProposalAction(proposalId: string, accept: boolean): Promise<Result> {
+export async function respondProposalAction(proposalId: string, accept: boolean, requestId?: string): Promise<Result> {
   const me = await coupleOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await respondToProposal(me.sb, me.userId, { proposalId, accept });
   if (!r.ok) return { ok: false, error: r.error };
+  if (accept && requestId) after(() => notifyRequest(requestId, "package_accepted"));
   refresh();
   return { ok: true };
 }
@@ -67,6 +72,7 @@ export async function requestMessageAction(requestId: string, body: string): Pro
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await sendRequestMessage(me.sb, me.userId, { requestId, body });
   if (!r.ok) return { ok: false, error: r.error };
+  after(() => notifyRequest(requestId, "couple_message"));
   refresh();
   return { ok: true };
 }

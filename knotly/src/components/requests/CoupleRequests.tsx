@@ -65,7 +65,7 @@ function RequestCard({ card: c, msgLimit }: { card: CoupleRequestCard; msgLimit:
       message: `${dollars(c.proposal.price)}. You'll be connected and can message each other directly.`,
       confirmLabel: "Accept and connect",
     });
-    if (ok) run(() => respondProposalAction(c.proposal!.id, true));
+    if (ok) run(() => respondProposalAction(c.proposal!.id, true, c.id));
   }
 
   const terms = [
