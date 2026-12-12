@@ -5,7 +5,36 @@ import { after } from "next/server";
 import { Category, resolveMetro } from "@/agent/shared";
 import { refreshVendorEmbedding } from "@/lib/embeddings";
 import { grantSignupCredit } from "@/lib/signup-credit";
+import { toE164 } from "@/lib/public-chat";
 import { fail, ok, parseInput, type ActionCtx, type Sb } from "./result";
+
+// Business phone / email (Business page). "" clears; undefined leaves it as is. Kept in
+// vendor_business_contacts, which only the vendor can read; couples see them after opening an estimate.
+const BusinessPhone = z
+  .string()
+  .trim()
+  .max(25, "That phone number is too long.")
+  .transform((p, ctx) => {
+    if (!p) return null;
+    const e164 = toE164(p);
+    if (!e164) {
+      ctx.addIssue({ code: "custom", message: "Please enter a valid business phone, like (704) 555-0100." });
+      return z.NEVER;
+    }
+    return e164;
+  });
+const BusinessEmail = z
+  .string()
+  .trim()
+  .max(254, "That email is too long.")
+  .transform((e, ctx) => {
+    if (!e) return null;
+    if (!z.email().safeParse(e).success) {
+      ctx.addIssue({ code: "custom", message: "Please enter a valid business email." });
+      return z.NEVER;
+    }
+    return e.toLowerCase();
+  });
 
 export const SaveBusinessProfileInput = z.object({
   businessName: z.string().optional(),
@@ -13,6 +42,8 @@ export const SaveBusinessProfileInput = z.object({
   bio: z.string().max(1500).optional().describe("2-4 sentences in the vendor's voice"),
   metro: z.string().optional(),
   website: z.string().url().optional(),
+  businessPhone: BusinessPhone.optional(),
+  businessEmail: BusinessEmail.optional(),
 });
 export type SaveBusinessProfileInput = z.input<typeof SaveBusinessProfileInput>;
 
@@ -173,6 +204,15 @@ export async function saveBusinessProfile(sb: Sb, userId: string, input: unknown
     ? await sb.from("vendors").update(patch).eq("id", userId)
     : await sb.from("vendors").insert({ id: userId, ...patch });
   if (error) return fail(error.message);
+  if (i.businessPhone !== undefined || i.businessEmail !== undefined) {
+    const contact = Object.fromEntries(
+      Object.entries({ phone: i.businessPhone, email: i.businessEmail }).filter(([, v]) => v !== undefined)
+    );
+    const { error: cErr } = await sb
+      .from("vendor_business_contacts")
+      .upsert({ vendor_id: userId, ...contact, updated_at: new Date().toISOString() }, { onConflict: "vendor_id" });
+    if (cErr) return fail(cErr.message);
+  }
   reembed(userId);
   const signupCreditCents = !existing && deps.admin ? await grantSignupCredit(deps.admin, userId) : 0;
   return ok({ profile: await getVendor(sb, userId), signupCreditCents });

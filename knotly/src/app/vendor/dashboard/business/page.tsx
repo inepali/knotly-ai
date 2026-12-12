@@ -47,6 +47,11 @@ export default async function BusinessPage() {
     sb.from("vendors").select("category_locked_at").eq("id", userId).maybeSingle(),
     latestCategoryRequest(sb, userId),
   ]);
+  // Business phone/email (vendor-only table) and the sign-in email they fall back to.
+  const [{ data: contact }, { data: me }] = await Promise.all([
+    sb.from("vendor_business_contacts").select("phone, email").eq("vendor_id", userId).maybeSingle(),
+    sb.from("profiles").select("email").eq("id", userId).maybeSingle(),
+  ]);
   const categoryLocked = !!(lockRow as { category_locked_at?: string | null } | null)?.category_locked_at;
   const publicPath = vendor ? vendorPath({ slug: slugRow?.slug, metro_slug: vendor.metro_slug, category: vendor.category }) : null;
 
@@ -67,6 +72,9 @@ export default async function BusinessPage() {
             bio: vendor.bio ?? "",
             metro: vendor.metro_slug ?? "",
             website: vendor.website ?? "",
+            businessPhone: (contact?.phone as string | null) ?? "",
+            businessEmail: (contact?.email as string | null) ?? "",
+            loginEmail: (me?.email as string | null) ?? "",
             published: vendor.published,
             categoryLocked,
             categoryRequest,

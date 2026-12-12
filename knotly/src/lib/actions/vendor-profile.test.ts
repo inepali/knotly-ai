@@ -52,6 +52,34 @@ describe("saveBusinessProfile", () => {
     expect(after).toHaveBeenCalledOnce();
   });
 
+  it("rejects a bad business phone or email", async () => {
+    const { sb, calls } = mockSb();
+    expect((await saveBusinessProfile(sb, "v1", { businessPhone: "12345" })).ok).toBe(false);
+    expect((await saveBusinessProfile(sb, "v1", { businessEmail: "nope" })).ok).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("saves business phone (E.164) and email to the vendor-only contacts table", async () => {
+    const { sb, called } = mockSb({ vendors: { data: { id: "v1" } } });
+    const r = await saveBusinessProfile(sb, "v1", { bio: "hi", businessPhone: "(704) 555-0100", businessEmail: "Hello@GoldenHour.com" });
+    expect(r.ok).toBe(true);
+    expect(called("vendors", "update")[0].args[0]).toEqual({ bio: "hi" }); // never on the public vendors row
+    expect(called("vendor_business_contacts", "upsert")[0].args[0]).toMatchObject({
+      vendor_id: "v1",
+      phone: "+17045550100",
+      email: "hello@goldenhour.com",
+    });
+  });
+
+  it("clears them when sent empty, and leaves them alone when not sent", async () => {
+    const { sb, called } = mockSb({ vendors: { data: { id: "v1" } } });
+    await saveBusinessProfile(sb, "v1", { businessPhone: "", businessEmail: "" });
+    expect(called("vendor_business_contacts", "upsert")[0].args[0]).toMatchObject({ phone: null, email: null });
+    const second = mockSb({ vendors: { data: { id: "v1" } } });
+    await saveBusinessProfile(second.sb, "v1", { bio: "hi" });
+    expect(second.called("vendor_business_contacts", "upsert")).toHaveLength(0);
+  });
+
   it("grants the signup credit when the first save creates the business", async () => {
     const { sb, called } = mockSb({ vendors: [{ data: null }, { data: null }, { data: { id: "v1" } }] });
     const admin = mockSb({}, { data: 1000 });
