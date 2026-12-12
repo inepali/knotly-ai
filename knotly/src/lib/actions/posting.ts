@@ -307,6 +307,37 @@ export async function requestMoreEstimates(sb: Sb, userId: string, input: unknow
   return ok({ category: p.data.category, cap });
 }
 
+export const SetCapInput = z.object({ category: z.string().min(1).max(60), cap: z.number().int().min(1).max(MAX_ESTIMATE_CAP) });
+
+/**
+ * The couple sets how many estimates + direct requests they want for a category (default from
+ * Admin → Pricing). It can't go below what's already in use. Raising it asks the next vendors.
+ */
+export async function setRequestCap(sb: Sb, userId: string, input: unknown) {
+  const p = parseInput(SetCapInput, input);
+  if (!p.ok) return p;
+  const project = await getProject(sb, userId);
+  if (!project) return fail("Save your wedding details first.");
+  const { data: need } = await sb
+    .from("project_needs")
+    .select("estimate_cap")
+    .eq("project_id", project.id)
+    .eq("category", p.data.category)
+    .maybeSingle();
+  if (!need) return fail("That isn't one of the vendor types you need.");
+  const { data: used } = await sb.rpc("request_slots_used", { p_project: project.id, p_category: p.data.category });
+  const inUse = typeof used === "number" ? used : 0;
+  if (p.data.cap < inUse) return fail(`You already have ${inUse} in this category. Withdraw one to lower the limit.`);
+  const { error } = await sb
+    .from("project_needs")
+    .update({ estimate_cap: p.data.cap })
+    .eq("project_id", project.id)
+    .eq("category", p.data.category);
+  if (error) return fail(error.message);
+  if (p.data.cap > need.estimate_cap) after(() => advanceWaves(project.id));
+  return ok({ category: p.data.category, cap: p.data.cap, inUse });
+}
+
 /** Pay as you go needs the $1 lead fee available; Basic/Pro always can. Unknown (RPC error) → yes:
  * the estimate itself still can't be created without the fee (quotes trigger). */
 async function canTakeLead(vendorId: string) {
@@ -317,21 +348,26 @@ async function canTakeLead(vendorId: string) {
 /** Per-category counts for a project, read with the service role (the couple can't see queued vendors). */
 async function loadCategoryState(projectId: string) {
   const db = supabaseAdmin;
-  const [{ data: needs }, { data: threads }] = await Promise.all([
+  const [{ data: needs }, { data: threads }, { data: requests }] = await Promise.all([
     db.from("project_needs").select("category, budget, estimate_cap, service_hours").eq("project_id", projectId),
     db
       .from("threads")
       .select("id, vendor_id, status, queue_rank, category, vendors(category), quotes(id)")
       .eq("project_id", projectId)
       .eq("origin", "post"),
+    // Direct requests share the couple's per-category cap (client-direct-request-spec.md, D2).
+    db.from("direct_requests").select("vendor_id, category").eq("project_id", projectId).in("status", ["sent", "clarifying", "proposed", "accepted"]),
   ]);
   const all = (threads ?? []) as unknown as PostThread[];
+  const open = (requests ?? []) as { vendor_id: string; category: string }[];
   return ((needs ?? []) as NeedRow[]).map((n) => {
     const mine = all.filter((t) => (t.category ?? t.vendors?.category) === n.category);
+    const posted = new Set(mine.filter((t) => t.status !== "queued").map((t) => t.vendor_id));
+    const requested = new Set(open.filter((r) => r.category === n.category && !posted.has(r.vendor_id)).map((r) => r.vendor_id)).size;
     return {
       need: n,
       estimates: mine.filter((t) => t.quotes.length > 0).length,
-      inFlight: mine.filter((t) => t.status === "open" && t.quotes.length === 0).length,
+      inFlight: mine.filter((t) => t.status === "open" && t.quotes.length === 0).length + requested,
       queued: mine
         .filter((t) => t.status === "queued")
         .sort((a, b) => (a.queue_rank ?? 0) - (b.queue_rank ?? 0)),
