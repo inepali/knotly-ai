@@ -14,6 +14,9 @@ import {
 } from "@/lib/actions/direct-requests-vendor";
 
 import { reportSpamRequest } from "@/lib/actions/spam";
+import { buildDraftInput } from "@/lib/actions/direct-requests-draft";
+import { draftRequestReply } from "@/agent/vendor/request-draft";
+import { canSpendAi, recordAiUsage } from "@/lib/ai-usage";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -66,4 +69,25 @@ export async function reportRequestSpamAction(requestId: string, reason: string,
   if (!r.ok) return { ok: false, error: r.error };
   refresh();
   return { ok: true };
+}
+
+/** Step 8: the Vendor Agent drafts a question or a custom package. Counted against the AI allowance. */
+export async function draftRequestAction(
+  requestId: string,
+  kind: "question" | "package"
+): Promise<Result & { question?: string | null; package?: { price: number; hours: number | null; deliverables: string[] } | null }> {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const input = await buildDraftInput(me.sb, me.userId, { requestId, kind });
+  if (!input.ok) return { ok: false, error: input.error };
+  if (!(await canSpendAi(me.userId, "vendor_agent")))
+    return { ok: false, error: "Your assistant's replies for this month are used up. Reload on Account, or write it yourself." };
+  try {
+    const d = await draftRequestReply(input.data, {
+      onCall: (call) => recordAiUsage({ feature: "vendor_agent", vendorId: me.userId, sourceId: requestId }, call),
+    });
+    return { ok: true, question: d.question, package: d.package };
+  } catch {
+    return { ok: false, error: "Your assistant couldn't draft that right now. Please try again or write it yourself." };
+  }
 }
