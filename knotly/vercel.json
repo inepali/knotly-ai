@@ -9,6 +9,7 @@
   },
   "crons": [
     { "path": "/api/cron/wallet-holds", "schedule": "17 8 * * *" },
+    { "path": "/api/cron/market-prices", "schedule": "11 7 * * *" },
     { "path": "/api/cron/public-chats", "schedule": "43 8 * * *" },
     { "path": "/api/cron/referrals", "schedule": "7 9 * * *" },
     { "path": "/api/cron/escalations", "schedule": "23 13 * * *" },
