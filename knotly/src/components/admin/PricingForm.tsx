@@ -14,12 +14,31 @@ const FIELDS: Field[] = [
   { key: "reload_max_steps", label: "Max steps per reload", money: false },
   { key: "sms_free_monthly", label: "Free texts a month", money: false },
   { key: "sms_overage_cents", label: "Each text after that ($)", money: true },
+  // Direct requests (client-direct-request-spec.md §7)
+  { key: "direct_request_fee_cents", label: "Request fee ($)", money: true, hint: "Charged when a vendor connects through a direct request" },
+  { key: "direct_request_expiry_hours", label: "Request expires after (hours)", money: false },
+  { key: "direct_request_msg_limit", label: "Messages per side before connecting", money: false },
+  { key: "direct_request_max_reoffers", label: "New offers after a price decline", money: false },
+  { key: "default_request_cap", label: "Starting cap per category", money: false, hint: "Estimates + requests; couples can change it" },
+  { key: "low_offer_threshold_pct", label: "Low-offer warning below (% of market)", money: false },
+  { key: "market_price_min_sample", label: "Vendors needed for a market price", money: false },
 ];
+
+// Defaults until the direct-requests migration is applied (columns missing → shown as these).
+const FALLBACK: Record<string, number> = {
+  direct_request_fee_cents: 199,
+  direct_request_expiry_hours: 72,
+  direct_request_msg_limit: 3,
+  direct_request_max_reoffers: 2,
+  default_request_cap: 5,
+  low_offer_threshold_pct: 70,
+  market_price_min_sample: 5,
+};
 
 export default function PricingForm({ row, metroSlug, canRemove }: { row: PricingRow; metroSlug: string | null; canRemove: boolean }) {
   const init = Object.fromEntries(
     FIELDS.map((f) => {
-      const v = row[f.key as keyof PricingRow] as number;
+      const v = (row[f.key as keyof PricingRow] as number | undefined) ?? FALLBACK[f.key] ?? 0;
       return [f.key, f.money ? centsToDollars(v) : String(v)];
     })
   );
@@ -47,9 +66,16 @@ export default function PricingForm({ row, metroSlug, canRemove }: { row: Pricin
             reloadMaxSteps: num("reload_max_steps", false),
             smsFreeMonthly: num("sms_free_monthly", false),
             smsOverageCents: num("sms_overage_cents", true),
+            directRequestFeeCents: num("direct_request_fee_cents", true),
+            directRequestExpiryHours: num("direct_request_expiry_hours", false),
+            directRequestMsgLimit: num("direct_request_msg_limit", false),
+            directRequestMaxReoffers: num("direct_request_max_reoffers", false),
+            defaultRequestCap: num("default_request_cap", false),
+            lowOfferThresholdPct: num("low_offer_threshold_pct", false),
+            marketPriceMinSample: num("market_price_min_sample", false),
           });
           if (!r.ok) setError(r.error);
-          else setMsg("Saved. Applies to new estimates, texts and reloads.");
+          else setMsg("Saved. Applies to new estimates, requests, texts and reloads.");
         });
       }}
     >
