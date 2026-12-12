@@ -9,6 +9,7 @@ import { DraftReview, MarkRead, ReplyBox } from "@/components/inbox/ThreadAction
 import EstimateCard from "@/components/inbox/EstimateCard";
 import { loadThreadEstimates, loadThreadUnlock, lockedReplyNotice, type CoupleContact, type VendorContact } from "@/lib/estimates";
 import CouplePhone from "@/components/vendor/CouplePhone";
+import { formatPhone } from "@/lib/phone";
 import { agentLabel } from "@/lib/public-chat";
 import VendorTimelineCard from "@/components/timeline/VendorTimelineCard";
 import type { SharedTimeline } from "@/lib/timeline";
@@ -203,7 +204,7 @@ function VendorContactCard({ contact }: { contact: VendorContact }) {
       <ul className="space-y-1 text-gray-700">
         {contact.phone && (
           <li>
-            Phone: <a className="text-cyan-700 underline" href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>
+            Phone: <a className="text-cyan-700 underline" href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{formatPhone(contact.phone)}</a>
           </li>
         )}
         {contact.email && (

@@ -17,6 +17,7 @@ import MetroSelect, { type MetroChoice } from "@/components/ui/MetroSelect";
 import ReviewRequests, { type Client, type SentRequest } from "./ReviewRequests";
 import { reviewBadge } from "@/lib/review-requests";
 import { signupCreditNotice } from "@/lib/signup-credit";
+import { formatPhone } from "@/lib/phone";
 
 type Review = { id: string; author_name: string; rating: number | null; body: string; verified: boolean; source?: string | null };
 type Vendor = {
@@ -25,6 +26,11 @@ type Vendor = {
   bio: string;
   metro: string;
   website: string;
+  /** Shown to couples only after they open an estimate. */
+  businessPhone: string;
+  businessEmail: string;
+  /** The sign-in email, used on the couple's contact card when no business email is set. */
+  loginEmail: string;
   published: boolean;
   /** "What you do" is locked once saved (vendor-category-lock-spec.md). */
   categoryLocked: boolean;
@@ -53,6 +59,8 @@ export default function BusinessForm({
     bio: vendor?.bio ?? "",
     metro: vendor?.metro ?? "",
     website: vendor?.website ?? "",
+    businessPhone: formatPhone(vendor?.businessPhone),
+    businessEmail: vendor?.businessEmail ?? "",
   });
   const save = useAction();
   const publish = useAction();
@@ -75,6 +83,9 @@ export default function BusinessForm({
           bio: v.bio.trim() || undefined,
           metro: v.metro || undefined,
           website: v.website.trim() || undefined,
+          // Sent even when empty, so clearing the box clears it.
+          ...(vendor || v.businessPhone.trim() ? { businessPhone: v.businessPhone.trim() } : {}),
+          ...(vendor || v.businessEmail.trim() ? { businessEmail: v.businessEmail.trim() } : {}),
         }),
       undefined,
       (r) => {
@@ -186,6 +197,35 @@ export default function BusinessForm({
           <span className={labelClasses}>Website</span>
           <input type="url" className={fieldClasses} value={v.website} onChange={set("website")} placeholder="https://" />
         </label>
+        <label className="block">
+          <span className={labelClasses}>Business phone</span>
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={25}
+            className={fieldClasses}
+            value={v.businessPhone}
+            onChange={set("businessPhone")}
+            placeholder="(704) 555-0100"
+          />
+        </label>
+        <label className="block">
+          <span className={labelClasses}>Business email</span>
+          <input
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            className={fieldClasses}
+            value={v.businessEmail}
+            onChange={set("businessEmail")}
+            placeholder={vendor?.loginEmail || "hello@yourbusiness.com"}
+          />
+        </label>
+        <p className="-mt-2 text-xs text-gray-500 sm:col-span-2">
+          🔒 Couples see your phone and email only after they open your estimate, so they can follow up.
+          {vendor?.loginEmail ? ` With no business email, they see ${vendor.loginEmail}.` : ""}
+        </p>
         <label className="block sm:col-span-2">
           <span className={labelClasses}>Bio</span>
           <textarea
