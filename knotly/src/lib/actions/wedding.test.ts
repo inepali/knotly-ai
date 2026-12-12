@@ -88,6 +88,28 @@ describe("saveWeddingForm", () => {
     expect(called("project_needs", "update").map((c) => c.args[0])).toEqual([{ budget: 9000 }, { budget: null }]);
   });
 
+  it("saves the Vendors count, never below what's already in use", async () => {
+    const { sb, called } = mockSb(
+      {
+        couple_projects: [{ data: { id: "p1" } }, { data: { id: "p1", needs: ["photographer", "dj"] } }],
+        project_needs: { data: [{ category: "photographer" }, { category: "dj" }] },
+      },
+      { data: 3 }
+    );
+    const r = await saveWeddingForm(sb, "u1", {
+      needs: ["photographer", "dj"],
+      needBudgets: [
+        { category: "photographer", budget: 3000, cap: 8 },
+        { category: "dj", budget: null, cap: 1 },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    expect(called("project_needs", "update").map((c) => c.args[0])).toEqual([
+      { budget: 3000, estimate_cap: 8 },
+      { budget: null, estimate_cap: 3 },
+    ]);
+  });
+
   it("saves the love story and project details, and caps their length", async () => {
     const { sb, called } = mockSb({ couple_projects: [{ data: null }, { data: { id: "p1" } }] });
     const r = await saveWeddingForm(sb, "u1", { loveStory: "We met in 2019.", projectDetails: "" });

@@ -50,6 +50,8 @@ export const SaveWeddingFormInput = SaveWeddingDetailsInput.extend({
         category: Category,
         budget: z.number().int().positive().nullable(),
         hours: z.number().int().min(1).max(24).nullable().optional(), // hours of service wanted
+        // How many vendors (estimates + direct requests) for this category; never below what's in use.
+        cap: z.number().int().min(1).max(50).optional(),
       })
     )
     .max(40)
@@ -80,7 +82,7 @@ const WEDDING_FIELDS = [
   "needs",
 ];
 
-type Needs = { needs?: string[]; needBudgets?: { category: string; budget: number | null; hours?: number | null }[] };
+type Needs = { needs?: string[]; needBudgets?: { category: string; budget: number | null; hours?: number | null; cap?: number }[] };
 
 // Keep project_needs (one row per needed category, with its budget and estimate cap) in
 // step with what was saved. A removed need loses its row; a kept one keeps its cap.
@@ -103,9 +105,15 @@ async function syncNeeds(sb: Sb, projectId: string, { needs, needBudgets }: Need
     }
   }
   for (const b of needBudgets ?? []) {
+    const patch: Record<string, unknown> = b.hours === undefined ? { budget: b.budget } : { budget: b.budget, service_hours: b.hours };
+    if (b.cap !== undefined) {
+      // The cap can't go below vendors already in play (open requests, live estimates).
+      const { data: used } = await sb.rpc("request_slots_used", { p_project: projectId, p_category: b.category });
+      patch.estimate_cap = Math.max(b.cap, typeof used === "number" ? used : 0);
+    }
     const { error } = await sb
       .from("project_needs")
-      .update(b.hours === undefined ? { budget: b.budget } : { budget: b.budget, service_hours: b.hours })
+      .update(patch)
       .eq("project_id", projectId)
       .eq("category", b.category);
     if (error) return error.message;
