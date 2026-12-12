@@ -8,7 +8,6 @@ import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
 import PartnerCard from "@/components/dashboard/PartnerCard";
 import CoupleRequests from "@/components/requests/CoupleRequests";
-import RequestCaps from "@/components/requests/RequestCaps";
 import { loadCoupleRequests } from "@/lib/actions/direct-requests";
 import { effectiveStatus, type VenueStatus } from "@/lib/venue";
 import { loadMetros, metroChoices } from "@/lib/metros";
@@ -48,10 +47,10 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
   // Direct requests to one vendor (client-direct-request-spec.md). Limits come from Admin → Pricing.
   const { data: limits } = await sb
     .from("pricing_config")
-    .select("direct_request_msg_limit, direct_request_max_reoffers")
+    .select("direct_request_msg_limit, direct_request_max_reoffers, default_request_cap")
     .is("metro_slug", null)
     .maybeSingle();
-  const requestLimits = limits as { direct_request_msg_limit: number; direct_request_max_reoffers: number } | null;
+  const requestLimits = limits as { direct_request_msg_limit: number; direct_request_max_reoffers: number; default_request_cap: number } | null;
   const requests = project ? await loadCoupleRequests(sb, requestLimits?.direct_request_max_reoffers ?? 0) : [];
   const { data: capNeeds } = project
     ? await sb.from("project_needs").select("category, estimate_cap").eq("project_id", project.id)
@@ -84,11 +83,11 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
     style: project?.style ?? "",
     loveStory: project?.love_story ?? "",
     projectDetails: project?.project_details ?? "",
-    needs: (needs ?? []).map((n: { category: string; budget: number | null; service_hours: number | null }) => ({
-      category: n.category,
-      budget: n.budget,
-      hours: n.service_hours,
-    })),
+    needs: (needs ?? []).map((n: { category: string; budget: number | null; service_hours: number | null }) => {
+      const c = caps.find((x) => x.category === n.category);
+      return { category: n.category, budget: n.budget, hours: n.service_hours, cap: c?.cap, used: c?.used };
+    }),
+    defaultCap: requestLimits?.default_request_cap ?? 5,
     postedAt: project?.posted_at ?? null,
   };
 
@@ -96,7 +95,7 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
   if (!initial.metro && metroParam && metros.some((m) => m.slug === metroParam && m.active)) initial.metro = metroParam;
   const needParam = one(prefill.need);
   if (needParam && (CATEGORY_SLUGS as readonly string[]).includes(needParam) && !initial.needs.some((n) => n.category === needParam)) {
-    initial.needs.push({ category: needParam, budget: null, hours: null });
+    initial.needs.push({ category: needParam, budget: null, hours: null, cap: initial.defaultCap });
   }
 
   const partnerData = project && partners.ok ? partners.data : null;
@@ -125,7 +124,6 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
         }
       />
       <CoupleRequests cards={requests} msgLimit={requestLimits?.direct_request_msg_limit ?? 0} />
-      {project?.posted_at || requests.length ? <RequestCaps rows={caps} /> : null}
     </div>
   );
 }
