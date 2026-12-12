@@ -37,7 +37,9 @@ export type WeddingFormInitial = {
   style: string;
   loveStory: string;
   projectDetails: string;
-  needs: { category: string; budget: number | null; hours: number | null }[];
+  needs: { category: string; budget: number | null; hours: number | null; cap?: number; used?: number }[];
+  /** Starting vendor count for a newly picked category (Admin → Pricing default_request_cap). */
+  defaultCap?: number;
   postedAt: string | null;
 };
 
@@ -84,6 +86,14 @@ export default function WeddingForm({
   const [hours, setHours] = useState<Record<string, string>>(
     Object.fromEntries(initial.needs.map((n) => [n.category, n.hours?.toString() ?? ""]))
   );
+  // category -> how many vendors (estimates + direct requests); never below what's in use
+  const defaultCap = initial.defaultCap ?? 5;
+  const [caps, setCaps] = useState<Record<string, number>>(
+    Object.fromEntries(initial.needs.map((n) => [n.category, n.cap ?? defaultCap]))
+  );
+  const minCap = Object.fromEntries(initial.needs.map((n) => [n.category, Math.max(1, n.used ?? 0)])) as Record<string, number>;
+  const bumpCap = (category: string, d: number) =>
+    setCaps((s) => ({ ...s, [category]: Math.min(50, Math.max(minCap[category] ?? 1, (s[category] ?? defaultCap) + d)) }));
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
 
@@ -114,6 +124,7 @@ export default function WeddingForm({
       category,
       budget: whole(b) ?? null,
       hours: HOURLY_CATEGORIES.has(category) ? Math.min(whole(hours[category] ?? "") ?? 0, 24) || null : null,
+      cap: caps[category] ?? defaultCap,
     })),
   });
 
@@ -362,37 +373,65 @@ export default function WeddingForm({
                 </h4>
                 <ul className="mt-3 space-y-2">
                   {picked.map((c) => (
-                    <li key={c.slug} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-gray-50 px-4 py-3">
-                      <span className="min-w-0 flex-1 text-base font-semibold break-words text-gray-900">{c.name}</span>
-                      {HOURLY_CATEGORIES.has(c.slug) && (
-                        <label className="flex items-center gap-2 text-sm whitespace-nowrap text-gray-600">
-                          Hours
-                          <input
-                            inputMode="numeric"
-                            maxLength={2}
-                            placeholder="6"
-                            value={hours[c.slug] ?? ""}
-                            onChange={(e) => setHours((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
-                            className={clsx(fieldClasses, "w-14! text-center tabular-nums")}
-                          />
-                        </label>
-                      )}
-                      <label className="flex items-center gap-2 text-sm whitespace-nowrap text-gray-600">
+                    <li key={c.slug} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-gray-50 px-4 py-3 md:flex-nowrap">
+                      <span className="min-w-32 flex-1 text-base font-semibold break-words text-gray-900">{c.name}</span>
+                      {/* A fixed slot for Hours (empty when the category isn't hourly), so Budget and Vendors line up. */}
+                      <span className="flex flex-none items-center md:w-24">
+                        {HOURLY_CATEGORIES.has(c.slug) && (
+                          <label className="flex items-center gap-2 text-sm whitespace-nowrap text-gray-600">
+                            Hours
+                            <input
+                              inputMode="numeric"
+                              maxLength={2}
+                              placeholder="6"
+                              value={hours[c.slug] ?? ""}
+                              onChange={(e) => setHours((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
+                              className={clsx(fieldClasses, "w-12! text-center tabular-nums")}
+                            />
+                          </label>
+                        )}
+                      </span>
+                      <label className="flex flex-none items-center gap-2 text-sm whitespace-nowrap text-gray-600">
                         Budget
                         <span className="relative">
-                          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500">
+                          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-gray-500">
                             $
                           </span>
                           <input
                             inputMode="numeric"
                             maxLength={5}
-                            placeholder="optional"
+                            placeholder="—"
                             value={needs[c.slug]}
                             onChange={(e) => setNeeds((s) => ({ ...s, [c.slug]: e.target.value.replace(/\D/g, "").slice(0, 5) }))}
-                            className={clsx(fieldClasses, "w-28! pl-6! tabular-nums")}
+                            className={clsx(fieldClasses, "w-20! pl-5! text-right tabular-nums")}
                           />
                         </span>
                       </label>
+                      {/* How many vendors for this category: estimates + direct requests (client-direct-request-spec.md D2). */}
+                      <span className="flex flex-none items-center gap-2 text-sm whitespace-nowrap text-gray-600">
+                        Vendors
+                        <span className="inline-flex items-center overflow-hidden rounded-lg bg-white ring-1 ring-gray-300">
+                          <button
+                            type="button"
+                            onClick={() => bumpCap(c.slug, -1)}
+                            aria-label={`Fewer ${c.name} vendors`}
+                            className="flex size-9 cursor-pointer items-center justify-center text-lg text-gray-700 hover:bg-gray-100"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-7 text-center text-base font-semibold text-gray-900 tabular-nums" aria-live="polite">
+                            {caps[c.slug] ?? defaultCap}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => bumpCap(c.slug, 1)}
+                            aria-label={`More ${c.name} vendors`}
+                            className="flex size-9 cursor-pointer items-center justify-center text-lg text-gray-700 hover:bg-gray-100"
+                          >
+                            +
+                          </button>
+                        </span>
+                      </span>
                       <button
                         type="button"
                         onClick={() => toggle(c.slug)}
@@ -404,6 +443,7 @@ export default function WeddingForm({
                     </li>
                   ))}
                 </ul>
+                <p className="mt-2 text-sm text-gray-600">Vendors: how many estimates and requests you want for each type. Starts at {defaultCap}.</p>
               </div>
             )}
             <StepFooter>

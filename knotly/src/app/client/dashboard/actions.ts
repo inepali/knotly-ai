@@ -100,7 +100,7 @@ import { deleteGift, importFromRegistry, markThanked, saveGift, type GiftIdInput
 import { createCheckoutSession } from "@/lib/stripe";
 import { requestSiteUrl, siteUrl } from "@/lib/site";
 import { getProject, saveWeddingForm, type SaveWeddingFormInput } from "@/lib/actions/wedding";
-import { postProject, requestMoreEstimates, setRequestCap } from "@/lib/actions/posting";
+import { advanceWaves, postProject, requestMoreEstimates, setRequestCap } from "@/lib/actions/posting";
 import { saveVenueDetails, type SaveVenueDetailsInput } from "@/lib/actions/venue";
 import { deletePartyMember, savePartyMember, type DeletePartyMemberInput, type SavePartyMemberInput } from "@/lib/actions/wedding-party";
 import type { PartyMember } from "@/lib/wedding-party";
@@ -146,6 +146,11 @@ export async function removeAvatarAction(): Promise<Result> {
 /** Save Our Wedding. A new venue/area on a posted wedding re-measures vendors not yet answered. */
 async function saveWedding(sb: Parameters<typeof saveWeddingForm>[0], userId: string, input: SaveWeddingFormInput) {
   const r = await saveWeddingForm(sb, userId, input, { lookupPlace: placeDetails });
+  // A raised "Vendors" count on a posted wedding asks the next vendors in line (safe to repeat).
+  if (r.ok && r.data.wedding.posted_at && input.needBudgets?.some((b) => b.cap !== undefined)) {
+    const id = r.data.wedding.id as string;
+    after(() => advanceWaves(id));
+  }
   if (r.ok && r.data.locationChanged && r.data.wedding.posted_at) {
     const { error } = await supabaseAdmin.rpc("refresh_project_distances", { p_project: r.data.wedding.id });
     if (error) console.error("[wedding] refresh distances", error.message);
