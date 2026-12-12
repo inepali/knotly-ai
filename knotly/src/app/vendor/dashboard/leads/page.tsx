@@ -12,6 +12,8 @@ import ReadinessCard from "@/components/vendor/ReadinessCard";
 import { isPublicRelease } from "@/lib/release";
 import CategoryChangedLeads from "@/components/vendor/CategoryChangedLeads";
 import { pricingForVendor } from "@/lib/vendor-pricing";
+import VendorRequests from "@/components/requests/VendorRequests";
+import { loadVendorRequests } from "@/lib/actions/direct-requests-vendor";
 
 type LeadThread = {
   id: string;
@@ -31,6 +33,14 @@ export default async function NeedsYouPage() {
     pricingForVendor(userId), // the lead fee shown on Unlock / Send (Admin → Pricing)
   ]);
   const leadFeeCents = prices?.lead_fee_cents ?? null;
+
+  // Direct requests: couples who asked for this vendor with their own terms (client-direct-request-spec.md §3).
+  const [requests, { data: myPricing }] = await Promise.all([
+    loadVendorRequests(sb, userId),
+    sb.rpc("vendor_pricing", { p_vendor: userId }),
+  ]);
+  const pricingRow = (Array.isArray(myPricing) ? myPricing[0] : myPricing) as { direct_request_msg_limit?: number } | null;
+  const requestMsgLimit = pricingRow?.direct_request_msg_limit ?? 0;
 
   // Leads left in the vendor's old category after a category change: read-only (vendor-category-lock-spec.md §5).
   const { data: changedRows } = await sb
@@ -168,6 +178,7 @@ export default async function NeedsYouPage() {
         </section>
       )}
       <CategoryChangedLeads leads={changedLeads} />
+      <VendorRequests cards={requests} msgLimit={requestMsgLimit} />
       <h1 className="font-display text-2xl font-semibold tracking-tight">Leads ({items?.length ?? 0})</h1>
       <p className="mt-1 text-sm text-gray-600">Things your agent wants you to decide.</p>
 
