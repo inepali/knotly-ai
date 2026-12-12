@@ -7,6 +7,8 @@ import { loadCoupleEstimateCards } from "@/lib/estimates";
 import { CATEGORY_SLUGS } from "@/lib/categories";
 import { getPartnerState } from "@/lib/actions/partner";
 import PartnerCard from "@/components/dashboard/PartnerCard";
+import CoupleRequests from "@/components/requests/CoupleRequests";
+import { loadCoupleRequests } from "@/lib/actions/direct-requests";
 import { effectiveStatus, type VenueStatus } from "@/lib/venue";
 import { loadMetros, metroChoices } from "@/lib/metros";
 
@@ -42,6 +44,15 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
       ? sb.from("budget_items").select("category").eq("project_id", project.id).not("booked", "is", null)
       : Promise.resolve({ data: [] as { category: string }[] }),
   ]);
+  // Direct requests to one vendor (client-direct-request-spec.md). Limits come from Admin → Pricing.
+  const { data: limits } = await sb
+    .from("pricing_config")
+    .select("direct_request_msg_limit, direct_request_max_reoffers")
+    .is("metro_slug", null)
+    .maybeSingle();
+  const requestLimits = limits as { direct_request_msg_limit: number; direct_request_max_reoffers: number } | null;
+  const requests = project ? await loadCoupleRequests(sb, requestLimits?.direct_request_max_reoffers ?? 0) : [];
+
   const progress: WeddingProgress = {
     estimates: estimates.ok
       ? estimates.data.categories.map((c) => ({ category: c.category, estimates: c.estimates, cap: c.cap, waiting: c.waiting, remaining: c.remaining }))
@@ -103,6 +114,7 @@ export default async function OurWeddingPage({ searchParams }: { searchParams: P
           partnerData ? <PartnerCard {...partnerData} suggestedName={invitee} justJoined={one(prefill.joined) === "1"} /> : undefined
         }
       />
+      <CoupleRequests cards={requests} msgLimit={requestLimits?.direct_request_msg_limit ?? 0} />
     </div>
   );
 }
