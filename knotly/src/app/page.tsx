@@ -7,6 +7,8 @@ import { Container } from "@/components/ui/Container";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import HeroShowcase from "@/components/home/HeroShowcase";
+import HomePromos from "@/components/home/HomePromos";
+import { loadHomeBlocks } from "@/lib/home-promos";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatUsd, type CatalogItem } from "@/lib/addons";
 import { KNOTLY_ADDRESS, KNOTLY_SOCIAL_URLS, OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
@@ -54,7 +56,7 @@ async function loadAddons(): Promise<CatalogItem[]> {
 }
 
 export default async function Home() {
-  const [catalog, pricing] = await Promise.all([loadAddons(), loadVendorPricing()]);
+  const [catalog, pricing, promos] = await Promise.all([loadAddons(), loadVendorPricing(), loadHomeBlocks(supabaseAdmin)]);
   const addons = catalog.filter((c) => c.kind === "one_time");
   const bundles = catalog.filter((c) => c.kind === "bundle");
   // Phase 1 (phased-launch-spec.md): vendors join now; couples get the waitlist. Read per render
@@ -69,6 +71,13 @@ export default async function Home() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main id="main" className="flex-1">
+        {/* Announcements, promotions and specials from Admin → Homepage promos (home-promos-spec.md).
+            Nothing renders when none is live. Saving a promo revalidates this page. */}
+        {promos.length > 0 && (
+          <Container>
+            <HomePromos blocks={promos} />
+          </Container>
+        )}
         {/* Hero: pitch on the left, feature slider on the right (stacked on phones) */}
         <section className="relative overflow-hidden py-12 sm:py-20">
           <div
