@@ -26,8 +26,6 @@ const META: Record<string, { label: string; href: string; redWhen: string }> = {
   category_requests: { label: "Category change requests", href: "/admin/category-requests", redWhen: "waiting over 2 days" },
 };
 
-export const NEED_ORDER = Object.keys(META);
-
 export function needCards(queue: QueueRow[], stuck: { total: number; unassigned: number; mine: number; oldestAt: string | null; red: boolean }): NeedCard[] {
   const rows: (QueueRow | (typeof stuck & { item: string }))[] = [...queue, { item: "stuck_vendors", ...stuck }];
   return rows

@@ -122,10 +122,11 @@ async function writeHousehold(sb: Sb, projectId: string, h: z.output<typeof Hous
     id: h.id ? g.id : undefined,
     row: { first_name: g.first_name, last_name: g.last_name, is_child: g.is_child, email: g.email, phone: g.phone, sort: i },
   }));
-  for (const { id: gid, row } of rows.filter((r) => r.id)) {
-    const r = await sb.from("guests").update(row).eq("id", gid!).eq("household_id", id);
-    if (r.error) return fail(r.error.message);
-  }
+  const updated = await Promise.all(
+    rows.filter((r) => r.id).map(({ id: gid, row }) => sb.from("guests").update(row).eq("id", gid!).eq("household_id", id))
+  );
+  const updateError = updated.find((r) => r.error)?.error;
+  if (updateError) return fail(updateError.message);
   const fresh = rows.filter((r) => !r.id).map((r) => ({ ...r.row, household_id: id }));
   if (fresh.length) {
     const r = await sb.from("guests").insert(fresh);

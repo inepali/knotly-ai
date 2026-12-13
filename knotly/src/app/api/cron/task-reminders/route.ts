@@ -28,11 +28,7 @@ export async function GET(req: Request) {
   const link = `${siteUrl()}/client/dashboard/checklist`;
   const { ids, error: sendError } = await sendEmailBatch(rows.map((r) => taskReminderEmail({ to: r.email, name: r.full_name, tasks: r.tasks, today, link })));
   if (sendError) console.error("[cron/task-reminders] send", sendError);
-  let sent = 0;
-  for (const [i, r] of rows.entries()) {
-    if (!ids[i]) continue;
-    sent++;
-    await db.rpc("mark_task_reminded", { p_project: r.project_id, p_user: r.user_id });
-  }
-  return Response.json({ sent, of: rows.length });
+  const delivered = rows.filter((_, i) => ids[i]);
+  await Promise.all(delivered.map((r) => db.rpc("mark_task_reminded", { p_project: r.project_id, p_user: r.user_id })));
+  return Response.json({ sent: delivered.length, of: rows.length });
 }

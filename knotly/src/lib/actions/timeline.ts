@@ -176,10 +176,10 @@ export async function saveTimelineItem(sb: Sb, userId: string, input: unknown) {
       delta,
       id
     );
-    for (const m of moves) {
-      const r = await sb.from("timeline_events").update({ starts_at: m.starts_at }).eq("id", m.id).eq("project_id", c.projectId);
-      if (!r.error) shifted++;
-    }
+    const results = await Promise.all(
+      moves.map((m) => sb.from("timeline_events").update({ starts_at: m.starts_at }).eq("id", m.id).eq("project_id", c.projectId))
+    );
+    shifted += results.filter((r) => !r.error).length;
   }
   return ok({ id, shifted });
 }

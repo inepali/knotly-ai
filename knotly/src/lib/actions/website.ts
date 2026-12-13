@@ -17,7 +17,7 @@ import { hashSitePassword } from "@/lib/site-password";
 import { getProject } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
 import { loadTemplateChoices } from "@/lib/site-template-choices";
-import { mergePack, offeredPacks, packChoiceProblem, type ExistingEvent, type PackSnapshot } from "@/lib/site-traditions";
+import { mergePack, packChoiceProblem, type ExistingEvent, type PackSnapshot } from "@/lib/site-traditions";
 
 const text = (max: number) => z.string().trim().max(max);
 const url = z
