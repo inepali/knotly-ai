@@ -13,6 +13,7 @@ import {
   walletAdjustAction,
 } from "@/app/admin/dashboard-actions";
 import { fieldClasses, buttonClasses } from "@/components/ui/fields";
+import { FounderIcon } from "@/components/listing/FounderBadge";
 
 const LIMIT_CENTS = 2000;
 const btn = buttonClasses("outline", "sm");
@@ -211,8 +212,8 @@ export function GrantFounder({
 
   if (founderAt)
     return (
-      <p className="text-sm font-medium text-amber-800">
-        <span aria-hidden="true">★</span> Founder Member{" "}
+      <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#2B6F84]">
+        <FounderIcon className="size-5" /> Founder Member{" "}
         <span className="font-normal text-gray-600">
           since {new Date(founderAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })}
           {grantedBy ? ` · ${grantedBy}` : ""}

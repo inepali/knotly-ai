@@ -7,6 +7,7 @@ import { requestSiteUrl } from "@/lib/site";
 import ReferralsPanel from "@/components/vendor/ReferralsPanel";
 import { referralCreditCents, usd } from "@/lib/vendor-pricing";
 import { founderCardState, loadMyFounderStatus } from "@/lib/founders";
+import { FounderIcon } from "@/components/listing/FounderBadge";
 
 export default async function ReferralsSection() {
   const { sb, userId } = await requireVendor();
@@ -49,11 +50,14 @@ export default async function ReferralsSection() {
         year.
       </p>
       {founder && card !== "hidden" && (
-        <div className="mt-4 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
+        <div className="mt-4 rounded-2xl bg-[#4CB0CA]/10 p-5 ring-1 ring-[#4CB0CA]/40">
           {card === "founder" ? (
             <>
-              <p className="text-sm font-semibold text-amber-900">★ You&apos;re a Founder Member</p>
-              <p className="mt-1 text-sm text-amber-900">
+              <p className="flex items-center gap-2 text-sm font-semibold text-[#2B6F84]">
+                <FounderIcon className="size-6" />
+                You&apos;re a Founder Member
+              </p>
+              <p className="mt-1 text-sm text-[#2B6F84]">
                 {founder.bonusPaidAt
                   ? `Your ${usd(founder.bonusCents)} Founder bonus is in your balance. Thanks for bringing great vendors to Knotly.`
                   : `When ${founder.needed} vendors you refer are verified, you get a one-time ${usd(founder.bonusCents)} Founder bonus.`}
@@ -61,13 +65,16 @@ export default async function ReferralsSection() {
             </>
           ) : card === "qualified" ? (
             <>
-              <p className="text-sm font-semibold text-amber-900">★ You qualify for Founder Member</p>
-              <p className="mt-1 text-sm text-amber-900">
+              <p className="flex items-center gap-2 text-sm font-semibold text-[#2B6F84]">
+                <FounderIcon className="size-6" />
+                You qualify for Founder Member
+              </p>
+              <p className="mt-1 text-sm text-[#2B6F84]">
                 {founder.needed} vendors you referred are verified. Knotly will review your Founder Membership soon.
               </p>
             </>
           ) : (
-            <p className="text-sm text-amber-900">
+            <p className="text-sm text-[#2B6F84]">
               <strong>Become a Founder Member.</strong> Get {founder.needed} vendors you refer verified to become one of Knotly&apos;s first Founder
               Members, with a badge next to your name for good and a one-time <strong>{usd(founder.bonusCents)} bonus</strong> on top of{" "}
               {usd(reward)} for each referral.
@@ -76,16 +83,16 @@ export default async function ReferralsSection() {
           {(card === "progress" || (card === "founder" && !founder.bonusPaidAt)) && (
             <div className="mt-3 flex items-center gap-3">
               <div
-                className="h-2 flex-1 overflow-hidden rounded-full bg-white ring-1 ring-amber-200"
+                className="h-2 flex-1 overflow-hidden rounded-full bg-white ring-1 ring-[#4CB0CA]/40"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={founder.needed}
                 aria-valuenow={Math.min(founder.onboarded, founder.needed)}
                 aria-label="Verified referrals toward Founder Member"
               >
-                <div className="h-full bg-amber-500" style={{ width: `${Math.min(100, (founder.onboarded / founder.needed) * 100)}%` }} />
+                <div className="h-full bg-[#4196AE]" style={{ width: `${Math.min(100, (founder.onboarded / founder.needed) * 100)}%` }} />
               </div>
-              <span className="text-sm font-medium text-amber-900 tabular-nums">
+              <span className="text-sm font-medium text-[#2B6F84] tabular-nums">
                 {Math.min(founder.onboarded, founder.needed)} of {founder.needed} verified
               </span>
             </div>
