@@ -301,8 +301,8 @@ describe("orderMatches (service area)", () => {
     await postProject(sb, "u1");
     const rows = admin.called("thread_distances", "upsert")[0].args[0] as { thread_id: string; distance_miles: number; in_area: boolean }[];
     expect(rows).toEqual([
-      { thread_id: "t1", distance_miles: 20, in_area: true },
-      { thread_id: "t2", distance_miles: 82.4, in_area: false },
+      { thread_id: "t1", distance_miles: 20, in_area: true, zone_id: null, zone_label: null },
+      { thread_id: "t2", distance_miles: 82.4, in_area: false, zone_id: null, zone_label: null },
     ]);
     const queued = admin.called("threads", "upsert")[0].args[0] as { vendor_id: string }[];
     expect(queued.at(-1)!.vendor_id).toBe("v2"); // the out-of-area vendor waits until the end
