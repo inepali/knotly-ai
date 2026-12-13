@@ -13,9 +13,13 @@ export function Countdown({ endsAt, className }: { endsAt: string; className?: s
   // Start with null so server and first client render match; fill in after mount.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(t);
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 30_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, []);
   if (now === null) return <div className={className} aria-hidden="true" style={{ minHeight: 32 }} />;
   const t = left(endsAt, now);
@@ -45,11 +49,15 @@ export function Dismissible({ storageKey, enabled, children, tone }: { storageKe
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     if (!enabled) return;
-    try {
-      if (window.localStorage.getItem(storageKey) === "1") setHidden(true);
-    } catch {
-      /* storage blocked */
-    }
+    // Read after mount (in a callback) so the server render and first client render match.
+    const t = setTimeout(() => {
+      try {
+        if (window.localStorage.getItem(storageKey) === "1") setHidden(true);
+      } catch {
+        /* storage blocked */
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, [enabled, storageKey]);
   if (hidden) return null;
   return (
