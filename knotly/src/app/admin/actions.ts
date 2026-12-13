@@ -23,6 +23,7 @@ import {
 import { adminMarkCallDone, adminReviewIdentity, adminRevokeVerification, adminSetBookingUrl } from "@/lib/actions/verification";
 import { releaseLaunchAreaLeads } from "@/lib/launch-area";
 import { saveMetro, setMetroActive, type MetroInput } from "@/lib/metros";
+import { deletePromo, savePromo, setPromoActive, type PromoInput } from "@/lib/home-promos";
 import { cityLabel, placeDetails } from "@/lib/places";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -238,5 +239,38 @@ export async function saveReferralRewardAction(input: ReferralRewardInput): Prom
   const r = await saveReferralReward(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePricingPages();
+  return { ok: true };
+}
+
+// Homepage promos (home-promos-spec.md). Any admin can add, edit, switch on/off and delete.
+function revalidatePromos() {
+  revalidatePath("/admin/promos");
+  revalidatePath("/");
+}
+
+export async function savePromoAction(input: PromoInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await savePromo(supabaseAdmin, me.userId, input);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePromos();
+  return { ok: true, id: r.data.id };
+}
+
+export async function setPromoActiveAction(id: string, active: boolean): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await setPromoActive(supabaseAdmin, me.userId, { id, active });
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePromos();
+  return { ok: true };
+}
+
+export async function deletePromoAction(id: string): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await deletePromo(supabaseAdmin, me.userId, { id });
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePromos();
   return { ok: true };
 }
