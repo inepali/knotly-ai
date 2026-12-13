@@ -11,6 +11,7 @@ import { ageLabel, etDateTime, parseRange } from "@/lib/admin/time";
 import { Badge, FilterBar, ReadinessBar, money, parseFilters, withParams } from "@/components/admin/dashboard/Bits";
 import Assignee from "@/components/admin/dashboard/Assignee";
 import { BulkNudge } from "@/components/admin/dashboard/NudgeControls";
+import { FounderIcon } from "@/components/listing/FounderBadge";
 import { loadFounderFacts } from "@/lib/founders";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -100,7 +101,7 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
               {r.business_name || r.email}
             </Link>{" "}
             {r.is_test && <Badge>Test</Badge>} {!r.in_launch_area && !r.verified_at && <Badge tone="amber">Outside NC/SC</Badge>}{" "}
-            {r.verified_at && <Badge tone="green">✔ Verified</Badge>} {fd?.founderAt && <Badge tone="amber">★ Founder</Badge>}{" "}
+            {r.verified_at && <Badge tone="green">✔ Verified</Badge>} {fd?.founderAt && <Badge tone="amber"><FounderIcon className="-ml-0.5 mr-0.5 inline size-3.5 align-[-2px]" />Founder</Badge>}{" "}
             {fd?.eligible && <Badge tone="amber">Founder-eligible</Badge>} {r.no_shows >= 2 && <Badge tone="red">{r.no_shows} no-shows</Badge>}
             <p className="text-xs text-gray-500">
               {[r.category, r.home_city_label, r.email].filter(Boolean).join(" · ")}

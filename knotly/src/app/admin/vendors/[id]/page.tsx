@@ -16,6 +16,7 @@ import Assignee from "@/components/admin/dashboard/Assignee";
 import MeetingActions from "@/components/admin/dashboard/MeetingActions";
 import { NudgeButton } from "@/components/admin/dashboard/NudgeControls";
 import { GrantFounder, NoteForm, RevokeVerification, TestVendorToggle, WalletForm, type FounderCriterion } from "@/components/admin/dashboard/VendorAdminActions";
+import { FounderIcon } from "@/components/listing/FounderBadge";
 import { loadFounderFacts, loadFounderProgram } from "@/lib/founders";
 import { ReleaseCategory } from "@/components/admin/CategoryRequestActions";
 
@@ -148,7 +149,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
           <div className="mt-2 flex flex-wrap gap-1.5">
             {p.activated && <Badge tone="violet">Activated</Badge>}
             {r.verified_at && <Badge tone="green">✔ Verified</Badge>}
-            {founderAt && <Badge tone="amber">★ Founder</Badge>}
+            {founderAt && <Badge tone="amber"><FounderIcon className="-ml-0.5 mr-0.5 inline size-3.5 align-[-2px]" />Founder</Badge>}
             {!r.in_launch_area && <Badge tone="amber">{r.verified_at ? "Outside NC/SC (approved)" : "Outside NC/SC · pending review"}</Badge>}
             {r.is_test && <Badge>Test vendor</Badge>}
             {r.no_shows >= 2 && <Badge tone="red">{r.no_shows} no-shows</Badge>}
