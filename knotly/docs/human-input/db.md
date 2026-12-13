@@ -86,3 +86,13 @@ Statuses: [OPEN] · [ANSWERED] · [DONE]. Secrets go in .env.local, never here.
 - **Where to put it:** Vercel → Settings → Environment Variables (Production + Preview, mark `EMAIL_LINK_SECRET` Sensitive) and `.env.local`
 - **Blocking?** no — everything else works; the nudge buttons show an error until 1 is set
 - **Answer:**
+
+### [OPEN] DB-010 · Coverage areas: migration, tests and Stripe webhook events
+- **Needed for:** vendor-coverage-areas-spec.md (`20261213150000_vendor_coverage_areas.sql`)
+- **What exactly:**
+  1. Apply the migration to **knotly-dev** and run `bash supabase/tests/run.sh 094` (and the full suite: `match_project_vendors` and `submit_page_lead` were replaced). It was written without a database to run it against.
+  2. Stripe (test mode, then live): the existing webhook endpoint already has `customer.subscription.created/updated/deleted` from the Website Assistant; nothing new to add. In the **Customer Portal** settings, make sure "Update quantities / switch plans" is **off** (areas are only added and removed in Knotly).
+  3. Try it end to end on preview: add a metro (Checkout), add a city (charged to the card on file), remove one (stays until period end), Keep it.
+- **Where to put it:** reply here when done
+- **Blocking?** yes for release — the Business page section and matching need the new tables and functions
+- **Answer:**
