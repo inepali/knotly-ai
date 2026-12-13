@@ -8,6 +8,7 @@ import { useAction } from "@/components/dashboard/useAction";
 import { applyReferralCodeAction, setReferralCodeAction } from "@/app/vendor/dashboard/actions";
 import { REFERRAL_CAP_PER_YEAR, type Invitee } from "@/lib/referrals";
 import { usdCents as usd } from "@/lib/format";
+import ReferralFlyerDialog, { type FlyerPreviewData } from "@/components/vendor/ReferralFlyerDialog";
 
 const STATUS: Record<Invitee["status"], { text: string; tone: string }> = {
   pending: { text: "Getting verified", tone: "bg-cyan-100 text-cyan-900" },
@@ -32,6 +33,8 @@ export default function ReferralsPanel(p: {
   canAddCode: boolean;
   /** ISO date when the vendor may change their code again; null = they can now. */
   nextCodeChange?: string | null;
+  /** What the referral flyer shows; null until the vendor has a code. */
+  flyer?: FlyerPreviewData | null;
 }) {
   const [copied, setCopied] = useState("");
   const copy = async (what: string, text: string) => {
@@ -74,6 +77,7 @@ export default function ReferralsPanel(p: {
                 <button type="button" onClick={() => copy("msg", p.message!)} className={buttonClasses("outline", "sm")}>
                   {copied === "msg" ? "Copied ✔" : "Copy message"}
                 </button>
+                {p.flyer && <ReferralFlyerDialog data={p.flyer} />}
               </div>
             )}
           </>

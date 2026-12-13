@@ -8,15 +8,17 @@ import ReferralsPanel from "@/components/vendor/ReferralsPanel";
 import { referralCreditCents, usd } from "@/lib/vendor-pricing";
 import { founderCardState, loadMyFounderStatus } from "@/lib/founders";
 import { FounderIcon } from "@/components/listing/FounderBadge";
+import { loadFlyerData } from "@/lib/flyer/load";
 
 export default async function ReferralsSection() {
   const { sb, userId } = await requireVendor();
-  const [overview, base, { data: me }, reward, founder] = await Promise.all([
+  const [overview, base, { data: me }, reward, founder, flyer] = await Promise.all([
     getReferralOverview(sb),
     requestSiteUrl(),
     sb.from("vendors").select("business_name, referral_code_changed_at, profiles(created_at)").eq("id", userId).maybeSingle(),
     referralCreditCents(),
     loadMyFounderStatus(sb),
+    loadFlyerData(sb, userId),
   ]);
   const heading = (
     <h2 id="referrals-heading" className="text-xl font-semibold tracking-tight">
@@ -115,6 +117,7 @@ export default async function ReferralsSection() {
         referredBy={o.referredBy}
         canAddCode={canAddCode}
         nextCodeChange={nextChange ? nextChange.toISOString() : null}
+        flyer={flyer}
       />
     </section>
   );
