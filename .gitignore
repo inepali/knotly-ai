@@ -1,0 +1,7 @@
+# Repo root: the app lives in knotly/ (it has its own .gitignore).
+# Keep stray installs and tool caches out of the root.
+node_modules/
+package.json
+package-lock.json
+.DS_Store
+supabase/.temp/

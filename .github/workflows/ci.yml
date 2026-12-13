@@ -1,4 +1,4 @@
-# Checks for every PR into main (ai-launch-plan-spec.md, Phase 4).
+# Checks for every PR into main or develop (ai-launch-plan-spec.md, Phase 4).
 #   checks: unit tests, TypeScript, lint.
 #   evals:  the Vendor Agent eval set, only when agent or knowledge code changes. Needs the repo
 #           secrets ANTHROPIC_API_KEY (and ANTHROPIC_WORKSPACE_ID if the key isn't workspace-scoped);
@@ -7,7 +7,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 concurrency:
