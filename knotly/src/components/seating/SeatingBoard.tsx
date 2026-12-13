@@ -9,15 +9,10 @@ import { useAction } from "@/components/dashboard/useAction";
 import { addTablesAction, deleteTableAction, saveTableAction, setSeatsAction } from "@/app/client/dashboard/actions";
 import { autoSeat, escortCsv, plan, type Seatable, type SeatingTable } from "@/lib/seating";
 import type { loadSeating } from "@/lib/actions/seating";
+import { downloadCsv as download } from "@/lib/download";
 
 type Data = Extract<Awaited<ReturnType<typeof loadSeating>>, { ok: true }>["data"];
 const seatOf = (s: Seatable, table_id: string | null) => ({ household_id: s.household_id, guest_id: s.guest_id, plus_index: s.plus_index, table_id });
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  Object.assign(document.createElement("a"), { href: url, download: name }).click();
-  URL.revokeObjectURL(url);
-}
 
 export default function SeatingBoard({ data }: { data: Data }) {
   const act = useAction();

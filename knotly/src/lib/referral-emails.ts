@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendOneEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site";
 import { rewardEmails } from "@/lib/referrals";
+import { textToHtml as html } from "@/lib/format";
 
 type Due = {
   referred_vendor_id: string;
@@ -17,9 +18,6 @@ type Due = {
   referrer_amount_cents: number;
   referred_amount_cents: number;
 };
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const html = (text: string) => `<p>${esc(text).replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
 
 export async function sendReferralRewardEmails(): Promise<number> {
   const { data, error } = await supabaseAdmin.rpc("referral_rewards_to_email");

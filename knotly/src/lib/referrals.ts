@@ -3,6 +3,7 @@
 // (grant_referral_rewards) the moment the referred vendor becomes Verified.
 import { z } from "zod";
 import { fail, ok, type Sb } from "@/lib/actions/result";
+import { usdCents as usd } from "@/lib/format";
 
 /** Built-in default for the referral reward; the live amount is pricing_config.referral_credit_cents (Admin → Pricing). */
 export const REFERRAL_CREDIT_CENTS = 2000;
@@ -110,8 +111,6 @@ export function joinUrl(base: string, code: string) {
 export function shareMessage(business: string, url: string, rewardCents: number = REFERRAL_CREDIT_CENTS) {
   return `I list ${business} on Knotly, where couples post their wedding and the right vendors come to them. Join with my link and we both get ${usd(rewardCents)} in credit once you're verified: ${url}`;
 }
-
-const usd = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 
 /** The email each side gets when a referral pays out. */
 export function rewardEmails(o: {

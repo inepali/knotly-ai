@@ -7,9 +7,7 @@ import { sendOneEmail } from "@/lib/email";
 import { coupleEmails } from "@/lib/couple-members";
 import { siteUrl } from "@/lib/site";
 import { requestEmail, type RequestEvent } from "@/lib/direct-request-messages";
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const html = (text: string) => `<p>${esc(text).replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
+import { textToHtml as html } from "@/lib/format";
 
 type Row = {
   id: string;

@@ -2,6 +2,7 @@
 // Pure: one email per admin, a "Yours" section and a "Team" section. Skipped when both are empty.
 import type { NeedCard } from "./needs";
 import { etDateTime } from "./time";
+import { escapeHtml as esc } from "@/lib/format";
 
 export type DigestInput = {
   adminName: string;
@@ -12,8 +13,6 @@ export type DigestInput = {
   team: { signups: number; activated: number; verified: number };
   needs: NeedCard[];
 };
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function buildDigest(d: DigestInput): { subject: string; html: string; text: string } | null {
   const needs = d.needs.filter((n) => n.key !== "approvals" || d.isOwner);

@@ -3,9 +3,9 @@
 "use client";
 import { useState } from "react";
 import clsx from "clsx";
+import { usdCents as usd } from "@/lib/format";
 
 const CHOICES = [5, 10, 20, 40];
-const usd = (cents: number) => (cents % 100 ? `$${(cents / 100).toFixed(2)}` : `$${cents / 100}`);
 
 export function LeadCostEstimator({ feeCents, reloadStepCents }: { feeCents: number; reloadStepCents: number }) {
   const [opens, setOpens] = useState(10);

@@ -8,6 +8,7 @@ import { createTemplateAction } from "@/app/admin/templates/actions";
 import { buttonClasses, fieldClasses, hintClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 import type { TemplateListRow } from "@/lib/site-template-admin";
 import { mediaUrl } from "@/lib/storage/areas";
+import { keyFromName as keyFrom } from "@/lib/format";
 
 const STATUS: Record<TemplateListRow["status"], { label: string; cls: string; dot: string }> = {
   draft: { label: "Draft", cls: "bg-amber-50 text-amber-800", dot: "bg-amber-500" },
@@ -16,15 +17,6 @@ const STATUS: Record<TemplateListRow["status"], { label: string; cls: string; do
 };
 
 /** "Red Thread" → "red_thread" (same rule as the server). */
-const keyFrom = (name: string) =>
-  name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "") // drop accents: "ā" → "a"
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 40)
-    .replace(/_+$/, "");
 
 const day = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Never";

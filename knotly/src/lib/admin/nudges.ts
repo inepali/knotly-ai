@@ -3,6 +3,7 @@
 // Replies go to the support inbox. Pure helpers here; sending lives in the admin actions.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { StepKey } from "./onboarding";
+import { escapeHtml as esc } from "@/lib/format";
 
 export const NUDGE_FROM = "Knotly <team@knotly.net>";
 export const NUDGE_SIGNATURE = "— The Knotly team";
@@ -115,8 +116,6 @@ export function fill(text: string, v: NudgeVars) {
     .replaceAll("{next_step}", v.nextStep)
     .replaceAll("{readiness}", String(v.readiness));
 }
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function firstNameOf(fullName: string | null, business: string | null) {
   const n = fullName?.trim().split(/\s+/)[0];

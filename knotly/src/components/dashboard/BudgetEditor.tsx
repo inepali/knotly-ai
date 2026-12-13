@@ -8,8 +8,8 @@ import { fieldClasses, panelClasses, labelClasses } from "@/components/ui/fields
 import { VENDOR_CATEGORIES, categoryLabel } from "@/lib/categories";
 import type { Budget, BudgetLine } from "@/lib/budget";
 import { planBudgetAction, recordBookingAction, suggestBudgetAction } from "@/app/client/dashboard/actions";
+import { usdWhole as usd } from "@/lib/format";
 
-const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 const lineName = (l: BudgetLine) => l.label ?? categoryLabel(l.category);
 const whole = (s: string) => (s.trim() !== "" && Number.isFinite(Number(s)) ? Math.round(Number(s)) : null);
 
