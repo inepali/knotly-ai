@@ -24,10 +24,29 @@ const META: Record<string, { label: string; href: string; redWhen: string }> = {
   stuck_vendors: { label: "Stuck vendors", href: "/admin/vendors?filter=stuck", redWhen: "signed up over 2 weeks ago" },
   spam_reports: { label: "Spam-credit requests", href: "/admin/spam-reports", redWhen: "waiting over 2 days" },
   category_requests: { label: "Category change requests", href: "/admin/category-requests", redWhen: "waiting over 2 days" },
+  founder_reviews: { label: "Founder reviews", href: "/admin/vendors?filter=founder_eligible", redWhen: "qualified over a week ago" },
 };
 
-export function needCards(queue: QueueRow[], stuck: { total: number; unassigned: number; mine: number; oldestAt: string | null; red: boolean }): NeedCard[] {
-  const rows: (QueueRow | (typeof stuck & { item: string }))[] = [...queue, { item: "stuck_vendors", ...stuck }];
+type Extra = { item: string; total: number; unassigned: number; mine: number; oldestAt: string | null; red: boolean };
+
+/** "Founder reviews" (founder-vendors-spec.md v2 §2): vendors with enough verified referrals. Not assignable. */
+export function founderReviewsCard(r: { total: number; oldestAt: string | null }, now: Date): Extra {
+  return {
+    item: "founder_reviews",
+    total: r.total,
+    unassigned: r.total,
+    mine: 0,
+    oldestAt: r.oldestAt,
+    red: !!r.oldestAt && now.getTime() - new Date(r.oldestAt).getTime() > 7 * 86_400_000,
+  };
+}
+
+export function needCards(
+  queue: QueueRow[],
+  stuck: { total: number; unassigned: number; mine: number; oldestAt: string | null; red: boolean },
+  extra: Extra[] = []
+): NeedCard[] {
+  const rows: (QueueRow | Extra)[] = [...queue, { item: "stuck_vendors", ...stuck }, ...extra];
   return rows
     .filter((r) => r.total > 0 && META[r.item])
     .map((r) => {

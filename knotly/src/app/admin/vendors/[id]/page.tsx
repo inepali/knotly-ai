@@ -15,7 +15,8 @@ import { Badge, ReadinessBar, money } from "@/components/admin/dashboard/Bits";
 import Assignee from "@/components/admin/dashboard/Assignee";
 import MeetingActions from "@/components/admin/dashboard/MeetingActions";
 import { NudgeButton } from "@/components/admin/dashboard/NudgeControls";
-import { NoteForm, RevokeVerification, TestVendorToggle, WalletForm } from "@/components/admin/dashboard/VendorAdminActions";
+import { GrantFounder, NoteForm, RevokeVerification, TestVendorToggle, WalletForm, type FounderCriterion } from "@/components/admin/dashboard/VendorAdminActions";
+import { loadFounderFacts, loadFounderProgram } from "@/lib/founders";
 import { ReleaseCategory } from "@/components/admin/CategoryRequestActions";
 
 export const metadata = { title: "Vendor · Knotly admin" };
@@ -33,7 +34,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
-  const [{ progress, events }, team, meetings, assignments, notes, audit, nudges, wallet, leads, verEvents, ai, aiReplies, listing, lockRow] = await Promise.all([
+  const [{ progress, events }, team, meetings, assignments, notes, audit, nudges, wallet, leads, verEvents, ai, aiReplies, listing, lockRow, founderFacts, founderProgram] = await Promise.all([
     loadVendors(me.userId, { vendorId: id }),
     loadTeam(me.userId),
     loadMeetings(me.userId, id),
@@ -51,6 +52,9 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
     db.from("vendors").select("slug, metro_slug, category, published").eq("id", id).maybeSingle(),
     // "What you do" lock (vendor-category-lock-spec.md); separate so the page works before that migration.
     db.from("vendors").select("category_locked_at").eq("id", id).maybeSingle(),
+    // Founder Member (founder-vendors-spec.md v2).
+    loadFounderFacts(db, me.userId),
+    loadFounderProgram(db),
   ]);
   const categoryLocked = !!(lockRow.data as { category_locked_at?: string | null } | null)?.category_locked_at;
   const p = progress[0];
@@ -79,6 +83,30 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
   const lv = listing.data as { slug: string | null; metro_slug: string | null; category: string; published: boolean | null } | null;
   const publicPath = lv ? vendorPath(lv) : null;
   const publicNote = !lv ? null : !lv.published ? "Not published yet" : !publicPath ? "No public address yet (needs a metro area)" : null;
+
+  // Founder Member: status and the criteria checklist for the grant dialog (spec §2).
+  const founder = founderFacts.get(id) ?? null;
+  const founderAt = founder?.founderAt ?? null;
+  const spotsLeft = founderProgram ? Math.max(founderProgram.limit - founderProgram.taken, 0) : null;
+  const refsNeeded = founderProgram?.bonusReferrals ?? null;
+  const refs = founder?.verifiedReferrals ?? 0;
+  const founderCriteria: FounderCriterion[] = [
+    {
+      label: refsNeeded ? `${Math.min(refs, refsNeeded)} of ${refsNeeded} referred vendors verified` : `${refs} referred vendors verified`,
+      met: refsNeeded !== null && refs >= refsNeeded,
+      blocking: true,
+    },
+    { label: "Verified business", met: !!r.verified_at, blocking: false },
+    { label: "Public page published", met: !!lv?.published, blocking: false },
+    { label: "Not a test vendor", met: !r.is_test, blocking: true },
+    { label: "In launch area", met: !!r.in_launch_area, blocking: false },
+    {
+      label: founderProgram && spotsLeft !== null ? `${spotsLeft} of ${founderProgram.limit} spots left` : "Spots left unknown",
+      met: spotsLeft !== null && spotsLeft > 0,
+      blocking: true,
+    },
+  ];
+  const founderBy = !founderAt ? null : founder?.grantedBy ? `by ${who(founder.grantedBy)}` : "original founder";
 
   const leadRows = (leads.data ?? []) as { status: string; fee_cents: number | null }[];
   const leadCount = (s: string) => leadRows.filter((l) => l.status === s).length;
@@ -120,6 +148,7 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
           <div className="mt-2 flex flex-wrap gap-1.5">
             {p.activated && <Badge tone="violet">Activated</Badge>}
             {r.verified_at && <Badge tone="green">✔ Verified</Badge>}
+            {founderAt && <Badge tone="amber">★ Founder</Badge>}
             {!r.in_launch_area && <Badge tone="amber">{r.verified_at ? "Outside NC/SC (approved)" : "Outside NC/SC · pending review"}</Badge>}
             {r.is_test && <Badge>Test vendor</Badge>}
             {r.no_shows >= 2 && <Badge tone="red">{r.no_shows} no-shows</Badge>}
@@ -194,7 +223,15 @@ export default async function VendorAdminPage(props: PageProps<"/admin/vendors/[
             <section className={clsx(panelClasses, "space-y-4 p-5")}>
               <h2 className="font-semibold">Admin actions</h2>
               <p className="text-xs text-gray-500">Each one needs a reason and is logged. {me.isOwner ? "" : "Owner-only ones send a request to the owners."}</p>
-              <TestVendorToggle vendorId={id} isTest={r.is_test} isOwner={me.isOwner} />
+              <GrantFounder
+                vendorId={id}
+                businessName={r.business_name || r.email || "this vendor"}
+                founderAt={founderAt}
+                grantedBy={founderBy}
+                criteria={founderCriteria}
+                bonusText={founderProgram && founderProgram.bonusCents > 0 ? money(founderProgram.bonusCents) : null}
+              />
+              <TestVendorToggle vendorId={id} isTest={r.is_test} isOwner={me.isOwner} isFounder={!!founderAt} />
               {r.verified_at && <RevokeVerification vendorId={id} isOwner={me.isOwner} />}
               {categoryLocked ? (
                 <ReleaseCategory vendorId={id} />

@@ -18,6 +18,7 @@ import ReviewRequests, { type Client, type SentRequest } from "./ReviewRequests"
 import { reviewBadge } from "@/lib/review-requests";
 import { signupCreditNotice } from "@/lib/signup-credit";
 import { formatPhone } from "@/lib/phone";
+import { FounderBadge } from "@/components/listing/FounderBadge";
 
 type Review = { id: string; author_name: string; rating: number | null; body: string; verified: boolean; source?: string | null };
 type Vendor = {
@@ -35,6 +36,8 @@ type Vendor = {
   /** "What you do" is locked once saved (vendor-category-lock-spec.md). */
   categoryLocked: boolean;
   categoryRequest: CategoryRequest | null;
+  /** Founder Member: badge next to the business name (founder-vendors-spec.md v2 §4). */
+  isFounder?: boolean;
   packageCount: number;
   reviews: Review[];
   clients: Client[];
@@ -132,10 +135,22 @@ export default function BusinessForm({
           else doSave();
         }}
       >
-        <label className="block">
-          <span className={labelClasses}>Business name</span>
-          <input className={fieldClasses} value={v.businessName} onChange={set("businessName")} required={!vendor} />
-        </label>
+        <div className="block">
+          <label htmlFor="business-name" className={labelClasses}>
+            Business name
+          </label>
+          {/* Founders: the input gives up a column so the badge sits beside it; below sm it wraps under. */}
+          <div className={vendor?.isFounder ? "flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap" : undefined}>
+            <input
+              id="business-name"
+              className={`${fieldClasses} ${vendor?.isFounder ? "min-w-0 flex-1 basis-full sm:basis-auto" : ""}`}
+              value={v.businessName}
+              onChange={set("businessName")}
+              required={!vendor}
+            />
+            {vendor?.isFounder && <FounderBadge founder why="Granted by Knotly. Permanent." />}
+          </div>
+        </div>
         <div className="block">
           <label htmlFor="what-you-do" className={labelClasses}>
             What you do

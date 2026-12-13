@@ -8,7 +8,6 @@ import { usdCents as usd } from "@/lib/format";
 /** Built-in default for the referral reward; the live amount is pricing_config.referral_credit_cents (Admin → Pricing). */
 export const REFERRAL_CREDIT_CENTS = 2000;
 export const REFERRAL_CAP_PER_YEAR = 10;
-export const REFERRAL_DAYS = 90;
 export const REFERRAL_COOKIE = "knotly_ref";
 export const REFERRAL_COOKIE_DAYS = 30;
 

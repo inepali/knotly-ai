@@ -7,7 +7,8 @@ import { isPublicRelease } from "@/lib/release";
 import { panelClasses } from "@/components/ui/fields";
 import { envLabel, loadAssignments, loadMeetings, loadMoney, loadQueue, loadTeam, loadVendors, nameMap } from "@/lib/admin/data";
 import { cohorts, delta, funnel, kpis, pctLabel, signupSeries, sourceOf, stuckVendors } from "@/lib/admin/onboarding";
-import { needCards } from "@/lib/admin/needs";
+import { founderReviewsCard, needCards } from "@/lib/admin/needs";
+import { founderReviews, loadFounderFacts, loadFounderSpots } from "@/lib/founders";
 import { ageLabel, etDateTime, parseRange } from "@/lib/admin/time";
 import { Badge, FilterBar, ReadinessBar, SignupChart, Stat, money, parseFilters, withParams } from "@/components/admin/dashboard/Bits";
 import { AdminChip } from "@/components/admin/dashboard/Assignee";
@@ -23,7 +24,7 @@ export default async function AdminHome(props: PageProps<"/admin">) {
   const f = parseFilters(sp, range);
   const now = new Date();
 
-  const [{ progress: all, events }, queue, team, followups, money1, money0, meetings] = await Promise.all([
+  const [{ progress: all, events }, queue, team, followups, money1, money0, meetings, founderFacts, founderSpots] = await Promise.all([
     loadVendors(me.userId),
     loadQueue(me.userId, f.includeTest),
     loadTeam(me.userId),
@@ -31,6 +32,8 @@ export default async function AdminHome(props: PageProps<"/admin">) {
     loadMoney(me.userId, range.from, range.to, f.includeTest),
     loadMoney(me.userId, range.prevFrom, range.prevTo, f.includeTest),
     loadMeetings(me.userId),
+    loadFounderFacts(supabaseAdmin, me.userId),
+    loadFounderSpots(supabaseAdmin),
   ]);
   const progress = all.filter((p) => f.includeTest || !p.row.is_test);
   const names = nameMap(team);
@@ -45,7 +48,8 @@ export default async function AdminHome(props: PageProps<"/admin">) {
     oldestAt: stuck[0]?.row.signed_up_at ?? null,
     red: stuck.some((p) => p.row.signed_up_at && now.getTime() - new Date(p.row.signed_up_at).getTime() > 14 * 86_400_000),
   };
-  const needs = needCards(queue, stuckCard).filter((c) => (f.who === "mine" ? c.mine > 0 : f.who === "unassigned" ? c.unassigned > 0 : true));
+  const founderCard = founderReviewsCard(founderReviews(founderFacts.values(), founderSpots?.left ?? null), now);
+  const needs = needCards(queue, stuckCard, [founderCard]).filter((c) => (f.who === "mine" ? c.mine > 0 : f.who === "unassigned" ? c.unassigned > 0 : true));
 
   // KPIs
   const k = kpis(progress, events, range);
