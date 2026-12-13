@@ -10,7 +10,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { adminOrError } from "@/lib/admin-session";
 import { notify } from "@/lib/email";
 import { banSpamCouple, resolveSpamReport } from "@/lib/actions/spam";
-import { removeMetroPricing, savePricing, type PricingInput } from "@/lib/actions/pricing";
+import { removeMetroPricing, saveCoverageSettings, savePricing, type CoverageSettingsInput, type PricingInput } from "@/lib/actions/pricing";
 import { saveAddonPricing, saveReferralReward, type AddonPricingInput, type ReferralRewardInput } from "@/lib/actions/catalog-pricing";
 import {
   saveAiPricing,
@@ -23,6 +23,9 @@ import {
 import { adminMarkCallDone, adminReviewIdentity, adminRevokeVerification, adminSetBookingUrl } from "@/lib/actions/verification";
 import { releaseLaunchAreaLeads } from "@/lib/launch-area";
 import { saveMetro, setMetroActive, type MetroInput } from "@/lib/metros";
+import { endCoverageForMetro, type EndedForMetro } from "@/lib/actions/coverage-areas";
+import { coverageStripe } from "@/lib/stripe";
+import { siteUrl } from "@/lib/site";
 import { deletePromo, savePromo, setPromoActive, type PromoInput } from "@/lib/home-promos";
 import { saveFounderProgram, type FounderProgramInput } from "@/lib/founders";
 import { cityLabel, placeDetails } from "@/lib/places";
@@ -77,6 +80,16 @@ export async function savePricingAction(input: PricingInput): Promise<Result> {
   const me = await ownerOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await savePricing(supabaseAdmin, me.userId, input);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePricingPages();
+  return { ok: true };
+}
+
+// Coverage-area settings (vendor-coverage-areas-spec.md §2): Founder discount, city radius, max areas.
+export async function saveCoverageSettingsAction(input: CoverageSettingsInput): Promise<Result> {
+  const me = await ownerOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveCoverageSettings(supabaseAdmin, me.userId, input);
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePricingPages();
   return { ok: true };
@@ -220,8 +233,63 @@ export async function setMetroActiveAction(slug: string, active: boolean): Promi
   if (me.error !== undefined) return { ok: false, error: me.error };
   const r = await setMetroActive(supabaseAdmin, me.userId, { slug, active });
   if (!r.ok) return { ok: false, error: r.error };
+  // A switched-off metro can't be sold as coverage: vendors' areas for it run to the end of their
+  // billing period, then drop off. No credits (vendor-coverage-areas-spec.md D5).
+  if (!active) await endMetroCoverage(slug);
   revalidateMetros();
   return { ok: true };
+}
+
+/** Offer a metro as a paid coverage area, or stop (vendor-coverage-areas-spec.md §3). */
+export async function setMetroCoverageAction(slug: string, enabled: boolean): Promise<Result> {
+  const me = await adminOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return { ok: false, error: "Unknown metro." };
+  const { data: row } = await supabaseAdmin.from("metros").select("coverage_enabled").eq("slug", slug).maybeSingle();
+  if (!row) return { ok: false, error: "That metro doesn't exist." };
+  const { error } = await supabaseAdmin.from("metros").update({ coverage_enabled: enabled, updated_by: me.userId }).eq("slug", slug);
+  if (error) return { ok: false, error: error.message };
+  const { error: logError } = await supabaseAdmin.rpc("admin_log", {
+    p_admin: me.userId,
+    p_action: enabled ? "metro_coverage_on" : "metro_coverage_off",
+    p_target_type: "metro",
+    p_target_id: slug,
+    p_reason: null,
+    p_before: { coverage_enabled: (row as { coverage_enabled: boolean }).coverage_enabled },
+    p_after: { coverage_enabled: enabled },
+    p_approved_by: null,
+  });
+  if (logError) console.error("[metros] admin_log", logError.message);
+  if (!enabled) await endMetroCoverage(slug);
+  revalidateMetros();
+  return { ok: true };
+}
+
+async function endMetroCoverage(slug: string) {
+  let ended: EndedForMetro = [];
+  try {
+    ended = await endCoverageForMetro(supabaseAdmin, slug, { stripe: coverageStripe, siteUrl: siteUrl() });
+  } catch (e) {
+    console.error("[metros] end coverage", slug, e instanceof Error ? e.message : e);
+    return;
+  }
+  if (!ended.length) return;
+  const { data: profiles } = await supabaseAdmin.from("profiles").select("id, email").in("id", [...new Set(ended.map((e) => e.vendorId))]);
+  const emailOf = new Map(((profiles ?? []) as { id: string; email: string | null }[]).map((p) => [p.id, p.email]));
+  const day = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" }) : null;
+  for (const e of ended) {
+    const to = emailOf.get(e.vendorId);
+    if (!to) continue;
+    const until = day(e.endsAt);
+    const text = until
+      ? `Knotly is no longer offering ${e.label} as a coverage area. It stays active until ${until}, and you won't be charged for it after that.`
+      : `Knotly is no longer offering ${e.label} as a coverage area, so it has been removed from your account.`;
+    await notify(to, `${e.label} coverage is ending`, text, `${siteUrl()}/vendor/dashboard/business#coverage-areas`).catch((err) =>
+      console.error("[metros] coverage email", e.vendorId, err instanceof Error ? err.message : err)
+    );
+  }
+  revalidatePath("/vendor/dashboard/business");
 }
 
 // Couple add-on prices and the referral reward (catalog-pricing.ts). Owner-only, like other prices.

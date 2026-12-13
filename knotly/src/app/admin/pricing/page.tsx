@@ -15,6 +15,7 @@ import { loadFounderProgram } from "@/lib/founders";
 import { loadAddonCatalog } from "@/lib/actions/catalog-pricing";
 import { referralCreditCents } from "@/lib/vendor-pricing";
 import { panelClasses, fieldSmClasses, buttonClasses } from "@/components/ui/fields";
+import CoverageSettingsForm, { type CoverageSettingsRow } from "@/components/admin/CoverageSettingsForm";
 
 export const metadata = { title: "Pricing · Knotly admin" };
 
@@ -31,6 +32,11 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
     referralCreditCents(),
     loadFounderProgram(supabaseAdmin),
   ]);
+  const { data: coverageRow } = await supabaseAdmin
+    .from("pricing_config")
+    .select("coverage_founder_discount_pct, coverage_city_max_radius, coverage_max_areas")
+    .is("metro_slug", null)
+    .maybeSingle();
   const vendors = ((vendorRows ?? []) as { id: string; business_name: string | null }[]).map((v) => ({
     id: v.id,
     name: v.business_name || "(no business name)",
@@ -55,6 +61,7 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
       <nav aria-label="Sections" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <a href="#vendor-fees" className="text-cyan-700 hover:underline">Vendor fees</a>
         <a href="#addons" className="text-cyan-700 hover:underline">Couple add-ons</a>
+        <a href="#coverage" className="text-cyan-700 hover:underline">Coverage areas</a>
         <a href="#referrals" className="text-cyan-700 hover:underline">Referral reward</a>
         <a href="#website-assistant" className="text-cyan-700 hover:underline">Website Assistant</a>
         <a href="#ai" className="text-cyan-700 hover:underline">AI assistant allowance</a>
@@ -104,6 +111,17 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
             Add
           </button>
         </form>
+      )}
+
+      <h2 id="coverage" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Coverage areas</h2>
+      <p className="mt-1 text-sm text-gray-600">
+        Vendors&apos; home base is free; each extra city or metro is billed monthly. Set the metro and city prices on the Vendor fees
+        rows above (default, or per metro from market demand). A vendor&apos;s areas keep the price they were added at.
+      </p>
+      {coverageRow && (
+        <section className={`${panelClasses} mt-6 p-6`} aria-label="Coverage area settings">
+          <CoverageSettingsForm row={coverageRow as CoverageSettingsRow} />
+        </section>
       )}
 
       <h2 id="addons" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Couple add-ons</h2>

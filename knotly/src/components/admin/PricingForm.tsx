@@ -22,6 +22,9 @@ const FIELDS: Field[] = [
   { key: "default_request_cap", label: "Starting cap per category", money: false, hint: "Estimates + requests; couples can change it" },
   { key: "low_offer_threshold_pct", label: "Low-offer warning below (% of market)", money: false },
   { key: "market_price_min_sample", label: "Vendors needed for a market price", money: false },
+  // Coverage areas (vendor-coverage-areas-spec.md §2). On a metro's row: that metro's prices.
+  { key: "coverage_metro_cents", label: "Metro coverage area ($/month)", money: true, hint: "Price to add this metro. Existing areas keep their price" },
+  { key: "coverage_city_cents", label: "City coverage area ($/month)", money: true, hint: "Cities inside this metro (default: everywhere else)" },
 ];
 
 // Defaults until the direct-requests migration is applied (columns missing → shown as these).
@@ -33,6 +36,8 @@ const FALLBACK: Record<string, number> = {
   default_request_cap: 5,
   low_offer_threshold_pct: 70,
   market_price_min_sample: 5,
+  coverage_metro_cents: 900,
+  coverage_city_cents: 900,
 };
 
 export default function PricingForm({ row, metroSlug, canRemove }: { row: PricingRow; metroSlug: string | null; canRemove: boolean }) {
@@ -73,6 +78,8 @@ export default function PricingForm({ row, metroSlug, canRemove }: { row: Pricin
             defaultRequestCap: num("default_request_cap", false),
             lowOfferThresholdPct: num("low_offer_threshold_pct", false),
             marketPriceMinSample: num("market_price_min_sample", false),
+            coverageMetroCents: num("coverage_metro_cents", true),
+            coverageCityCents: num("coverage_city_cents", true),
           });
           if (!r.ok) setError(r.error);
           else setMsg("Saved. Applies to new estimates, requests, texts and reloads.");

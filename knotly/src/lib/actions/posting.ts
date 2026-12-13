@@ -76,7 +76,14 @@ export function projectPostBody(p: ProjectRow, need: NeedRow) {
   ].join(" ");
 }
 
-type Match = { vendor_id: string; distance_miles: number | string | null; in_area: boolean | null };
+type Match = {
+  vendor_id: string;
+  distance_miles: number | string | null;
+  in_area: boolean | null;
+  // The paid coverage area that matched (vendor-coverage-areas-spec.md); null = home base.
+  zone_id?: string | null;
+  zone_label?: string | null;
+};
 
 /**
  * Queue order: every vendor within primary coverage first (weighted-random, as before), then
@@ -169,7 +176,13 @@ async function queueMatches(project: ProjectRow, category: string) {
     const { error: distError } = await db.from("thread_distances").upsert(
       measured
         .filter((m) => threadOf.has(m.vendor_id))
-        .map((m) => ({ thread_id: threadOf.get(m.vendor_id), distance_miles: Number(m.distance_miles), in_area: m.in_area })),
+        .map((m) => ({
+          thread_id: threadOf.get(m.vendor_id),
+          distance_miles: Number(m.distance_miles),
+          in_area: m.in_area,
+          zone_id: m.zone_id ?? null,
+          zone_label: m.zone_id ? (m.zone_label ?? null) : null,
+        })),
       { onConflict: "thread_id" }
     );
     if (distError) console.error("[posting] thread distances", distError.message);

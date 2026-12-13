@@ -11,7 +11,13 @@ import { vendorOrError } from "@/lib/vendor-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendOneEmail } from "@/lib/email";
 import { requestSiteUrl } from "@/lib/site";
-import { createBillingPortalSession, createWalletReloadSession, createWebsiteAssistantSession } from "@/lib/stripe";
+import { coverageStripe, createBillingPortalSession, createWalletReloadSession, createWebsiteAssistantSession } from "@/lib/stripe";
+import {
+  addCoverageArea,
+  keepCoverageArea,
+  removeCoverageArea,
+  type AddCoverageAreaInput,
+} from "@/lib/actions/coverage-areas";
 import { openBilling, rotateWidgetKey, saveWidget, startWebsiteAssistant, type SaveWidgetInput } from "@/lib/actions/website-assistant";
 import { startWalletReload, type StartWalletReloadInput } from "@/lib/actions/wallet";
 import { reportSpamLead, type ReportSpamInput } from "@/lib/actions/spam";
@@ -340,4 +346,55 @@ export async function submitBusinessIdentityAction(i: BusinessIdentityForm) {
   const r = await submitBusinessIdentity(supabaseAdmin, me.userId, i);
   if (r.ok) revalidatePath("/vendor/dashboard", "layout");
   return r;
+}
+
+// Coverage areas (vendor-coverage-areas-spec.md): paid extra cities and metros. Billing changes
+// go through Stripe on the server; vendor_coverage_areas is written with the service role after
+// the caller is known to be this vendor. A change to areas also changes listing pages.
+const coverageDeps = async () => ({ stripe: coverageStripe, siteUrl: await requestSiteUrl(), lookupPlace: placeDetails });
+
+export async function addCoverageAreaAction(i: AddCoverageAreaInput) {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await addCoverageArea(me.sb, supabaseAdmin, me.userId, i, await coverageDeps());
+  if (!r.ok) {
+    // The real price differs from the one shown: send it back so the vendor confirms it.
+    if (r.error === "PRICE_CHANGED" && "priceCents" in r)
+      return { ok: false as const, error: "PRICE_CHANGED", priceCents: r.priceCents as number, label: (r as { label?: string }).label ?? "" };
+    return { ok: false as const, error: r.error };
+  }
+  if (!r.data.url) {
+    revalidatePath("/vendor/dashboard/business");
+    await refreshVendorPublicPages(me.userId, { notify: false });
+  }
+  return { ok: true as const, url: r.data.url, label: r.data.label };
+}
+
+export async function removeCoverageAreaAction(areaId: string) {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await removeCoverageArea(supabaseAdmin, me.userId, { areaId }, await coverageDeps());
+  if (!r.ok) return { ok: false as const, error: r.error };
+  revalidatePath("/vendor/dashboard/business");
+  return { ok: true as const, endsAt: r.data.endsAt };
+}
+
+export async function keepCoverageAreaAction(areaId: string) {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const r = await keepCoverageArea(supabaseAdmin, me.userId, { areaId }, await coverageDeps());
+  if (!r.ok) return { ok: false as const, error: r.error };
+  revalidatePath("/vendor/dashboard/business");
+  return { ok: true as const };
+}
+
+/** Stripe Customer Portal (card, invoices), back to the coverage section. */
+export async function openCoverageBillingAction() {
+  const me = await vendorOrError();
+  if (me.error !== undefined) return { ok: false as const, error: me.error };
+  const { data: vendor } = await me.sb.from("vendors").select("stripe_customer_id").eq("id", me.userId).maybeSingle();
+  const customer = vendor?.stripe_customer_id as string | null | undefined;
+  if (!customer) return { ok: false as const, error: "There's no billing to manage yet." };
+  const s = await createBillingPortalSession(customer, `${await requestSiteUrl()}/vendor/dashboard/business#coverage-areas`);
+  return s.ok ? { ok: true as const, url: s.url } : { ok: false as const, error: s.error };
 }
