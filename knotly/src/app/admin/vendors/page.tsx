@@ -11,6 +11,8 @@ import { ageLabel, etDateTime, parseRange } from "@/lib/admin/time";
 import { Badge, FilterBar, ReadinessBar, money, parseFilters, withParams } from "@/components/admin/dashboard/Bits";
 import Assignee from "@/components/admin/dashboard/Assignee";
 import { BulkNudge } from "@/components/admin/dashboard/NudgeControls";
+import { loadFounderFacts } from "@/lib/founders";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Vendors · Knotly admin" };
 export const dynamic = "force-dynamic";
@@ -22,7 +24,10 @@ const FILTERS = [
   { key: "activated", label: "Activated" },
   { key: "verified", label: "Verified" },
   { key: "outside", label: "Outside NC/SC" },
+  { key: "founder", label: "Founder" },
+  { key: "founder_eligible", label: "Founder-eligible" },
 ] as const;
+const FILTER_KEYS: string[] = FILTERS.map((x) => x.key);
 
 export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
   const me = await requireAdmin();
@@ -34,7 +39,12 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const now = new Date();
 
-  const [{ progress: all, events }, team, assignments] = await Promise.all([loadVendors(me.userId), loadTeam(me.userId), loadAssignments(["followup"])]);
+  const [{ progress: all, events }, team, assignments, founders] = await Promise.all([
+    loadVendors(me.userId),
+    loadTeam(me.userId),
+    loadAssignments(["followup"]),
+    loadFounderFacts(supabaseAdmin, me.userId),
+  ]);
   const followupOf = new Map(assignments.map((a) => [a.target_id, a.admin_id]));
   const options = team.map((t) => ({ id: t.id, name: t.full_name || t.email || "Admin", owner: t.admin_level === "owner" }));
   let list: VendorProgress[] = all.filter((p) => f.includeTest || !p.row.is_test);
@@ -59,6 +69,14 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
   } else if (filter === "outside") {
     list = list.filter((p) => !p.row.in_launch_area);
     title = "Based outside NC/SC";
+  } else if (filter === "founder") {
+    list = list.filter((p) => !!founders.get(p.row.vendor_id)?.founderAt);
+    title = "Founder Members";
+  } else if (filter === "founder_eligible") {
+    list = list
+      .filter((p) => founders.get(p.row.vendor_id)?.eligible)
+      .sort((a, b) => (founders.get(a.row.vendor_id)?.qualifiedAt ?? "").localeCompare(founders.get(b.row.vendor_id)?.qualifiedAt ?? ""));
+    title = "Founder-eligible (enough verified referrals, not yet a Founder Member), oldest first";
   }
   if (q)
     list = list.filter((p) =>
@@ -71,6 +89,7 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
 
   const rows = list.slice(0, 300).map((p) => {
     const r = p.row;
+    const fd = founders.get(r.vendor_id);
     return {
       id: r.vendor_id,
       label: r.business_name || r.email || "Vendor",
@@ -81,7 +100,8 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
               {r.business_name || r.email}
             </Link>{" "}
             {r.is_test && <Badge>Test</Badge>} {!r.in_launch_area && !r.verified_at && <Badge tone="amber">Outside NC/SC</Badge>}{" "}
-            {r.verified_at && <Badge tone="green">✔ Verified</Badge>} {r.no_shows >= 2 && <Badge tone="red">{r.no_shows} no-shows</Badge>}
+            {r.verified_at && <Badge tone="green">✔ Verified</Badge>} {fd?.founderAt && <Badge tone="amber">★ Founder</Badge>}{" "}
+            {fd?.eligible && <Badge tone="amber">Founder-eligible</Badge>} {r.no_shows >= 2 && <Badge tone="red">{r.no_shows} no-shows</Badge>}
             <p className="text-xs text-gray-500">
               {[r.category, r.home_city_label, r.email].filter(Boolean).join(" · ")}
             </p>
@@ -94,7 +114,7 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
           <div className="flex flex-col items-end gap-1.5">
             <ReadinessBar pct={p.readiness} />
             <span className="text-xs text-gray-500">
-              Verification {p.verificationDone}/3 · wallet {money(r.wallet_cents)}
+              Verification {p.verificationDone}/3 · verified referrals {fd?.verifiedReferrals ?? 0} · wallet {money(r.wallet_cents)}
             </span>
             <Assignee type="followup" id={r.vendor_id} assigneeId={followupOf.get(r.vendor_id) ?? null} team={options} meId={me.userId} />
           </div>
@@ -115,7 +135,7 @@ export default async function VendorsPage(props: PageProps<"/admin/vendors">) {
             href={withParams("/admin/vendors", sp, { filter: x.key === "all" ? null : x.key, step: null })}
             className={clsx(
               "rounded-lg px-3 py-1.5 text-sm",
-              (filter === x.key || (x.key === "all" && !["new", "stuck", "activated", "verified", "outside"].includes(filter))) && !(filter === "stuck_at")
+              (filter === x.key || (x.key === "all" && !FILTER_KEYS.includes(filter))) && !(filter === "stuck_at")
                 ? "bg-cyan-50 font-semibold text-cyan-800"
                 : "text-gray-600 hover:bg-gray-100"
             )}

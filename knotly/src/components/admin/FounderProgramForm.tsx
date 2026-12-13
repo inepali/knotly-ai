@@ -1,4 +1,4 @@
-// src/components/admin/FounderProgramForm.tsx — Admin → Pricing → Founder Vendors (founder-vendors-spec.md).
+// src/components/admin/FounderProgramForm.tsx — Admin → Pricing → Founder Members (founder-vendors-spec.md).
 // How many Founder spots there are, and the one-time bonus once enough referrals are verified.
 "use client";
 import { useState, useTransition } from "react";
@@ -43,7 +43,7 @@ export default function FounderProgramForm({ limit, bonusCents, bonusReferrals, 
           <input className={`${fieldClasses} w-28`} inputMode="decimal" value={bonus} onChange={(e) => setBonus(e.target.value)} required />
         </label>
         <label className="block">
-          <span className={labelClasses}>After this many verified referrals</span>
+          <span className={labelClasses}>Verified referrals needed</span>
           <input className={`${fieldClasses} w-28`} inputMode="numeric" value={refs} onChange={(e) => setRefs(e.target.value)} required />
         </label>
         <button type="submit" disabled={pending} className={buttonClasses("primary", "md")}>

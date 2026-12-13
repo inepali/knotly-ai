@@ -276,7 +276,7 @@ export async function deletePromoAction(id: string): Promise<Result> {
   return { ok: true };
 }
 
-// Founder Vendors (founder-vendors-spec.md): spots, bonus and referrals needed. Owner-only, like prices.
+// Founder Members (founder-vendors-spec.md): spots, bonus and referrals needed. Owner-only, like prices.
 export async function saveFounderProgramAction(input: FounderProgramInput): Promise<Result> {
   const me = await ownerOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };

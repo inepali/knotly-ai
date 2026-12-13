@@ -123,12 +123,12 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
         <ReferralRewardForm cents={referralCents} />
       </section>
 
-      <h2 id="founders" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Founder Vendors</h2>
+      <h2 id="founders" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Founder Members</h2>
       <p className="mt-1 text-sm text-gray-600">
-        The first vendors to sign up (test vendors don&apos;t count) get the Founder badge. A founder also gets a one-time bonus,
-        on top of the referral reward, once enough of their referrals are verified. Lowering the spots never removes a badge.
+        Vendors with enough verified referrals can be made Founder Members by an admin (Vendor 360 → Admin actions), up to the number
+        of spots. The badge and the one-time bonus paid with it are permanent. Lowering the spots never removes a badge.
       </p>
-      <section className={`${panelClasses} mt-6 p-6`} aria-label="Founder Vendors">
+      <section className={`${panelClasses} mt-6 p-6`} aria-label="Founder Members">
         {founder ? <FounderProgramForm {...founder} /> : <p className="text-sm text-gray-600">Founder settings aren&apos;t available yet.</p>}
       </section>
 

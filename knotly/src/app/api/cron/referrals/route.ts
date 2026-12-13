@@ -1,4 +1,5 @@
-// src/app/api/cron/referrals/route.ts — nightly: expire referrals not verified within 90 days, and
+// src/app/api/cron/referrals/route.ts — nightly: referrals no longer expire (Dec 13, 2026; the RPC finds
+// nothing to expire), and
 // send any referral-reward emails still owed (vendor-referrals-verification-spec.md).
 // Scheduled in vercel.json; Vercel Cron sends Authorization: Bearer $CRON_SECRET.
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
