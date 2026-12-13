@@ -18,6 +18,7 @@ import {
   type PromoKind,
   type PromoTemplate,
 } from "@/lib/home-promos";
+import { fillFounderTokens, type FounderSpots } from "@/lib/founders";
 
 const TEMPLATE_HINTS: Record<PromoTemplate, string> = {
   bar: "One line across the page. Good for news.",
@@ -107,16 +108,16 @@ const fromRow = (p: HomePromo): Draft => ({
 });
 
 /** The draft as a promo row, for the preview. */
-const toPreview = (d: Draft, id: string): HomePromo => ({
+const toPreview = (d: Draft, id: string, spots: FounderSpots): HomePromo => ({
   id,
   template: d.template,
   kind: d.kind,
-  badge: d.badge || null,
-  headline: d.headline || "Your headline goes here",
-  body: d.body || null,
+  badge: fillFounderTokens(d.badge || null, spots),
+  headline: fillFounderTokens(d.headline || "Your headline goes here", spots),
+  body: fillFounderTokens(d.body || null, spots),
   big_value: d.bigValue || "$0",
   promo_code: d.template === "spotlight" ? d.promoCode || null : null,
-  cta_label: d.ctaLabel && d.ctaHref ? d.ctaLabel : null,
+  cta_label: d.ctaLabel && d.ctaHref ? fillFounderTokens(d.ctaLabel, spots) : null,
   cta_href: d.ctaLabel && d.ctaHref ? d.ctaHref : null,
   starts_at: null,
   ends_at: fromLocalInput(d.endsAt),
@@ -130,11 +131,13 @@ const toPreview = (d: Draft, id: string): HomePromo => ({
 function PromoDialog({
   row,
   open,
+  spots,
   onClose,
   onDone,
 }: {
   row: HomePromo | null;
   open: boolean;
+  spots: FounderSpots;
   onClose: () => void;
   onDone: (msg: string) => void;
 }) {
@@ -155,7 +158,7 @@ function PromoDialog({
     } else if (!open && el.open) el.close();
   }, [open, row]);
 
-  const preview = useMemo(() => toPreview(d, row?.id ?? "preview"), [d, row?.id]);
+  const preview = useMemo(() => toPreview(d, row?.id ?? "preview", spots), [d, row?.id, spots]);
 
   const save = () => {
     setError("");
@@ -284,6 +287,9 @@ function PromoDialog({
             <label className="block sm:col-span-2">
               <span className={labelClasses}>Supporting text (optional)</span>
               <textarea className={fieldClasses} rows={2} value={d.body} maxLength={220} onChange={(e) => set("body", e.target.value)} placeholder="One short line." />
+              <span className={hintClasses}>
+                Live counts: write <code>{"{founder_spots_left}"}</code> or <code>{"{founder_limit}"}</code> in any text (now {spots.left} of {spots.limit}). A promo using them hides itself when no Founder spots are left.
+              </span>
             </label>
 
             {d.template === "big_number" && (
@@ -402,7 +408,7 @@ function ActiveSwitch({ p, onDone }: { p: HomePromo; onDone: (msg: string) => vo
   );
 }
 
-export default function PromoAdmin({ rows }: { rows: HomePromo[] }) {
+export default function PromoAdmin({ rows, spots }: { rows: HomePromo[]; spots: FounderSpots | null }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const selected = openId && openId !== "new" ? rows.find((r) => r.id === openId) ?? null : null;
@@ -475,6 +481,7 @@ export default function PromoAdmin({ rows }: { rows: HomePromo[] }) {
       <PromoDialog
         row={selected}
         open={openId !== null}
+        spots={spots ?? { limit: 100, taken: 0, left: 100 }}
         onClose={() => setOpenId(null)}
         onDone={(m) => {
           setOpenId(null);

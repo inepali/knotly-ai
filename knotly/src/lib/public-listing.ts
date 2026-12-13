@@ -3,6 +3,7 @@
 import "server-only";
 import { cache } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { loadFounderIds } from "@/lib/founders";
 import type { City } from "@/lib/listing";
 
 /**
@@ -32,6 +33,8 @@ export type ListedVendor = {
   rating_count?: number | null;
   /** "business" or "sole_prop" when the vendor is Verified; null otherwise. */
   verification_kind?: "business" | "sole_prop" | null;
+  /** One of the first Founder Vendors (founder-vendors-spec.md). Filled in by listedVendors. */
+  founder?: boolean;
   /** Knotly Score (0–100); null until the vendor has 3 client reviews. */
   knotly_score?: number | null;
   /** SEO pass 2: facts for isIndexableVendor (lib/listing). Test vendors only come back on Preview/dev. */
@@ -59,7 +62,8 @@ export const listedVendors = cache(async (metro: string | null): Promise<ListedV
     console.error("[listing] list_public_vendors", error.message);
     return [];
   }
-  return (data ?? []) as ListedVendor[];
+  const founders = await loadFounderIds(supabaseAdmin);
+  return ((data ?? []) as ListedVendor[]).map((v) => ({ ...v, founder: founders.has(v.vendor_id) }));
 });
 
 /** Every metro, switched-off ones included (their pages still render, as noindex). */

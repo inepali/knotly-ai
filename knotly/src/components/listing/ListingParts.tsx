@@ -58,6 +58,33 @@ export function RatingBadge({ avg, count, className }: { avg?: number | string |
   );
 }
 
+/** Founder Vendor: one of Knotly's first vendors (founder-vendors-spec.md). Sits next to the Verified badge. */
+export function FounderBadge({ founder, compact }: { founder?: boolean | null; compact?: boolean }) {
+  if (!founder) return null;
+  const why = "One of the first vendors to join Knotly.";
+  if (compact)
+    return (
+      <span title={`Founder Vendor: ${why}`} className="ml-1 inline-flex align-middle text-amber-600">
+        <StarIcon className="size-4" />
+        <span className="sr-only">Founder Vendor</span>
+      </span>
+    );
+  return (
+    <span title={why} className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-sm font-medium text-amber-900 ring-1 ring-amber-200">
+      <StarIcon className="size-4" />
+      Founder Vendor
+    </span>
+  );
+}
+
+function StarIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" />
+    </svg>
+  );
+}
+
 /** ✔ Verified business / Verified owner. `compact` is the small check next to a name on cards. */
 export function VerifiedBadge({ kind, compact }: { kind?: "business" | "sole_prop" | null; compact?: boolean }) {
   if (!kind) return null;
@@ -144,6 +171,7 @@ export function VendorCard({ v, cityName, homeCityName }: { v: ListedVendor; cit
           <h3 className="font-semibold text-gray-900">
             {v.business_name}
             <VerifiedBadge kind={v.verification_kind} compact />
+            <FounderBadge founder={v.founder} compact />
           </h3>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2">
             <RatingBadge avg={v.rating_avg} count={v.rating_count} />
