@@ -58,21 +58,21 @@ export function RatingBadge({ avg, count, className }: { avg?: number | string |
   );
 }
 
-/** Founder Vendor: one of Knotly's first vendors (founder-vendors-spec.md). Sits next to the Verified badge. */
+/** Founder Member: one of Knotly's first vendors (founder-vendors-spec.md). Sits next to the Verified badge. */
 export function FounderBadge({ founder, compact }: { founder?: boolean | null; compact?: boolean }) {
   if (!founder) return null;
   const why = "One of the first vendors to join Knotly.";
   if (compact)
     return (
-      <span title={`Founder Vendor: ${why}`} className="ml-1 inline-flex align-middle">
+      <span title={`Founder Member: ${why}`} className="ml-1 inline-flex align-middle">
         <FounderIcon className="size-4" />
-        <span className="sr-only">Founder Vendor</span>
+        <span className="sr-only">Founder Member</span>
       </span>
     );
   return (
     <span title={why} className="inline-flex items-center gap-1 rounded-full bg-[#4CB0CA]/10 px-2.5 py-0.5 text-sm font-medium text-[#2B6F84] ring-1 ring-[#4CB0CA]/40">
       <FounderIcon className="size-4" />
-      Founder Vendor
+      Founder Member
     </span>
   );
 }

@@ -7,6 +7,7 @@ import { requestSiteUrl } from "@/lib/site";
 import ReferralsPanel from "@/components/vendor/ReferralsPanel";
 import { referralCreditCents, usd } from "@/lib/vendor-pricing";
 import { loadMyFounderStatus } from "@/lib/founders";
+import { FounderIcon } from "@/components/listing/ListingParts";
 
 export default async function ReferralsSection() {
   const { sb, userId } = await requireVendor();
@@ -48,30 +49,33 @@ export default async function ReferralsSection() {
         {REFERRAL_CAP_PER_YEAR} paid referrals a year.
       </p>
       {founder?.isFounder && (
-        <div className="mt-4 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
-          <p className="text-sm font-semibold text-amber-900">★ You&apos;re a Founder Vendor</p>
+        <div className="mt-4 rounded-2xl bg-[#4CB0CA]/10 p-5 ring-1 ring-[#4CB0CA]/40">
+          <p className="flex items-center gap-2 text-sm font-semibold text-[#2B6F84]">
+            <FounderIcon className="size-6" />
+            You&apos;re a Founder Member
+          </p>
           {founder.bonusPaidAt ? (
-            <p className="mt-1 text-sm text-amber-900">
+            <p className="mt-1 text-sm text-[#2B6F84]">
               Your {usd(founder.bonusCents)} Founder bonus is in your balance. Thanks for bringing great vendors to Knotly.
             </p>
           ) : (
             <>
-              <p className="mt-1 text-sm text-amber-900">
+              <p className="mt-1 text-sm text-[#2B6F84]">
                 When {founder.needed} vendors you refer are verified, you get a one-time <strong>{usd(founder.bonusCents)} Founder bonus</strong> on top of{" "}
                 {usd(reward)} for each referral. No deadline.
               </p>
               <div className="mt-3 flex items-center gap-3">
                 <div
-                  className="h-2 flex-1 overflow-hidden rounded-full bg-white ring-1 ring-amber-200"
+                  className="h-2 flex-1 overflow-hidden rounded-full bg-white ring-1 ring-[#4CB0CA]/40"
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={founder.needed}
                   aria-valuenow={Math.min(founder.onboarded, founder.needed)}
                   aria-label="Verified referrals toward the Founder bonus"
                 >
-                  <div className="h-full bg-amber-500" style={{ width: `${Math.min(100, (founder.onboarded / founder.needed) * 100)}%` }} />
+                  <div className="h-full bg-[#4196AE]" style={{ width: `${Math.min(100, (founder.onboarded / founder.needed) * 100)}%` }} />
                 </div>
-                <span className="text-sm font-medium text-amber-900 tabular-nums">
+                <span className="text-sm font-medium text-[#2B6F84] tabular-nums">
                   {Math.min(founder.onboarded, founder.needed)} of {founder.needed}
                 </span>
               </div>
