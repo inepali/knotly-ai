@@ -11,12 +11,11 @@ import { kpis, stuckVendors } from "@/lib/admin/onboarding";
 import { needCards } from "@/lib/admin/needs";
 import { buildDigest } from "@/lib/admin/digest";
 import { addDays, etDayKey, etMidnight } from "@/lib/admin/time";
+import { cronUnauthorized } from "@/lib/cron";
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const denied = cronUnauthorized(req);
+  if (denied) return denied;
   // Database functions need an admin to act as: the first owner.
   const { data: owner } = await db.from("profiles").select("id").eq("role", "admin").eq("admin_level", "owner").limit(1).maybeSingle();
   if (!owner) return Response.json({ sent: 0, note: "no owner" });

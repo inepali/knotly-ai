@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { fail, ok, parseInput, type Sb } from "./result";
 import type { SessionResult, WalletReloadParams } from "@/lib/stripe";
+import { usdCents as usd } from "@/lib/format";
 
 export const StartWalletReloadInput = z.object({ steps: z.number().int().min(1).max(20) });
 export type StartWalletReloadInput = z.input<typeof StartWalletReloadInput>;
@@ -15,7 +16,7 @@ export type ReloadDeps = {
   siteUrl: string;
 };
 
-export const usd = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
+export { usd };
 
 /** Start Stripe Checkout for a reload. The webhook credits the wallet (credit_wallet). */
 export async function startWalletReload(sb: Sb, userId: string, input: unknown, deps: ReloadDeps) {

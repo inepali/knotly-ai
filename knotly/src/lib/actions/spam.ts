@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { SPAM_REASONS } from "@/contracts/db";
 import { fail, ok, parseInput, type Sb } from "./result";
+import { siteUrl } from "@/lib/site";
 
 export const SPAM_REASON_LABELS: Record<(typeof SPAM_REASONS)[number], string> = {
   fake_couple: "Not a real couple",
@@ -39,7 +40,7 @@ export async function reportSpamLead(sb: Sb, _userId: string, input: unknown) {
 }
 
 type Send = (to: string, subject: string, text: string, link: string) => Promise<unknown>;
-const accountLink = () => `${process.env.APP_URL ?? ""}/vendor/dashboard/account`;
+const accountLink = () => `${siteUrl()}/vendor/dashboard/account`;
 
 async function emailCredited(admin: Sb, vendorIds: string[], send: Send) {
   if (!vendorIds.length) return;

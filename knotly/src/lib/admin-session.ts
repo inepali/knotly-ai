@@ -3,6 +3,7 @@
 // Two levels (admin-dashboard-spec.md A10): 'admin' and 'owner'. Owner-only work is also checked
 // in the database (assert_owner), so these helpers are a convenience, not the gate.
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { homeFor } from "@/lib/auth";
@@ -21,13 +22,14 @@ async function whoAmI() {
 
 const levelOf = (p: { admin_level?: string | null } | null): AdminLevel => (p?.admin_level === "owner" ? "owner" : "admin");
 
-export async function requireAdmin(): Promise<{ userId: string; level: AdminLevel; isOwner: boolean }> {
+// cache(): the admin layout and the page both call this; one auth check per request.
+export const requireAdmin = cache(async (): Promise<{ userId: string; level: AdminLevel; isOwner: boolean }> => {
   const { user, profile } = await whoAmI();
   if (!user) redirect("/signin");
   if (profile?.role !== "admin") redirect(homeFor(profile?.role));
   const level = levelOf(profile);
   return { userId: user.id, level, isOwner: level === "owner" };
-}
+});
 
 /** Owner-only pages (Team, nudge templates). Admins go back to the admin home. */
 export async function requireOwner() {

@@ -15,7 +15,8 @@ import { SiteFooter } from "@/components/ui/SiteFooter";
 import { Button } from "@/components/ui/Button";
 import { BigNumber, CheckList, DarkBand, Icon, SectionHeading, StepCards } from "@/components/marketing/Marketing";
 
-export const dynamic = "force-dynamic";
+// Cached for 24 hours; vendor changes refresh it (src/lib/vendor-public-refresh.ts).
+export const revalidate = 86400;
 
 const TITLE = "Wedding Vendors in the Carolinas";
 const ORDER = VENDOR_CATEGORIES.map((c) => c.slug);

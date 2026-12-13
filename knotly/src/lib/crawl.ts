@@ -13,9 +13,6 @@ const UA = "KnotlyBot/1.0 (+vendor knowledge base)";
 const THIN = 300; // fewer readable characters than this = probably a JavaScript shell
 const RENDERER = process.env.KNOWLEDGE_RENDERER as "jina" | "firecrawl" | undefined;
 
-export const renderingEnabled = () =>
-  RENDERER === "jina" || (RENDERER === "firecrawl" && !!process.env.FIRECRAWL_API_KEY);
-
 // ---------------------------------------------------------------------------------
 // HTML helpers
 

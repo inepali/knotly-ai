@@ -2,6 +2,7 @@
 // can be sent one. No database here.
 import { onAccent } from "./site-templates";
 import { THEMES } from "./wedding-site";
+import { escapeHtml as esc } from "@/lib/format";
 
 /** The card's colors: from the wedding website's template and color set. */
 export type InviteColors = { bg: string; ink: string; accent: string };
@@ -46,7 +47,6 @@ export type CardData = {
   householdLabel?: string;
 };
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const nl = (s: string) => esc(s).replace(/\n/g, "<br>");
 
 /** Email-safe HTML (tables + inline styles) for one household. Also used for the on-screen preview. */

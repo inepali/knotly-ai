@@ -10,13 +10,7 @@ import { exportCsv, guestTotals, matchesSearch, sideNames, type Household, type 
 import HouseholdForm from "./HouseholdForm";
 import ImportGuests from "./ImportGuests";
 import EventsEditor from "./EventsEditor";
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
-  a.click();
-  URL.revokeObjectURL(url);
-}
+import { downloadCsv as download } from "@/lib/download";
 
 export default function GuestList({
   households,

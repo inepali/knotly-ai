@@ -2,6 +2,7 @@
 // Server actions behind the couple dashboard's forms. Each one re-checks who is signed in,
 // then calls the shared function in src/lib/actions (the shared server functions).
 import { revalidatePath } from "next/cache";
+import { refreshVendorPublicPages } from "@/lib/vendor-public-refresh";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { removeAvatar, saveAvatar } from "@/lib/actions/avatar";
@@ -101,7 +102,7 @@ import { createCheckoutSession } from "@/lib/stripe";
 import { requestSiteUrl, siteUrl } from "@/lib/site";
 import { getProject, saveWeddingForm, type SaveWeddingFormInput } from "@/lib/actions/wedding";
 import { requireWeddingPhone, saveWeddingContact, type SaveContactInput } from "@/lib/actions/couple-contact";
-import { advanceWaves, postProject, requestMoreEstimates, setRequestCap } from "@/lib/actions/posting";
+import { advanceWaves, postProject, requestMoreEstimates } from "@/lib/actions/posting";
 import { saveVenueDetails, type SaveVenueDetailsInput } from "@/lib/actions/venue";
 import { deletePartyMember, savePartyMember, type DeletePartyMemberInput, type SavePartyMemberInput } from "@/lib/actions/wedding-party";
 import type { PartyMember } from "@/lib/wedding-party";
@@ -247,15 +248,6 @@ export async function moreEstimatesAction(category: string): Promise<Result> {
 }
 
 /** Our Wedding → "How many per category": estimates + direct requests together. */
-export async function setRequestCapAction(category: string, cap: number): Promise<Result> {
-  const me = await coupleOrError();
-  if (me.error !== undefined) return { ok: false, error: me.error };
-  const r = await setRequestCap(me.sb, me.userId, { category, cap });
-  if (!r.ok) return r;
-  refresh();
-  return { ok: true };
-}
-
 export async function planBudgetAction(input: PlanBudgetInput): Promise<Result> {
   const me = await coupleOrError();
   if (me.error !== undefined) return { ok: false, error: me.error };
@@ -410,6 +402,7 @@ export async function submitClientReviewAction(i: WriteReviewInput & { requestId
   const r = await submitClientReview(me.sb, supabaseAdmin, me.userId, i);
   if (!r.ok) return { ok: false as const, error: r.error };
   after(() => refreshVendorEmbedding(r.data.vendorId));
+  await refreshVendorPublicPages(r.data.vendorId); // show the new review on the cached public page
   revalidatePath("/client/dashboard", "layout");
   return { ok: true as const };
 }

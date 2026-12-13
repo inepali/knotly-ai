@@ -3,12 +3,11 @@
 // triggers); this catches reply speed, which moves with every lead. Scheduled in vercel.json;
 // Vercel Cron sends Authorization: Bearer $CRON_SECRET. Spec: vendor-social-links-knotly-score-spec.md.
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
+import { cronUnauthorized } from "@/lib/cron";
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const denied = cronUnauthorized(req);
+  if (denied) return denied;
   const { data, error } = await db.rpc("refresh_all_vendor_scores");
   if (error) {
     console.error("[cron/vendor-scores]", error.message);

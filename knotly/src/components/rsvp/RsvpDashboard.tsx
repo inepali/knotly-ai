@@ -17,15 +17,10 @@ import {
   type RsvpHousehold,
   type RsvpSettings,
 } from "@/lib/rsvp";
+import { downloadCsv as download } from "@/lib/download";
 
 type Answers = Record<string, HouseholdAnswers & { reminders_sent: number }>;
 type Summary = { byEvent: Record<string, { attending: number; declined: number; waiting: number }>; meals: Record<string, number>; responded: number; waiting: string[]; plusOnes: number };
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  Object.assign(document.createElement("a"), { href: url, download: name }).click();
-  URL.revokeObjectURL(url);
-}
 
 export default function RsvpDashboard({
   baseUrl,

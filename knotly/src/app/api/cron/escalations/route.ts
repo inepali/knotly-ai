@@ -1,14 +1,12 @@
 // src/app/api/cron/escalations/route.ts
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { notify } from "@/lib/email";
+import { cronUnauthorized } from "@/lib/cron";
+import { siteUrl } from "@/lib/site";
 
 export async function GET(req: Request) {
-  if (
-    !process.env.CRON_SECRET ||
-    req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
-  ) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const denied = cronUnauthorized(req);
+  if (denied) return denied;
   const now = new Date().toISOString();
   const { data: overdue } = await db
     .from("escalations")
@@ -38,7 +36,7 @@ export async function GET(req: Request) {
         vp?.email ?? "",
         "Reminder: a couple is waiting",
         "Your agent needs your decision on an inquiry.",
-        `${process.env.APP_URL}/vendor/dashboard/leads`
+        `${siteUrl()}/vendor/dashboard/leads`
       );
     } else {
       // 24h: be honest with the couple

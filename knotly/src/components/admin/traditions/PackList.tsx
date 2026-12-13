@@ -7,16 +7,7 @@ import { createPackAction } from "@/app/admin/traditions/actions";
 import { buttonClasses, fieldClasses, hintClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 import type { PackListRow } from "@/lib/tradition-pack-admin";
 import { PackStatusPill } from "./PackStatusPill";
-
-const keyFrom = (name: string) =>
-  name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "") // drop accents: "ā" → "a"
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 40)
-    .replace(/_+$/, "");
+import { keyFromName as keyFrom } from "@/lib/format";
 
 function NewPackDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);

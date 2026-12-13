@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { Button } from "@/components/ui/Button";
 import { Logomark } from "@/components/ui/Logo";
 import { packageAvatarAlt, packageAvatarUrl } from "@/lib/package-avatar";
+import { usdWhole as usd } from "@/lib/format";
 
 export type Package = {
   id: string;
@@ -15,8 +16,6 @@ export type Package = {
   avatar_updated_at?: string | null;
 };
 export type AddOn = { id: string; name: string; description?: string | null; price: number };
-
-const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 // Styled after Pocket's pricing cards: the featured package is the dark card.
 /** The vendor's image for this package, or the Knotly mark when there isn't one. */

@@ -8,8 +8,9 @@ import { REASONS } from "./gate";
 import type { Decision } from "./decide";
 import type { VendorCtx } from "./context";
 import type { Priced } from "./pricing";
+import { siteUrl } from "@/lib/site";
 
-const APP = process.env.APP_URL;
+const APP = siteUrl();
 const emailOf = async (id: string) =>
   (await db.from("profiles").select("email").eq("id", id).single()).data
     ?.email ?? "";
@@ -67,7 +68,7 @@ export async function act(
       await emailOf(ctx.vendor.id),
       `Your agent sent an estimate: $${priced.total}`,
       body,
-      `${APP}/vendor/leads/${ctx.threadId}`
+      `${APP}/inbox/${ctx.threadId}`
     );
   }
   if (d.responseType === "hold" && ctx.wedding.wedding_date) {
