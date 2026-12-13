@@ -7,6 +7,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadPublicSite } from "@/lib/public-site";
 import { isUnlocked, unlockCookieName } from "@/lib/site-password";
 import { loadPhotos, withSignedUrls } from "@/lib/photo-share-data";
+import { isPhotoWallArchived } from "@/lib/photo-share";
 import { themeStyle } from "@/components/website/theme";
 import SitePasswordGate from "@/components/website/SitePasswordGate";
 import PhotoUploader from "@/components/photos/PhotoUploader";
@@ -19,6 +20,18 @@ export default async function GuestPhotosPage({ params }: { params: Promise<{ sl
   if (!site || site.archived || !site.owned.includes("photo_share")) notFound();
   const cookie = (await cookies()).get(unlockCookieName(site.slug))?.value;
   if (!isUnlocked(site.slug, site.passwordHash, cookie)) return <SitePasswordGate slug={site.slug} title={site.title} theme={site.look} />;
+
+  // Archived (3 months after the wedding): no uploads and no photos for guests; the couple keeps them.
+  if (isPhotoWallArchived(site.weddingDate))
+    return (
+      <main style={themeStyle(site.look)} className="min-h-dvh px-4 py-10">
+        <div className="mx-auto max-w-xl text-center">
+          <Link href={`/w/${site.slug}`} className="text-sm underline opacity-80">← {site.title}</Link>
+          <h1 className="mt-6 text-4xl">Photo sharing has closed</h1>
+          <p className="mt-3 opacity-80">Thank you to everyone who shared photos with {site.title}.</p>
+        </div>
+      </main>
+    );
 
   const photos = await withSignedUrls(supabaseAdmin, (await loadPhotos(supabaseAdmin, site.projectId, true)).slice(0, 300));
   return (

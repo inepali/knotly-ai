@@ -5,10 +5,12 @@ import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { headObject, removeObjects, uploadProblem, uploadTicket, verifyUpload, type UploadTicket } from "@/lib/storage";
 import { guestQuota, openSiteFor } from "@/lib/public-site-access";
-import { MAX_PER_BATCH, MAX_PHOTOS, UPLOADS_PER_DAY, isGuestPhotoPath } from "@/lib/photo-share";
+import { MAX_PER_BATCH, MAX_PHOTOS, UPLOADS_PER_DAY, isGuestPhotoPath, isPhotoWallArchived } from "@/lib/photo-share";
 import { loadPhotoSettings } from "@/lib/photo-share-data";
 
 type Fail = { ok: false; error: string };
+
+const CLOSED = "Photo sharing for this wedding has closed. Thanks for sharing!";
 
 type FileSpec = { contentType: string; bytes: number };
 
@@ -19,6 +21,7 @@ export async function startPhotoUploadsAction(
 ): Promise<{ ok: true; uploads: { path: string; ticket: UploadTicket }[] } | Fail> {
   const site = await openSiteFor(slug, "photo_share");
   if (!site) return { ok: false, error: "Photo sharing isn't open on this site." };
+  if (isPhotoWallArchived(site.weddingDate)) return { ok: false, error: CLOSED };
   const n = Array.isArray(files) ? files.length : 0;
   if (!(n >= 1 && n <= MAX_PER_BATCH)) return { ok: false, error: `Send up to ${MAX_PER_BATCH} photos at a time.` };
   for (const f of files) {
@@ -51,6 +54,7 @@ export async function recordPhotoAction(
   if (photo.website) return { ok: false, error: "Something went wrong." }; // honeypot
   const site = await openSiteFor(slug, "photo_share");
   if (!site) return { ok: false, error: "Photo sharing isn't open on this site." };
+  if (isPhotoWallArchived(site.weddingDate)) return { ok: false, error: CLOSED };
   if (!isGuestPhotoPath(site.projectId, photo.path)) return { ok: false, error: "That upload isn't valid." };
   const w = Math.round(photo.width), h = Math.round(photo.height);
   if (!(w >= 1 && w <= 10000 && h >= 1 && h <= 10000)) return { ok: false, error: "That upload isn't valid." };

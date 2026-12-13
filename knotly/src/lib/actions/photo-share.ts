@@ -1,6 +1,6 @@
 // src/lib/actions/photo-share.ts — the couple's side of Guest Photo Sharing (add-on).
 import { z } from "zod";
-import { photosExpireAt } from "@/lib/photo-share";
+import { photosArchiveAt, photosExpireAt } from "@/lib/photo-share";
 import { removeObjects } from "@/lib/storage";
 import { loadPhotoSettings, loadPhotos, withSignedUrls } from "@/lib/photo-share-data";
 import { getProject } from "./wedding";
@@ -31,6 +31,7 @@ export async function loadPhotoShare(sb: Sb, userId: string) {
     photos: await withSignedUrls(sb, photos),
     site: site as { slug: string; published_at: string | null } | null,
     expiresAt: oldest ? photosExpireAt(project.wedding_date as string | null, oldest).toISOString() : null,
+    archivesAt: photosArchiveAt(project.wedding_date as string | null)?.toISOString() ?? null,
   });
 }
 

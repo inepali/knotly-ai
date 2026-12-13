@@ -168,7 +168,8 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Wedding websites and photo sharing.</strong> You choose what to publish and whether to add a password.
-            Guest photos are kept for one year after the wedding date, plus 30 days to download them, then deleted.
+            Guest photo sharing closes three months after the wedding date. The couple keeps the photos for one year
+            after the wedding date, plus 30 days to download them, then they are deleted.
           </li>
         </ul>
       </>

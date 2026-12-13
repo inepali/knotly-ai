@@ -75,6 +75,10 @@ export default function PhotoModeration({ data, link, qr }: { data: Data; link: 
           {setting.error && <p className="text-red-600">{setting.error}</p>}
           <p className="text-xs text-gray-500">
             {data.photos.length}/1,000 photos.
+            {data.archivesAt &&
+              (new Date(data.archivesAt) <= new Date()
+                ? ` Guest sharing closed on ${new Date(data.archivesAt).toLocaleDateString("en-US")}.`
+                : ` Guests can share until ${new Date(data.archivesAt).toLocaleDateString("en-US")}.`)}
             {data.expiresAt && ` Kept until ${new Date(data.expiresAt).toLocaleDateString("en-US")}. Download them before then.`}
           </p>
         </div>
