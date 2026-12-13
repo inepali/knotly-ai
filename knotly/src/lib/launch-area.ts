@@ -8,6 +8,7 @@ import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { advanceWaves } from "@/lib/actions/posting";
 import { notify } from "@/lib/email";
+import { siteUrl } from "@/lib/site";
 
 export async function releaseLaunchAreaLeads(vendorId: string, deps = { db: supabaseAdmin, send: notify, wave: advanceWaves }) {
   const { data, error } = await deps.db.rpc("release_launch_area_leads", { p_vendor: vendorId });
@@ -27,7 +28,7 @@ export async function releaseLaunchAreaLeads(vendorId: string, deps = { db: supa
           to,
           "You're verified on Knotly",
           `You're verified. ${projects.length} couple${projects.length === 1 ? " is" : "s are"} waiting, and your assistant can answer them now.`,
-          `${process.env.APP_URL ?? "https://www.knotly.net"}/vendor/dashboard/leads`
+          `${siteUrl()}/vendor/dashboard/leads`
         )
         .catch((e) => console.error("[launch-area] email", e));
   }

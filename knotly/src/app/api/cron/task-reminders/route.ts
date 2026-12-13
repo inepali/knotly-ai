@@ -6,12 +6,13 @@ import { sendEmailBatch } from "@/lib/email";
 import { taskReminderEmail, type ReminderTask } from "@/lib/checklist-email";
 import { isPublicRelease } from "@/lib/release";
 import { siteUrl } from "@/lib/site";
+import { cronUnauthorized } from "@/lib/cron";
 
 type Row = { project_id: string; user_id: string; email: string; full_name: string | null; tasks: ReminderTask[] };
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+  const denied = cronUnauthorized(req);
+  if (denied) return denied;
   // Phase 1: couples aren't open yet (beta testers only), so no couple emails go out.
   if (!isPublicRelease()) return Response.json({ sent: 0, skipped: "couples not open" });
 

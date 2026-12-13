@@ -13,8 +13,9 @@ import { verifyCitation } from "./instructions";
 import { notify } from "@/lib/email";
 import { questionKey } from "@/lib/question-key";
 import { draftOnlyNow } from "@/lib/autonomy";
+import { siteUrl } from "@/lib/site";
 
-const APP = process.env.APP_URL;
+const APP = siteUrl();
 /** Marks a system message as the vendor's holding reply, so threads show it under the business. */
 export const HOLDING_REPLY = { type: "holding_reply" } as const;
 const emailOf = async (id: string) =>
