@@ -2,6 +2,9 @@
 // "Leads" count, and the header bar with photo, Messages and Sign out). Used by the dashboard
 // pages and by /inbox, so Messages opens inside it.
 import { Suspense } from "react";
+import { cookies } from "next/headers";
+import PublicPageSavedNotice from "@/components/dashboard/PublicPageSavedNotice";
+import { PUBLIC_SAVED_COOKIE_NAME } from "@/components/dashboard/public-page-saved";
 import RoleNotice from "@/components/auth/RoleNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -23,6 +26,9 @@ export default async function VendorShell({ children }: { children: React.ReactN
     sb.rpc("wallet_summary"),
   ]);
   const [photo, unread] = await Promise.all([avatarUrl(sb, profile?.avatar_path), countUnread(sb, "vendor")]);
+  // Set by a save that changed the public page (src/lib/vendor-public-refresh.ts).
+  const saved = (await cookies()).get(PUBLIC_SAVED_COOKIE_NAME)?.value ?? null;
+  const savedPath = saved && /^\/wedding-vendors\/[a-z0-9/-]+$/.test(saved) ? saved : null;
 
   const links = [
     { href: "/vendor/dashboard/leads", label: "Leads", icon: "inbox" as const, badge: count ?? 0 },
@@ -59,6 +65,7 @@ export default async function VendorShell({ children }: { children: React.ReactN
       <Suspense>
         <RoleNotice role="vendor" />
       </Suspense>
+      <PublicPageSavedNotice path={savedPath} />
       {children}
     </DashboardShell>
   );

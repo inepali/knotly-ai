@@ -2,6 +2,7 @@
 // Server actions behind the couple dashboard's forms. Each one re-checks who is signed in,
 // then calls the shared function in src/lib/actions (the shared server functions).
 import { revalidatePath } from "next/cache";
+import { refreshVendorPublicPages } from "@/lib/vendor-public-refresh";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { removeAvatar, saveAvatar } from "@/lib/actions/avatar";
@@ -401,6 +402,7 @@ export async function submitClientReviewAction(i: WriteReviewInput & { requestId
   const r = await submitClientReview(me.sb, supabaseAdmin, me.userId, i);
   if (!r.ok) return { ok: false as const, error: r.error };
   after(() => refreshVendorEmbedding(r.data.vendorId));
+  await refreshVendorPublicPages(r.data.vendorId); // show the new review on the cached public page
   revalidatePath("/client/dashboard", "layout");
   return { ok: true as const };
 }

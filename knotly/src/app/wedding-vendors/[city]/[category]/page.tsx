@@ -31,7 +31,12 @@ import { Breadcrumbs, EstimatesButton, Faq, VendorCard } from "@/components/list
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 
-export const dynamic = "force-dynamic"; // the vendor order rotates daily; see dailySeed
+// Cached for 24 hours (the vendor order rotates daily, see dailySeed); vendor changes refresh it
+// right away (src/lib/vendor-public-refresh.ts). Built on first visit, not at deploy.
+export const revalidate = 86400;
+export async function generateStaticParams() {
+  return [];
+}
 
 type Params = Promise<{ city: string; category: string }>;
 
