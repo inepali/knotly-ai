@@ -132,10 +132,12 @@ export async function setSeats(sb: Sb, userId: string, input: unknown) {
     const { error } = await sb.from("seating_assignments").delete().in("guest_id", guestIds);
     if (error) return fail(error.message);
   }
-  for (const s of p.data.seats.filter((x) => x.plus_index !== null)) {
-    const { error } = await sb.from("seating_assignments").delete().eq("household_id", s.household_id).eq("plus_index", s.plus_index!);
-    if (error) return fail(error.message);
-  }
+  const plusOnes = p.data.seats.filter((x) => x.plus_index !== null);
+  const cleared = await Promise.all(
+    plusOnes.map((s) => sb.from("seating_assignments").delete().eq("household_id", s.household_id).eq("plus_index", s.plus_index!))
+  );
+  const clearError = cleared.find((r) => r.error)?.error;
+  if (clearError) return fail(clearError.message);
   const rows = p.data.seats.filter((s) => s.table_id).map(({ table_id, household_id, guest_id, plus_index }) => ({ table_id: table_id!, household_id, guest_id, plus_index }));
   if (rows.length) {
     const { error } = await sb.from("seating_assignments").insert(rows);

@@ -6,12 +6,13 @@ import { sendEmailBatch } from "@/lib/email";
 import { taskReminderEmail, type ReminderTask } from "@/lib/checklist-email";
 import { isPublicRelease } from "@/lib/release";
 import { siteUrl } from "@/lib/site";
+import { cronUnauthorized } from "@/lib/cron";
 
 type Row = { project_id: string; user_id: string; email: string; full_name: string | null; tasks: ReminderTask[] };
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+  const denied = cronUnauthorized(req);
+  if (denied) return denied;
   // Phase 1: couples aren't open yet (beta testers only), so no couple emails go out.
   if (!isPublicRelease()) return Response.json({ sent: 0, skipped: "couples not open" });
 
@@ -27,11 +28,7 @@ export async function GET(req: Request) {
   const link = `${siteUrl()}/client/dashboard/checklist`;
   const { ids, error: sendError } = await sendEmailBatch(rows.map((r) => taskReminderEmail({ to: r.email, name: r.full_name, tasks: r.tasks, today, link })));
   if (sendError) console.error("[cron/task-reminders] send", sendError);
-  let sent = 0;
-  for (const [i, r] of rows.entries()) {
-    if (!ids[i]) continue;
-    sent++;
-    await db.rpc("mark_task_reminded", { p_project: r.project_id, p_user: r.user_id });
-  }
-  return Response.json({ sent, of: rows.length });
+  const delivered = rows.filter((_, i) => ids[i]);
+  await Promise.all(delivered.map((r) => db.rpc("mark_task_reminded", { p_project: r.project_id, p_user: r.user_id })));
+  return Response.json({ sent: delivered.length, of: rows.length });
 }

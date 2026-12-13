@@ -4,6 +4,7 @@
 // (an estimate's hold, a couple opening an estimate, a wave skipping the vendor). Never throws.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { usd } from "@/lib/actions/wallet";
+import { siteUrl } from "@/lib/site";
 
 type Send = (to: string, subject: string, text: string, link: string) => Promise<unknown>;
 type Pricing = { lead_fee_cents: number; reload_below_cents: number };
@@ -32,7 +33,7 @@ export async function sendWalletAlert(admin: SupabaseClient, vendorId: string, s
     const p = (Array.isArray(pricing) ? pricing[0] : pricing) as Pricing | null;
     if (!profile?.email || !p) return null;
     const { subject, text } = walletAlertEmail(kind, p);
-    await send(profile.email, subject, text, `${process.env.APP_URL ?? ""}/vendor/dashboard/account`);
+    await send(profile.email, subject, text, `${siteUrl()}/vendor/dashboard/account`);
     return kind;
   } catch (e) {
     console.error("[wallet-alerts]", vendorId, e instanceof Error ? e.message : e);

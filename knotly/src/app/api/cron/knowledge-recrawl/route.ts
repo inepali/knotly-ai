@@ -6,15 +6,14 @@ import { start } from "workflow/api";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { agentWorkflowOn } from "@/lib/agent-trigger";
 import { ingestSource } from "@/workflows/knowledge-ingest";
+import { cronUnauthorized } from "@/lib/cron";
 
 const DAYS = 30;
 const PER_RUN = 20;
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const denied = cronUnauthorized(req);
+  if (denied) return denied;
   // The old (non-workflow) crawler has a 45-second budget per site; don't run it in bulk.
   if (!agentWorkflowOn()) return Response.json({ started: 0, skipped: "AGENT_WORKFLOW is off" });
 

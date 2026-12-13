@@ -4,14 +4,13 @@
 // Scheduled in vercel.json; Vercel Cron sends Authorization: Bearer $CRON_SECRET.
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { notifyRequest } from "@/lib/direct-request-notify";
+import { cronUnauthorized } from "@/lib/cron";
 
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const denied = cronUnauthorized(req);
+  if (denied) return denied;
   const { data: expired, error } = await db.rpc("expire_direct_requests");
   if (error) {
     console.error("[cron/direct-requests] expire", error.message);

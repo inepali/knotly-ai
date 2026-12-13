@@ -1,8 +1,22 @@
 import type { NextConfig } from "next";
 import { withWorkflow } from "workflow/next";
 
+// Baseline security headers for every page. /embed/* sets its own frame-ancestors in src/proxy.ts
+// (vendors frame it on their sites), so it's left out of the framing rule.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  poweredByHeader: false,
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/:path((?!embed/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
+    ];
+  },
 };
 
 // withWorkflow enables "use workflow" / "use step" (src/workflows/*).

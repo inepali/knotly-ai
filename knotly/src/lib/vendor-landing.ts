@@ -2,6 +2,7 @@
 // Pure functions, so they're easy to test. Prices come in from pricing_config; when they can't be
 // read the copy says "a small fee" rather than guessing a number.
 import { SITE_NAME } from "@/lib/site";
+import { usdCents as usd } from "@/lib/format";
 
 export type VendorPricing = {
   lead_fee_cents: number;
@@ -14,8 +15,6 @@ export type VendorPricing = {
   /** Referral reward (Admin → Pricing). Missing before the dynamic-pricing migration. */
   referral_credit_cents?: number;
 };
-
-const usd = (cents: number) => (cents % 100 ? `$${(cents / 100).toFixed(2)}` : `$${cents / 100}`);
 
 /** Questions vendors search for, answered with the live prices. Plain HTML on the page (no FAQPage markup). */
 export function vendorLandingFaq(p: VendorPricing | null, referralCents?: number) {

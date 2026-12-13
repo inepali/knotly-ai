@@ -4,7 +4,6 @@ import { CATEGORY_SLUGS } from "@/lib/categories";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // The vendor category list lives in src/lib/categories.ts (mirrors the vendor_categories table).
-export const CATEGORIES = CATEGORY_SLUGS;
 export const Category = z.enum(CATEGORY_SLUGS);
 
 // "Charlotte", "charlotte, nc" or "charlotte-nc" -> metro row (or null)

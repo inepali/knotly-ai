@@ -2,6 +2,7 @@
 // the vendor's list, status changes (spam gives the fee back), and the notification email.
 import { z } from "zod";
 import { fail, ok, parseInput, type Sb } from "@/lib/actions/result";
+import { escapeHtml as esc } from "@/lib/format";
 
 export type PageLead = {
   id: string;
@@ -69,8 +70,6 @@ export async function decideOutOfAreaLead(sb: Sb, _userId: string, input: unknow
   if (error) return fail(/not found/i.test(error.message) ? "Lead not found." : error.message);
   return ok({ status: String(data) as PageLead["status"] });
 }
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** "New lead from your page: Priya, Jun 14 2027, …". Contact details stay in the dashboard. */
 export function leadEmail(o: {

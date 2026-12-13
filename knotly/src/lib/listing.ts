@@ -5,6 +5,7 @@
 import { categoryParam } from "@/lib/vendor-seo";
 import type { CategorySlug } from "@/lib/categories";
 import { SITE_NAME } from "@/lib/site";
+import { usdWhole as usd } from "@/lib/format";
 
 /** Below this many vendors a listing page still works but is kept out of search (thin content). */
 export const MIN_INDEXABLE_VENDORS = 3;
@@ -125,7 +126,7 @@ export function priceStats(prices: (number | null | undefined)[], min = MIN_INDE
   return { low: p[0], median, high: p[p.length - 1], count: p.length };
 }
 
-export const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+export { usd };
 
 /** "Wedding DJs" -> "wedding DJs": lower-case for use mid-sentence, keeping acronyms. */
 export const lowerNoun = (noun: string) =>

@@ -63,24 +63,6 @@ export function metroChoices<T extends { slug: string; active: boolean }>(all: T
 }
 
 /** Dropdown options for a form, keeping the saved metro. */
-export async function loadMetroOptions(sb: Sb, current?: string | null): Promise<MetroOption[]> {
-  return metroChoices(await loadMetros(sb), current).map(
-    ({ slug, name, state, label, covers, active, sort_order }) => ({ slug, name, state, label, covers, active, sort_order })
-  );
-}
-
-/** May this record be saved with this metro? A new pick must be active; the saved one can stay. */
-export async function metroPickable(sb: Sb, slug: string, current?: string | null) {
-  if (slug === current) return true;
-  const { data, error } = await sb.from("metros").select("slug, active").eq("slug", slug).maybeSingle();
-  if (error) {
-    // Before the migration (no active column): any existing metro is fine.
-    const { data: basic } = await sb.from("metros").select("slug").eq("slug", slug).maybeSingle();
-    return !!basic;
-  }
-  return !!data && (data as { active?: boolean }).active !== false;
-}
-
 // --- Admin ---------------------------------------------------------------------------------------
 
 /** "Charlotte" + "NC" → "charlotte-nc". */

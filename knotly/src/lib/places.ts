@@ -127,9 +127,6 @@ export async function placeDetails(placeId: string, kind: PlaceKind, sessionToke
   return parseDetails((await res.json()) as DetailsResponse, kind);
 }
 
-/** PostGIS EWKT for a geography(point) column. */
-export const pointWkt = (p: Pick<Place, "lat" | "lng">) => `SRID=4326;POINT(${p.lng} ${p.lat})`;
-
 export type PlaceRating = { rating: number; count: number };
 
 export function parseRating(json: { rating?: number; userRatingCount?: number }): PlaceRating | null {

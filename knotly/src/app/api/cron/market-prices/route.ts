@@ -3,12 +3,11 @@
 // (client-direct-request-spec.md §2). Scheduled in vercel.json; Vercel Cron sends
 // Authorization: Bearer $CRON_SECRET.
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
+import { cronUnauthorized } from "@/lib/cron";
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const denied = cronUnauthorized(req);
+  if (denied) return denied;
   const { data, error } = await db.rpc("refresh_market_prices");
   if (error) {
     console.error("[cron/market-prices]", error.message);

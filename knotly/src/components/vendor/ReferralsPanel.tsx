@@ -7,6 +7,7 @@ import { fieldClasses, panelClasses, buttonClasses } from "@/components/ui/field
 import { useAction } from "@/components/dashboard/useAction";
 import { applyReferralCodeAction, setReferralCodeAction } from "@/app/vendor/dashboard/actions";
 import { REFERRAL_CAP_PER_YEAR, type Invitee } from "@/lib/referrals";
+import { usdCents as usd } from "@/lib/format";
 
 const STATUS: Record<Invitee["status"], { text: string; tone: string }> = {
   pending: { text: "Getting verified", tone: "bg-cyan-100 text-cyan-900" },
@@ -18,7 +19,6 @@ const STATUS: Record<Invitee["status"], { text: string; tone: string }> = {
 };
 
 const date = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-const usd = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 
 export default function ReferralsPanel(p: {
   code: string | null;

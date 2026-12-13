@@ -2,7 +2,6 @@
 // same one Our Wedding edits; the rest are the couple's own notes about it. Every field is optional.
 "use client";
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { fieldClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";

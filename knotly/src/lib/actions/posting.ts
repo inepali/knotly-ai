@@ -19,6 +19,7 @@ import { categoryLabel } from "@/lib/categories";
 import { waveSize, weightedShuffle } from "@/lib/matching";
 import { getProject, locationMissing } from "./wedding";
 import { fail, ok, parseInput, type Sb } from "./result";
+import { usdWhole as usd } from "@/lib/format";
 
 export const MORE_ESTIMATES_STEP = 5;
 export const MAX_ESTIMATE_CAP = 50;
@@ -56,8 +57,6 @@ const metroName = (slug: string) =>
   slug
     .replace(/-([a-z]{2})$/, (_, st: string) => `, ${st.toUpperCase()}`)
     .replace(/(^|[s-])([a-z])/g, (_, a: string, b: string) => a.replace("-", " ") + b.toUpperCase());
-
-const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 /** The plain-language summary vendors (and their agent) read. No AI involved. */
 export function projectPostBody(p: ProjectRow, need: NeedRow) {
