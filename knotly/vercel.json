@@ -17,6 +17,7 @@
     { "path": "/api/cron/knowledge-recrawl", "schedule": "37 9 * * *" },
     { "path": "/api/cron/vendor-scores", "schedule": "53 8 * * *" },
     { "path": "/api/cron/task-reminders", "schedule": "13 14 * * 1" },
-    { "path": "/api/cron/admin-digest", "schedule": "30 13 * * *" }
+    { "path": "/api/cron/admin-digest", "schedule": "30 13 * * *" },
+    { "path": "/api/cron/photo-retention", "schedule": "47 9 * * *" }
   ]
 }

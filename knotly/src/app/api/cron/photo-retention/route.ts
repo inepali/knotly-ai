@@ -1,5 +1,6 @@
 // src/app/api/cron/photo-retention/route.ts — delete guest photos a year (+30 days) after the wedding.
-// Schedule it daily (e.g. Vercel Cron) with Authorization: Bearer $CRON_SECRET.
+// Scheduled daily in vercel.json. (Guests lose access at 3 months; that's by date, no job needed:
+// see isPhotoWallArchived.)
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { removeObjects } from "@/lib/storage";
 import { cronUnauthorized } from "@/lib/cron";

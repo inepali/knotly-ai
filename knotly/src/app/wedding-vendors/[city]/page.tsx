@@ -13,7 +13,11 @@ import { Breadcrumbs, EstimatesButton } from "@/components/listing/ListingParts"
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 
-export const dynamic = "force-dynamic";
+// Cached for 24 hours; vendor changes refresh it (src/lib/vendor-public-refresh.ts).
+export const revalidate = 86400;
+export async function generateStaticParams() {
+  return [];
+}
 
 type Params = Promise<{ city: string }>;
 

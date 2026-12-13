@@ -1,6 +1,7 @@
 // src/components/website/WeddingSite.tsx — the public wedding website (server-rendered).
 // Also used for the editor's preview link; everything shown comes from PublicSite only.
 import Link from "next/link";
+import { isPhotoWallArchived } from "@/lib/photo-share";
 import type { PublicSite } from "@/lib/public-site";
 import type { PublicRegistry } from "@/lib/registry-data";
 import RegistrySection from "@/components/registry/RegistrySection";
@@ -306,6 +307,7 @@ function SectionView({
         </Block>
       ) : null;
     case "photos":
+      if (isPhotoWallArchived(site.weddingDate)) return null; // closed 3 months after the wedding
       return (
         <Block look={site.look} id="photos">
           <Heading look={site.look}>{SECTION_LABELS.photos}</Heading>

@@ -53,6 +53,13 @@ type Row = {
   vendor_agent_settings: AgentRow | AgentRow[] | null;
   vendor_knowledge: { id: string }[];
 };
+// Cached for 24 hours; a vendor's own changes and new reviews refresh it right away
+// (src/lib/vendor-public-refresh.ts). Pages are built on first visit, not at deploy.
+export const revalidate = 86400;
+export async function generateStaticParams() {
+  return [];
+}
+
 type AgentRow = { agent_display_name: string | null; public_chat_enabled: boolean | null };
 
 // One lookup per request, shared by the metadata and the page. Public vendors only: every
