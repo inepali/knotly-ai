@@ -12,17 +12,22 @@ export type EscalationArea = {
   primaryMiles: number;
   reachMiles: number;
   homeCity: string | null;
+  /** Set when a paid coverage area matched (vendor-coverage-areas-spec.md §6). */
+  zoneLabel?: string | null;
 };
 
-/** "38 mi from you": green within primary coverage, amber in extra reach. Vendors only. */
-export function DistanceChip({ miles, inArea }: { miles: number; inArea: boolean }) {
+/**
+ * "38 mi from you": green within primary coverage, amber in extra reach. Vendors only.
+ * Matched through a paid coverage area: "12 mi · Columbia, SC metro" (measured from that area).
+ */
+export function DistanceChip({ miles, inArea, zoneLabel }: { miles: number; inArea: boolean; zoneLabel?: string | null }) {
   return (
     <span
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
         inArea ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
       }`}
     >
-      {Math.round(miles)} mi from you
+      {zoneLabel ? `${Math.round(miles)} mi · ${zoneLabel}` : `${Math.round(miles)} mi from you`}
     </span>
   );
 }
@@ -103,7 +108,7 @@ export default function EscalationCard({
             {area.reachMiles}). Send an estimate with your travel fees, or pass for free.
           </p>
         ) : (
-          <DistanceChip miles={area.miles} inArea />
+          <DistanceChip miles={area.miles} inArea zoneLabel={area.zoneLabel} />
         )
       )}
       <p className="text-xs font-medium text-amber-700">

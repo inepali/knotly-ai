@@ -147,7 +147,9 @@ export async function loadVendorCtx(threadId: string) {
     distanceMiles,
     serviceArea,
     // Past primary coverage: the agent never answers alone (gate), and fees go on the estimate.
-    outOfArea: distanceMiles != null && distanceMiles > serviceArea.primaryMiles,
+    // The SQL zone check knows about paid coverage areas (vendor-coverage-areas-spec.md); the miles
+    // comparison is only the fallback when it had no answer.
+    outOfArea: m?.in_area != null ? !m.in_area : distanceMiles != null && distanceMiles > serviceArea.primaryMiles,
     daysUntilWedding: wedding.wedding_date
       ? Math.round(
           (new Date(wedding.wedding_date).getTime() - Date.now()) / 86_400_000

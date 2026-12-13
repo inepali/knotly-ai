@@ -102,7 +102,7 @@ export default async function NeedsYouPage() {
   const threadIds = (items ?? []).map((e) => e.thread_id);
   const [{ data: distances }, { data: origins }, { data: areaRow }] = await Promise.all([
     threadIds.length
-      ? sb.from("thread_distances").select("thread_id, distance_miles, in_area").in("thread_id", threadIds)
+      ? sb.from("thread_distances").select("thread_id, distance_miles, in_area, zone_label").in("thread_id", threadIds)
       : Promise.resolve({ data: [] }),
     threadIds.length ? sb.from("threads").select("id, origin").in("id", threadIds) : Promise.resolve({ data: [] }),
     sb
@@ -113,7 +113,7 @@ export default async function NeedsYouPage() {
   ]);
   const serviceArea = serviceAreaOf(areaRow);
   const areaFor = (threadId: string): EscalationArea | null => {
-    const d = ((distances ?? []) as { thread_id: string; distance_miles: number | string; in_area: boolean }[]).find(
+    const d = ((distances ?? []) as { thread_id: string; distance_miles: number | string; in_area: boolean; zone_label?: string | null }[]).find(
       (x) => x.thread_id === threadId
     );
     return d
@@ -123,6 +123,7 @@ export default async function NeedsYouPage() {
           primaryMiles: serviceArea.primaryMiles,
           reachMiles: serviceArea.reachMiles,
           homeCity: serviceArea.homeCity,
+          zoneLabel: d.zone_label ?? null,
         }
       : null;
   };

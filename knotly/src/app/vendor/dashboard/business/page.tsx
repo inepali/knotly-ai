@@ -12,9 +12,14 @@ import { listConnectedClients, listReviewRequests } from "@/lib/actions/review-r
 import { latestCategoryRequest } from "@/lib/actions/category-lock";
 import { loadMetros, metroChoices } from "@/lib/metros";
 import { loadMyFounderStatus } from "@/lib/founders";
+import CoverageAreasSection from "@/components/dashboard/CoverageAreasSection";
+import { loadCoverageAreas } from "@/lib/actions/coverage-areas";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
-export default async function BusinessPage() {
+export default async function BusinessPage(props: PageProps<"/vendor/dashboard/business">) {
   const { sb, userId } = await requireVendor();
+  const sp = await props.searchParams;
+  const coverageNotice = sp.coverage === "added" ? "added" : sp.coverage === "canceled" ? "canceled" : null;
   const [{ data: vendor }, allMetros, { data: slugRow }] = await Promise.all([
     sb
       .from("vendors")
@@ -55,6 +60,8 @@ export default async function BusinessPage() {
     // Founder Member badge next to the business name (founder-vendors-spec.md v2 §4).
     loadMyFounderStatus(sb),
   ]);
+  // Paid extra cities and metros (vendor-coverage-areas-spec.md). Null before the migration runs.
+  const coverage = vendor ? await loadCoverageAreas(sb, supabaseAdmin, userId).catch(() => null) : null;
   const categoryLocked = !!(lockRow as { category_locked_at?: string | null } | null)?.category_locked_at;
   const publicPath = vendor ? vendorPath({ slug: slugRow?.slug, metro_slug: vendor.metro_slug, category: vendor.category }) : null;
 
@@ -101,6 +108,15 @@ export default async function BusinessPage() {
             accommodationFee: dollars(area.accommodation_fee_cents),
             accommodationAfterMiles: area.accommodation_after_miles ?? null,
           }}
+        />
+      )}
+      {vendor && area && coverage && (
+        <CoverageAreasSection
+          {...coverage}
+          notice={coverageNotice}
+          homeSummary={`${area.home_city_label || (metro ? `${metro.name}, ${metro.state}` : "Your")} home base (${
+            area.service_radius_miles ?? 50
+          } + ${area.extra_reach_miles ?? 40} mi)`}
         />
       )}
       {vendor && <SocialLinksForm links={socialLinks} />}

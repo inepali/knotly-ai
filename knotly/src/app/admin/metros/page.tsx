@@ -6,18 +6,23 @@ import { loadMetros, metroUsage } from "@/lib/metros";
 import { listedVendors } from "@/lib/public-listing";
 import { isIndexable, isIndexableVendor } from "@/lib/listing";
 import MetroAdmin from "@/components/admin/MetroAdmin";
+import { paidVendorsByMetro } from "@/lib/actions/coverage-areas";
 
 export const metadata = { title: "Metro areas · Knotly admin" };
 export const dynamic = "force-dynamic";
 
 export default async function MetrosPage() {
   await requireAdmin();
-  const [metros, usage, listed, { data: regions }] = await Promise.all([
+  const [metros, usage, listed, { data: regions }, paid, { data: coverageRows }] = await Promise.all([
     loadMetros(supabaseAdmin),
     metroUsage(supabaseAdmin),
     listedVendors(null).catch(() => []),
     supabaseAdmin.from("launch_regions").select("code").eq("active", true),
+    // Paid coverage areas (vendor-coverage-areas-spec.md §3).
+    paidVendorsByMetro(supabaseAdmin).catch(() => ({}) as Record<string, number>),
+    supabaseAdmin.from("metros").select("slug, coverage_enabled"),
   ]);
+  const offered = new Map(((coverageRows ?? []) as { slug: string; coverage_enabled: boolean }[]).map((r) => [r.slug, r.coverage_enabled]));
 
   // A metro's listing pages are live in search when any category there has enough indexable vendors.
   const perCategory = new Map<string, number>();
@@ -40,6 +45,8 @@ export default async function MetrosPage() {
     vendors: usage.vendors.get(m.slug) ?? 0,
     projects: usage.projects.get(m.slug) ?? 0,
     listingLive: m.active && live.has(m.slug),
+    paidVendors: paid[m.slug] ?? 0,
+    coverageEnabled: offered.get(m.slug) ?? true,
   }));
 
   return (

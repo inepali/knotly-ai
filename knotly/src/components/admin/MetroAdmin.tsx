@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import PlaceInput, { type PickedPlace } from "@/components/ui/PlaceInput";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { saveMetroAction, setMetroActiveAction } from "@/app/admin/actions";
+import { saveMetroAction, setMetroActiveAction, setMetroCoverageAction } from "@/app/admin/actions";
 import { buttonClasses, checkClasses, fieldClasses, hintClasses, inlineLabelClasses, labelClasses, panelClasses } from "@/components/ui/fields";
 
 export type MetroAdminRow = {
@@ -21,6 +21,9 @@ export type MetroAdminRow = {
   vendors: number;
   projects: number;
   listingLive: boolean;
+  /** Vendors paying for this metro as a coverage area (vendor-coverage-areas-spec.md). */
+  paidVendors: number;
+  coverageEnabled: boolean;
 };
 
 const blankPlace: PickedPlace = { placeId: null, text: "", sessionToken: null };
@@ -149,6 +152,13 @@ function MetroDialog({
           <>
             It has {plural(row.vendors, "vendor")} and {plural(row.projects, "wedding")}. They keep it, but no one new can pick it, and
             its listing pages leave search. You can turn it back on any time.
+            {row.paidVendors > 0 && (
+              <>
+                {" "}
+                {plural(row.paidVendors, "vendor")} pay for it as a coverage area: each keeps it until their billing period ends, then it
+                drops off. No credits.
+              </>
+            )}
           </>
         ),
         confirmLabel: "Switch off",
@@ -161,6 +171,29 @@ function MetroDialog({
       const r = await setMetroActiveAction(row.slug, !row.active);
       if (!r.ok) return setError(r.error);
       onDone(`${row.label} is ${row.active ? "switched off" : "on"}.`);
+    });
+  };
+
+  const toggleCoverage = async () => {
+    if (!row) return;
+    if (
+      row.coverageEnabled &&
+      !(await confirm({
+        title: `Stop offering ${row.label} as coverage?`,
+        message:
+          row.paidVendors > 0
+            ? `${plural(row.paidVendors, "vendor")} pay for it. Each keeps it until their billing period ends, then it drops off. No credits. They'll get an email.`
+            : "Vendors won't be able to add it as a coverage area. The metro itself stays on.",
+        confirmLabel: "Stop offering",
+        tone: "danger",
+      }))
+    )
+      return;
+    setError("");
+    start(async () => {
+      const r = await setMetroCoverageAction(row.slug, !row.coverageEnabled);
+      if (!r.ok) return setError(r.error);
+      onDone(`${row.label} is ${row.coverageEnabled ? "no longer offered" : "offered"} as a paid coverage area.`);
     });
   };
 
@@ -284,6 +317,11 @@ function MetroDialog({
                 {row.active ? "Switch off" : "Turn on"}
               </button>
             )}
+            {row && (
+              <button type="button" disabled={pending} onClick={toggleCoverage} className={buttonClasses("ghost", "md")}>
+                {row.coverageEnabled ? "Stop offering as coverage" : "Offer as paid coverage"}
+              </button>
+            )}
           </div>
           <div className="flex gap-3">
             <button type="button" disabled={pending} className={buttonClasses("ghost", "md")} onClick={onClose}>
@@ -333,6 +371,7 @@ export default function MetroAdmin({ rows, launchStates }: { rows: MetroAdminRow
               <th className="px-5 py-3 font-medium">Metro area</th>
               <th className="px-5 py-3 text-right font-medium">Vendors</th>
               <th className="px-5 py-3 text-right font-medium">Weddings</th>
+              <th className="px-5 py-3 text-right font-medium">Paid vendors</th>
               <th className="px-5 py-3 font-medium">Status</th>
               <th className="w-10 px-5 py-3">
                 <span className="sr-only">Open</span>
@@ -364,6 +403,9 @@ export default function MetroAdmin({ rows, launchStates }: { rows: MetroAdminRow
                 </td>
                 <td className="px-5 py-3.5 text-right tabular-nums">{r.vendors}</td>
                 <td className="px-5 py-3.5 text-right tabular-nums">{r.projects}</td>
+                <td className="px-5 py-3.5 text-right tabular-nums">
+                  {r.coverageEnabled ? r.paidVendors : <span title="Not offered as paid coverage">–</span>}
+                </td>
                 <td className="px-5 py-3.5">
                   <StatusPill active={r.active} />
                 </td>
@@ -376,7 +418,7 @@ export default function MetroAdmin({ rows, launchStates }: { rows: MetroAdminRow
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-8 text-center text-gray-500">
+                <td colSpan={6} className="px-5 py-8 text-center text-gray-500">
                   No metro areas yet.
                 </td>
               </tr>
