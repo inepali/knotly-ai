@@ -13,7 +13,7 @@ import { googleProfileUrl, jsonLdString, vendorDescription, vendorJsonLd, vendor
 import { cityPath, coupleCtaLink, isIndexableVendor, listingNoun, listingPath, lowerNoun } from "@/lib/listing";
 import { isPublicRelease } from "@/lib/release";
 import { isPublicVendor } from "@/lib/public-listing";
-import { Breadcrumbs, RatingBadge, VerifiedBadge } from "@/components/listing/ListingParts";
+import { Breadcrumbs, FounderBadge, RatingBadge, VerifiedBadge } from "@/components/listing/ListingParts";
 import { getPortfolio } from "@/lib/actions/vendor-portfolio";
 import { toGallery } from "@/lib/portfolio";
 import { PortfolioGallery } from "@/components/vendor/PortfolioGallery";
@@ -49,6 +49,7 @@ type Row = {
   /** False for a vendor based outside NC/SC who isn't Verified yet: reachable by link, not indexed. */
   launch_area_ok: boolean | null;
   verification_kind: "business" | "sole_prop" | null;
+  founder_at: string | null;
   vendor_agent_settings: AgentRow | AgentRow[] | null;
   vendor_knowledge: { id: string }[];
 };
@@ -60,7 +61,7 @@ const getVendor = cache(async (slug: string) => {
   const { data } = await supabaseAdmin
     .from("vendors")
     .select(
-      "id, business_name, category, bio, verified_at, launch_area_ok, verification_kind, metro_slug, website, slug, service_radius_miles, published, is_test, metros(name, state), vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
+      "id, business_name, category, bio, verified_at, founder_at, launch_area_ok, verification_kind, metro_slug, website, slug, service_radius_miles, published, is_test, metros(name, state), vendor_packages(id, name, description, price, inclusions, avatar_path, avatar_updated_at), vendor_addons(id, name, description, price), testimonials(id, author_name, rating, body, verified, source), vendor_agent_settings(agent_display_name, public_chat_enabled), vendor_knowledge(id)"
     )
     .eq("slug", slug)
     .eq("published", true)
@@ -248,6 +249,7 @@ export default async function PublicVendorPage({ params }: { params: Params }) {
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <KnotlyScore score={trust.score} parts={trust.parts} reviewCount={trust.reviewCount} />
             {v.verified_at && <VerifiedBadge kind={v.verification_kind ?? "business"} />}
+            <FounderBadge founder={!!v.founder_at} />
           </div>
           <div className="mt-2 space-y-1">
             {trust.hasGoogle && <GoogleRating vendorId={v.id} />}

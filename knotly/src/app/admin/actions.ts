@@ -24,6 +24,7 @@ import { adminMarkCallDone, adminReviewIdentity, adminRevokeVerification, adminS
 import { releaseLaunchAreaLeads } from "@/lib/launch-area";
 import { saveMetro, setMetroActive, type MetroInput } from "@/lib/metros";
 import { deletePromo, savePromo, setPromoActive, type PromoInput } from "@/lib/home-promos";
+import { saveFounderProgram, type FounderProgramInput } from "@/lib/founders";
 import { cityLabel, placeDetails } from "@/lib/places";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -272,5 +273,16 @@ export async function deletePromoAction(id: string): Promise<Result> {
   const r = await deletePromo(supabaseAdmin, me.userId, { id });
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePromos();
+  return { ok: true };
+}
+
+// Founder Vendors (founder-vendors-spec.md): spots, bonus and referrals needed. Owner-only, like prices.
+export async function saveFounderProgramAction(input: FounderProgramInput): Promise<Result> {
+  const me = await ownerOrError();
+  if (me.error !== undefined) return { ok: false, error: me.error };
+  const r = await saveFounderProgram(supabaseAdmin, me.userId, input);
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePricingPages();
+  revalidatePath("/admin/promos");
   return { ok: true };
 }

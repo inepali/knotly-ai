@@ -10,6 +10,8 @@ import { loadAiPricing, loadWebsiteAssistantPricing } from "@/lib/actions/ai-pri
 import WebsiteAssistantPricingForm from "@/components/admin/WebsiteAssistantPricingForm";
 import AddonPricingForm from "@/components/admin/AddonPricingForm";
 import ReferralRewardForm from "@/components/admin/ReferralRewardForm";
+import FounderProgramForm from "@/components/admin/FounderProgramForm";
+import { loadFounderProgram } from "@/lib/founders";
 import { loadAddonCatalog } from "@/lib/actions/catalog-pricing";
 import { referralCreditCents } from "@/lib/vendor-pricing";
 import { panelClasses, fieldSmClasses, buttonClasses } from "@/components/ui/fields";
@@ -20,13 +22,14 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
   await requireOwner(); // settings are owner-only (admin-dashboard-spec.md A10)
   const sp = await props.searchParams;
   const add = typeof sp.add === "string" ? sp.add : "";
-  const [{ rows, metros, metrosWithoutOverride }, ai, { data: vendorRows }, website, addons, referralCents] = await Promise.all([
+  const [{ rows, metros, metrosWithoutOverride }, ai, { data: vendorRows }, website, addons, referralCents, founder] = await Promise.all([
     loadPricing(supabaseAdmin),
     loadAiPricing(supabaseAdmin),
     supabaseAdmin.from("vendors").select("id, business_name").order("business_name").limit(1000),
     loadWebsiteAssistantPricing(supabaseAdmin),
     loadAddonCatalog(supabaseAdmin),
     referralCreditCents(),
+    loadFounderProgram(supabaseAdmin),
   ]);
   const vendors = ((vendorRows ?? []) as { id: string; business_name: string | null }[]).map((v) => ({
     id: v.id,
@@ -118,6 +121,15 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
       </p>
       <section className={`${panelClasses} mt-6 p-6`} aria-label="Referral reward">
         <ReferralRewardForm cents={referralCents} />
+      </section>
+
+      <h2 id="founders" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Founder Vendors</h2>
+      <p className="mt-1 text-sm text-gray-600">
+        The first vendors to sign up (test vendors don&apos;t count) get the Founder badge. A founder also gets a one-time bonus,
+        on top of the referral reward, once enough of their referrals are verified. Lowering the spots never removes a badge.
+      </p>
+      <section className={`${panelClasses} mt-6 p-6`} aria-label="Founder Vendors">
+        {founder ? <FounderProgramForm {...founder} /> : <p className="text-sm text-gray-600">Founder settings aren&apos;t available yet.</p>}
       </section>
 
       <h2 id="website-assistant" className="mt-10 scroll-mt-6 text-xl font-semibold tracking-tight">Website Assistant</h2>

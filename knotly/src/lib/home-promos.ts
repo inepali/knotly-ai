@@ -3,6 +3,7 @@
 // inside their start/end window, between the header and the hero.
 import { z } from "zod";
 import { fail, ok, parseInput, type Sb } from "./actions/result";
+import { fillFounderTokens, loadFounderSpots, usesFounderTokens, type FounderSpots } from "./founders";
 
 export const PROMO_TEMPLATES = ["bar", "spotlight", "cards", "big_number"] as const;
 export const PROMO_KINDS = ["announcement", "promotion", "special"] as const;
@@ -88,12 +89,36 @@ export async function loadPromos(sb: Sb): Promise<HomePromo[]> {
   return sortPromos((data ?? []) as HomePromo[]);
 }
 
+const promoUsesFounderTokens = (p: HomePromo) => usesFounderTokens(p.badge, p.headline, p.body, p.cta_label);
+
+/**
+ * Fill {founder_spots_left} / {founder_limit} in promos that use them. Those promos are dropped when
+ * the count can't be read or no spots are left, so a sold-out offer never shows.
+ */
+export function applyFounderTokens(promos: HomePromo[], spots: FounderSpots | null): HomePromo[] {
+  return promos.flatMap((p) => {
+    if (!promoUsesFounderTokens(p)) return [p];
+    if (!spots || spots.left <= 0) return [];
+    return [
+      {
+        ...p,
+        badge: fillFounderTokens(p.badge, spots),
+        headline: fillFounderTokens(p.headline, spots),
+        body: fillFounderTokens(p.body, spots),
+        cta_label: fillFounderTokens(p.cta_label, spots),
+      },
+    ];
+  });
+}
+
 /** What the home page draws. Never throws: no promos is a fine home page. */
 export async function loadHomeBlocks(sb: Sb, now = new Date()): Promise<PromoBlock[]> {
   try {
     const { data, error } = await sb.from("home_promos").select(COLS).eq("active", true);
     if (error) return [];
-    return toBlocks(sortPromos(((data ?? []) as HomePromo[]).filter((p) => isLive(p, now))));
+    const live = sortPromos(((data ?? []) as HomePromo[]).filter((p) => isLive(p, now)));
+    const spots = live.some(promoUsesFounderTokens) ? await loadFounderSpots(sb) : null;
+    return toBlocks(applyFounderTokens(live, spots));
   } catch {
     return [];
   }
