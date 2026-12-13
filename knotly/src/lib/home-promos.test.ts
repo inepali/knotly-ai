@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PromoInput, isLive, promoStatus, toBlocks, type HomePromo } from "./home-promos";
+import { PromoInput, applyFounderTokens, isLive, promoStatus, toBlocks, type HomePromo } from "./home-promos";
 
 const promo = (over: Partial<HomePromo> = {}): HomePromo => ({
   id: Math.random().toString(36).slice(2),
@@ -102,5 +102,24 @@ describe("PromoInput", () => {
   it("rejects odd promo codes", () => {
     expect(PromoInput.safeParse({ ...base, template: "spotlight", promoCode: "KNOT 50" }).success).toBe(false);
     expect(PromoInput.safeParse({ ...base, template: "spotlight", promoCode: "KNOT50" }).success).toBe(true);
+  });
+});
+
+describe("applyFounderTokens", () => {
+  const spots = { limit: 100, taken: 37, left: 63 };
+
+  it("fills the live count and leaves other promos alone", () => {
+    const a = promo({ headline: "Only {founder_spots_left} of {founder_limit} Founder spots left", badge: "{founder_spots_left} left" });
+    const b = promo({ headline: "Plain news" });
+    const out = applyFounderTokens([a, b], spots);
+    expect(out.map((p) => p.headline)).toEqual(["Only 63 of 100 Founder spots left", "Plain news"]);
+    expect(out[0].badge).toBe("63 left");
+  });
+
+  it("hides a counting promo when spots are gone or can't be read", () => {
+    const a = promo({ body: "{founder_spots_left} spots left" });
+    expect(applyFounderTokens([a], { ...spots, left: 0 })).toEqual([]);
+    expect(applyFounderTokens([a], null)).toEqual([]);
+    expect(applyFounderTokens([promo()], null)).toHaveLength(1);
   });
 });
