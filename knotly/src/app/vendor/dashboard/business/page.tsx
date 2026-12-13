@@ -11,6 +11,7 @@ import { vendorPath } from "@/lib/vendor-seo";
 import { listConnectedClients, listReviewRequests } from "@/lib/actions/review-requests";
 import { latestCategoryRequest } from "@/lib/actions/category-lock";
 import { loadMetros, metroChoices } from "@/lib/metros";
+import { loadMyFounderStatus } from "@/lib/founders";
 
 export default async function BusinessPage() {
   const { sb, userId } = await requireVendor();
@@ -48,9 +49,11 @@ export default async function BusinessPage() {
     latestCategoryRequest(sb, userId),
   ]);
   // Business phone/email (vendor-only table) and the sign-in email they fall back to.
-  const [{ data: contact }, { data: me }] = await Promise.all([
+  const [{ data: contact }, { data: me }, founder] = await Promise.all([
     sb.from("vendor_business_contacts").select("phone, email").eq("vendor_id", userId).maybeSingle(),
     sb.from("profiles").select("email").eq("id", userId).maybeSingle(),
+    // Founder Member badge next to the business name (founder-vendors-spec.md v2 §4).
+    loadMyFounderStatus(sb),
   ]);
   const categoryLocked = !!(lockRow as { category_locked_at?: string | null } | null)?.category_locked_at;
   const publicPath = vendor ? vendorPath({ slug: slugRow?.slug, metro_slug: vendor.metro_slug, category: vendor.category }) : null;
@@ -78,6 +81,7 @@ export default async function BusinessPage() {
             published: vendor.published,
             categoryLocked,
             categoryRequest,
+            isFounder: !!founder?.isFounder,
             packageCount: vendor.vendor_packages.length,
             reviews: [...vendor.testimonials].sort((a, b) => b.created_at.localeCompare(a.created_at)),
             clients,

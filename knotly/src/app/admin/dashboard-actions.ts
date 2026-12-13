@@ -9,6 +9,7 @@ import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { adminOrError } from "@/lib/admin-session";
 import { siteUrl } from "@/lib/site";
 import { adminRevokeVerification } from "@/lib/actions/verification";
+import { grantFounder } from "@/lib/founders";
 import { loadSetting, loadVendors } from "@/lib/admin/data";
 import { NUDGE_BULK_MAX, NUDGE_FROM, firstNameOf, mayNudge, renderNudge, templateFor, unsubscribeToken, NUDGE_STEPS } from "@/lib/admin/nudges";
 import { STEPS, type StepKey } from "@/lib/admin/onboarding";
@@ -269,6 +270,19 @@ export async function setTestVendorAction(vendorId: string, isTest: boolean, rea
   const { error } = await db.rpc("owner_set_test_vendor", { p_admin: m.userId, p_vendor: vendorId, p_is_test: isTest, p_reason: reason.trim(), p_approved_by: null });
   if (error) return dbError(error.message);
   revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+// Founder Member (founder-vendors-spec.md v2): owners and admins grant it directly. Permanent;
+// the database checks verified referrals, spots and test vendors, and pays the bonus.
+export async function grantFounderAction(vendorId: string, reason: string): Promise<Result> {
+  const m = await me();
+  if (!m) return fail("This is for Knotly admins.");
+  const r = await grantFounder(db, m.userId, { vendorId, reason });
+  if (!r.ok) return fail(r.error);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/vendor/dashboard", "layout");
+  revalidatePath("/wedding-vendors", "layout");
   return { ok: true };
 }
 

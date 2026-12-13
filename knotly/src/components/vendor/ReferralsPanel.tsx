@@ -104,7 +104,7 @@ export default function ReferralsPanel(p: {
                 </div>
                 <p className="mt-1 text-xs text-gray-500">
                   Joined {date(i.joined)}
-                  {i.status === "pending" && i.expiresAt && <> · verify by {date(i.expiresAt)}</>}
+                  
                   {i.status === "pending" && (
                     <>
                       {" "}· {i.steps.call ? "✔" : "○"} owner call · {i.steps.review ? "✔" : "○"} client review · {i.steps.business ? "✔" : "○"} business confirmed
