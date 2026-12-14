@@ -1,7 +1,8 @@
 // src/proxy.ts — runs before matching requests (Next 16's renamed middleware).
 // 1. "/" before public release: serve /for-vendors there (rewrite, so the address stays knotly.net).
 //    Phase 1 is vendor onboarding only (phased-launch-spec.md); the couple home page at src/app/page.tsx
-//    takes over "/" when PUBLIC_RELEASE=true. /for-vendors keeps its own canonical URL.
+//    takes over "/" when PUBLIC_RELEASE=true (and /for-couples, its Phase 1 address, then redirects
+//    there). /for-vendors keeps its own canonical URL.
 // 2. The Website Assistant embed page: it may be framed only by the vendor's own domains
 //    (CSP frame-ancestors), so a copied snippet can't run the vendor's assistant on another site.
 import { NextResponse, type NextRequest } from "next/server";
@@ -16,6 +17,14 @@ export async function proxy(req: NextRequest) {
     url.pathname = "/for-vendors";
     return NextResponse.rewrite(url);
   }
+  // /for-couples is the couple page's address only until release; then "/" is the couple page.
+  // Temporary (307), since the flag can be switched back.
+  if (req.nextUrl.pathname === "/for-couples") {
+    if (!isPublicRelease()) return NextResponse.next();
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    return NextResponse.redirect(url, 307);
+  }
   const key = req.nextUrl.pathname.split("/")[2] ?? "";
   const widget = isWidgetKey(key) ? await loadWidget(key) : null;
   const res = NextResponse.next();
@@ -24,4 +33,4 @@ export async function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/", "/embed/:key*"] };
+export const config = { matcher: ["/", "/for-couples", "/embed/:key*"] };

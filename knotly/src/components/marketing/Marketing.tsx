@@ -39,7 +39,7 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
 export function SectionHeading({ id, title, lead, className }: { id?: string; title: string; lead?: ReactNode; className?: string }) {
   return (
     <div className={className}>
-      <h2 id={id} className="font-display text-3xl font-bold tracking-tight text-gray-900">
+      <h2 id={id} className="scroll-mt-8 font-display text-3xl font-bold tracking-tight text-gray-900">
         {title}
       </h2>
       {lead && <p className="mt-2 text-base text-gray-600">{lead}</p>}
