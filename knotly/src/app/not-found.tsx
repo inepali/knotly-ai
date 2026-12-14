@@ -1,6 +1,7 @@
 // src/app/not-found.tsx — the 404 page for unknown addresses and every notFound() call.
 import type { Metadata } from "next";
 import Link from "next/link";
+import { isPublicRelease } from "@/lib/release";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import { Container } from "@/components/ui/Container";
@@ -22,9 +23,15 @@ export default function NotFound() {
               <Link href="/" className={buttonClasses("primary", "md")}>
                 Go home
               </Link>
-              <Link href="/wedding-vendors" className={buttonClasses("secondary", "md")}>
-                Browse vendors
-              </Link>
+              {isPublicRelease() ? (
+                <Link href="/wedding-vendors" className={buttonClasses("secondary", "md")}>
+                  Browse vendors
+                </Link>
+              ) : (
+                <Link href="/contact" className={buttonClasses("secondary", "md")}>
+                  Contact us
+                </Link>
+              )}
             </div>
           </div>
         </Container>

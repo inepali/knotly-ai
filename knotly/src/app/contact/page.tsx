@@ -2,6 +2,7 @@
 // form on the right. Messages are saved and emailed to the support mailbox (src/app/contact/actions.ts).
 import type { Metadata } from "next";
 import Link from "next/link";
+import { isPublicRelease } from "@/lib/release";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { Container } from "@/components/ui/Container";
@@ -107,8 +108,12 @@ export default function ContactPage() {
                 <p>
                   <span className="font-semibold">Planning a wedding?</span> Post your details once and get free estimates from
                   local vendors.{" "}
-                  <Link href="/wedding-vendors" className="font-semibold text-amber-300 underline-offset-4 hover:underline">
-                    Find vendors
+                  {/* Before public release couples have their own page; the directory comes later. */}
+                  <Link
+                    href={isPublicRelease() ? "/wedding-vendors" : "/for-couples"}
+                    className="font-semibold text-amber-300 underline-offset-4 hover:underline"
+                  >
+                    {isPublicRelease() ? "Find vendors" : "For couples"}
                   </Link>
                 </p>
                 <p>
