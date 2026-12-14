@@ -97,8 +97,8 @@ export default async function ForVendorsPage() {
                   <Button href={SIGNUP} color="cyan" size="lg">
                     Join as a vendor, free
                   </Button>
-                  <Button href="/wedding-vendors" variant="outline" size="lg">
-                    See vendor pages
+                  <Button href="#pricing" variant="outline" size="lg">
+                    See pricing
                   </Button>
                 </div>
               </div>

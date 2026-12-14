@@ -1,9 +1,13 @@
-// src/components/ui/SiteFooter.tsx — Pocket-style footer for the public pages.
+// src/components/ui/SiteFooter.tsx — Pocket-style footer for the public pages. Before public release
+// the site is for vendors ("/" is /for-vendors), so it links couples to /for-couples and drops the
+// directory link; after release it points to the directory and /for-vendors (see SiteHeader).
 import Link from "next/link";
+import { isPublicRelease } from "@/lib/release";
 import { Container } from "./Container";
 import { Logomark } from "./Logo";
 
 export function SiteFooter() {
+  const open = isPublicRelease();
   return (
     <footer className="mt-auto border-t border-gray-200">
       <Container>
@@ -16,8 +20,14 @@ export function SiteFooter() {
             </div>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-gray-700">
-            <Link href="/wedding-vendors" className="hover:text-gray-900">Find vendors</Link>
-            <Link href="/for-vendors" className="hover:text-gray-900">For vendors</Link>
+            {open ? (
+              <>
+                <Link href="/wedding-vendors" className="hover:text-gray-900">Find vendors</Link>
+                <Link href="/for-vendors" className="hover:text-gray-900">For vendors</Link>
+              </>
+            ) : (
+              <Link href="/for-couples" className="hover:text-gray-900">For couples</Link>
+            )}
             <Link href="/contact" className="hover:text-gray-900">Contact</Link>
             <Link href="/signin" className="hover:text-gray-900">Sign in</Link>
           </nav>
