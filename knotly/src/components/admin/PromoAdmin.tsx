@@ -227,7 +227,7 @@ function PromoDialog({
               </h2>
               {row && <StatusPill p={row} />}
             </div>
-            <p className="mt-1 text-sm text-gray-600">Shown above the hero on the home page while it&apos;s on and inside its dates.</p>
+            <p className="mt-1 text-sm text-gray-600">Shown above the hero on the For Vendors page (the home page until public release) while it&apos;s on and inside its dates.</p>
           </div>
           <button type="button" aria-label="Close" className="rounded-md p-2.5 text-gray-500 hover:bg-gray-100" onClick={onClose}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
@@ -347,7 +347,7 @@ function PromoDialog({
               )}
               <label className={inlineLabelClasses}>
                 <input type="checkbox" className={checkClasses} checked={d.active} onChange={(e) => set("active", e.target.checked)} />
-                On (show on the home page)
+                On (show on the For Vendors page)
               </label>
             </div>
           </div>
