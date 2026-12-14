@@ -1,7 +1,8 @@
 // src/app/for-vendors/page.tsx — the public page for wedding vendors (SEO pass 2). In Phase 1 Knotly
 // is signing up vendors, so this is the page that should rank for what vendors search ("wedding
 // leads Charlotte", "free wedding vendor listing"). Every price comes from pricing_config (Admin →
-// Pricing), so the page never disagrees with what a vendor is charged.
+// Pricing), so the page never disagrees with what a vendor is charged. It also carries the Admin →
+// Homepage promos banner, and while PUBLIC_RELEASE is off proxy.ts serves this page at "/".
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +12,10 @@ import { SiteHeader } from "@/components/ui/SiteHeader";
 import { loadVendorPricing, usd } from "@/lib/vendor-pricing";
 import { BigNumber, CheckList, DarkBand, Eyebrow, FaqList, IconCard, SectionHeading, StepTimeline, Icon, type IconName } from "@/components/marketing/Marketing";
 import { LeadCostEstimator } from "@/components/marketing/LeadCostEstimator";
+import { VendorLeadPreview } from "@/components/marketing/VendorLeadPreview";
+import HomePromos from "@/components/home/HomePromos";
+import { loadHomeBlocks } from "@/lib/home-promos";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, websiteNode } from "@/lib/vendor-seo";
 import { REFERRAL_CREDIT_CENTS } from "@/lib/referrals";
@@ -39,7 +44,7 @@ const STEPS = [
 ];
 
 export default async function ForVendorsPage() {
-  const p = await loadVendorPricing();
+  const [p, promos] = await Promise.all([loadVendorPricing(), loadHomeBlocks(supabaseAdmin)]);
   const fee = p ? usd(p.lead_fee_cents) : null;
   const faq = vendorLandingFaq(p, p?.referral_credit_cents ?? REFERRAL_CREDIT_CENTS);
   const base = siteUrl();
@@ -64,29 +69,41 @@ export default async function ForVendorsPage() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main id="main" className="flex-1">
-        {/* Hero */}
+        {/* Announcements, promotions and specials from Admin → Homepage promos (home-promos-spec.md).
+            Nothing renders when none is live. Saving a promo revalidates this page. */}
+        {promos.length > 0 && (
+          <Container>
+            <HomePromos blocks={promos} />
+          </Container>
+        )}
+        {/* Hero: pitch on the left, lead preview on the right (stacked on phones) */}
         <section className="py-12 sm:py-20">
           <Container>
-            <div className="max-w-3xl">
-              <Eyebrow>Now open to vendors in NC and SC</Eyebrow>
-              <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-gray-900 sm:text-6xl sm:leading-[1.05]">
-                Wedding leads in Charlotte and the Carolinas, free to join
-              </h1>
-              <p className="mt-5 max-w-xl text-lg text-gray-600">
-                Couples whose date, area and budget already match you.
-                {p?.signup_credit_cents ? (
-                  <>
-                    {" "}Start with <strong className="text-gray-900">{usd(p.signup_credit_cents)} of free credit</strong>.
-                  </>
-                ) : null}
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button href={SIGNUP} color="cyan" size="lg">
-                  Join as a vendor, free
-                </Button>
-                <Button href="/wedding-vendors" variant="outline" size="lg">
-                  See vendor pages
-                </Button>
+            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+              <div>
+                <Eyebrow>Now open to vendors in NC and SC</Eyebrow>
+                <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-gray-900 sm:text-6xl sm:leading-[1.05]">
+                  Wedding leads in Charlotte and the Carolinas, free to join
+                </h1>
+                <p className="mt-5 max-w-xl text-lg text-gray-600">
+                  Couples whose date, area and budget already match you.
+                  {p?.signup_credit_cents ? (
+                    <>
+                      {" "}Start with <strong className="text-gray-900">{usd(p.signup_credit_cents)} of free credit</strong>.
+                    </>
+                  ) : null}
+                </p>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Button href={SIGNUP} color="cyan" size="lg">
+                    Join as a vendor, free
+                  </Button>
+                  <Button href="/wedding-vendors" variant="outline" size="lg">
+                    See vendor pages
+                  </Button>
+                </div>
+              </div>
+              <div className="mx-auto w-full max-w-md lg:max-w-none">
+                <VendorLeadPreview leadFee={fee} />
               </div>
             </div>
           </Container>

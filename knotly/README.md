@@ -133,6 +133,7 @@ code change or deploy. Never write an amount ("$1", "$19/month") into code, copy
 | Lead fee, reloads, signup credit, SMS (default + per metro) | `pricing_config` | `loadVendorPricing()`, `pricingForVendor(id)` (SQL `vendor_pricing`) |
 | Referral reward | `pricing_config.referral_credit_cents` (default row) | `referralCreditCents()`; SQL `referral_credit_cents()` |
 | Website Assistant plan, trial, AI allowance and overage | `pricing_config` | `loadWebsiteAssistantPricing()`, `loadAiPricing()` |
+| Coverage areas: metro and city prices (default + per metro), Founder discount % | `pricing_config.coverage_*` | SQL `coverage_price(vendor, kind, metro)`; locked per area in `vendor_coverage_areas.price_cents` |
 | Couple add-ons and bundles | `addon_catalog.price_cents` | `loadAddons()` (checkout prices on the server) |
 
 - Format with `usd()` and `leadFeeText()` from `src/lib/lead-fee.ts` (client-safe).

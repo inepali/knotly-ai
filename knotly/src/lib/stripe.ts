@@ -201,3 +201,158 @@ export async function createBillingPortalSession(customerId: string, returnUrl: 
   }
   return { ok: true, url: json.url };
 }
+
+// Coverage areas (vendor-coverage-areas-spec.md): one subscription per vendor, one item per area,
+// each item at the price the area was added at (price lock). The first area goes through Checkout;
+// later areas are added to the subscription (prorated now), and removed ones drop at renewal.
+export const COVERAGE_AREAS = "coverage_areas";
+
+export type CoverageCheckoutParams = {
+  vendorId: string;
+  areaId: string;
+  label: string;
+  priceCents: number;
+  customerId?: string | null;
+  email?: string | null;
+  successUrl: string;
+  cancelUrl: string;
+};
+
+export const coverageItemName = (label: string) => `Knotly coverage area · ${label}`.slice(0, 250);
+
+export function coverageCheckoutSessionBody(p: CoverageCheckoutParams) {
+  // area_id rides on the subscription so the webhook can tie its first item to the area.
+  const metadata = { type: COVERAGE_AREAS, vendor_id: p.vendorId, area_id: p.areaId };
+  return toForm({
+    mode: "subscription",
+    success_url: p.successUrl,
+    cancel_url: p.cancelUrl,
+    client_reference_id: p.vendorId,
+    customer: p.customerId ?? undefined,
+    customer_email: p.customerId ? undefined : (p.email ?? undefined),
+    billing_address_collection: "required",
+    automatic_tax: { enabled: true },
+    metadata,
+    subscription_data: { metadata },
+    line_items: {
+      0: {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          unit_amount: p.priceCents,
+          tax_behavior: "exclusive",
+          recurring: { interval: "month" },
+          product_data: { name: coverageItemName(p.label), tax_code: TAX_CODE },
+        },
+      },
+    },
+  });
+}
+
+export async function createCoverageCheckoutSession(p: CoverageCheckoutParams): Promise<SessionResult> {
+  return postCheckoutSession(coverageCheckoutSessionBody(p));
+}
+
+export type StripeSubscription = {
+  id: string;
+  status: string;
+  cancel_at_period_end: boolean;
+  current_period_end: number | null; // unix seconds
+  items: { id: string; product: string }[];
+};
+
+type StripeResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+async function stripeCall(method: "GET" | "POST" | "DELETE", path: string, body?: URLSearchParams): Promise<StripeResult<Record<string, unknown>>> {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) return { ok: false, error: "Payments aren't set up yet." };
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${key}`, ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
+    body,
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { message?: string; code?: string } };
+  if (!res.ok) {
+    console.error("stripe", method, path.split("?")[0], res.status, json.error?.message);
+    const declined = json.error?.code === "card_declined" || /payment|card/i.test(json.error?.message ?? "");
+    return { ok: false, error: declined ? "Your card was declined. Update it in Manage billing and try again." : "Billing didn't go through. Please try again." };
+  }
+  return { ok: true, data: json };
+}
+
+/** A subscription as the coverage-area code needs it (period end moved onto items in newer API versions). */
+export function parseSubscription(o: Record<string, unknown>): StripeSubscription {
+  const items = ((o.items as { data?: Record<string, unknown>[] } | undefined)?.data ?? []).map((i) => {
+    const price = (i.price ?? {}) as { product?: string | { id?: string } };
+    const product = typeof price.product === "string" ? price.product : (price.product?.id ?? "");
+    return { id: String(i.id ?? ""), product, end: i.current_period_end as number | undefined };
+  });
+  return {
+    id: String(o.id ?? ""),
+    status: String(o.status ?? ""),
+    cancel_at_period_end: o.cancel_at_period_end === true,
+    current_period_end: ((o.current_period_end as number | undefined) ?? items[0]?.end) ?? null,
+    items: items.map(({ id, product }) => ({ id, product })),
+  };
+}
+
+export async function getSubscription(id: string): Promise<StripeResult<StripeSubscription>> {
+  if (!/^sub_[A-Za-z0-9_]+$/.test(id)) return { ok: false, error: "Unknown subscription." };
+  const r = await stripeCall("GET", `/subscriptions/${id}`);
+  return r.ok ? { ok: true, data: parseSubscription(r.data) } : r;
+}
+
+export type AddItemParams = {
+  subscriptionId: string;
+  productId: string;
+  priceCents: number;
+  areaId: string;
+  /** "always_invoice": charge the rest of this period now (a new area). "none": from the next invoice. */
+  proration: "always_invoice" | "none";
+};
+
+export function addItemBody(p: AddItemParams) {
+  return toForm({
+    subscription: p.subscriptionId,
+    quantity: 1,
+    proration_behavior: p.proration,
+    // A new area isn't added unless its prorated charge goes through.
+    payment_behavior: p.proration === "always_invoice" ? "error_if_incomplete" : undefined,
+    metadata: { area_id: p.areaId },
+    price_data: {
+      currency: "usd",
+      product: p.productId,
+      unit_amount: p.priceCents,
+      tax_behavior: "exclusive",
+      recurring: { interval: "month" },
+    },
+  });
+}
+
+export async function addSubscriptionItem(p: AddItemParams): Promise<StripeResult<{ itemId: string }>> {
+  const r = await stripeCall("POST", "/subscription_items", addItemBody(p));
+  return r.ok ? { ok: true, data: { itemId: String(r.data.id ?? "") } } : r;
+}
+
+/** Remove an area's item. Never a credit: the area was paid through the end of this period. */
+export async function deleteSubscriptionItem(itemId: string): Promise<StripeResult<null>> {
+  if (!/^si_[A-Za-z0-9_]+$/.test(itemId)) return { ok: false, error: "Unknown billing item." };
+  const r = await stripeCall("DELETE", `/subscription_items/${itemId}?proration_behavior=none`);
+  return r.ok ? { ok: true, data: null } : r;
+}
+
+export async function setCancelAtPeriodEnd(subscriptionId: string, cancel: boolean): Promise<StripeResult<null>> {
+  if (!/^sub_[A-Za-z0-9_]+$/.test(subscriptionId)) return { ok: false, error: "Unknown subscription." };
+  const r = await stripeCall("POST", `/subscriptions/${subscriptionId}`, toForm({ cancel_at_period_end: cancel }));
+  return r.ok ? { ok: true, data: null } : r;
+}
+
+/** Everything the coverage-area code calls on Stripe (swapped for a stand-in in tests). */
+export const coverageStripe = {
+  createCheckout: createCoverageCheckoutSession,
+  getSubscription,
+  addItem: addSubscriptionItem,
+  deleteItem: deleteSubscriptionItem,
+  setCancelAtPeriodEnd,
+};
+export type CoverageStripe = typeof coverageStripe;

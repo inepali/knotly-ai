@@ -59,12 +59,18 @@ export async function handleStripeEvent(db: SupabaseClient, event: StripeEvent):
     event.type === "customer.subscription.deleted"
   ) {
     const meta = (o.metadata ?? {}) as Record<string, string>;
-    if (meta.type !== "website_assistant" || !meta.vendor_id || typeof o.id !== "string") return "ignored";
-    const row = subscriptionRow(o, meta.vendor_id, event.type === "customer.subscription.deleted");
+    const product = meta.type === "coverage_areas" ? "coverage_areas" : meta.type === "website_assistant" ? "website_assistant" : null;
+    if (!product || !meta.vendor_id || typeof o.id !== "string") return "ignored";
+    const deleted = event.type === "customer.subscription.deleted";
+    const row = subscriptionRow(o, meta.vendor_id, deleted, product);
     const { error } = await db.from("vendor_subscriptions").upsert(row, { onConflict: "stripe_subscription_id" });
     if (error) return "error";
     // The vendor's Stripe customer, reused for later checkouts and the billing portal.
     await db.from("vendors").update({ stripe_customer_id: row.stripe_customer_id }).eq("id", meta.vendor_id).is("stripe_customer_id", null);
+    if (product === "coverage_areas") {
+      const err = await syncCoverageAreas(db, o, meta, deleted);
+      if (err) return "error";
+    }
     return row.status === "canceled" ? "revoked" : "granted";
   }
 
@@ -91,13 +97,18 @@ export async function handleStripeEvent(db: SupabaseClient, event: StripeEvent):
 const isoFromUnix = (v: unknown) => (typeof v === "number" ? new Date(v * 1000).toISOString() : null);
 
 /** A Stripe subscription object → our row. current_period_end moved onto items in newer API versions. */
-export function subscriptionRow(o: Record<string, unknown>, vendorId: string, deleted: boolean) {
+export function subscriptionRow(
+  o: Record<string, unknown>,
+  vendorId: string,
+  deleted: boolean,
+  product: "website_assistant" | "coverage_areas" = "website_assistant"
+) {
   const items = (o.items as { data?: { current_period_end?: number }[] } | undefined)?.data ?? [];
   const periodEnd = (o.current_period_end as number | undefined) ?? items[0]?.current_period_end;
   const customer = typeof o.customer === "string" ? o.customer : ((o.customer as { id?: string } | null)?.id ?? "");
   return {
     vendor_id: vendorId,
-    product: "website_assistant",
+    product,
     stripe_subscription_id: o.id as string,
     stripe_customer_id: customer,
     status: deleted ? "canceled" : String(o.status ?? "incomplete"),
@@ -106,4 +117,41 @@ export function subscriptionRow(o: Record<string, unknown>, vendorId: string, de
     cancel_at_period_end: o.cancel_at_period_end === true,
     updated_at: new Date().toISOString(),
   };
+}
+
+/**
+ * Coverage areas (vendor-coverage-areas-spec.md §8). The first area is bought through Checkout,
+ * so its subscription item is only known here: tie it to the area named in metadata.area_id and
+ * turn the area on once Stripe says the subscription is paid. When the subscription ends, every
+ * billed area ends with it (granted areas are not billed and stay). Returns an error message or null.
+ */
+export async function syncCoverageAreas(
+  db: SupabaseClient,
+  o: Record<string, unknown>,
+  meta: Record<string, string>,
+  deleted: boolean
+): Promise<string | null> {
+  const now = new Date().toISOString();
+  if (deleted) {
+    const { error } = await db
+      .from("vendor_coverage_areas")
+      .update({ status: "ended", ends_at: now, stripe_item_id: null, updated_at: now })
+      .eq("vendor_id", meta.vendor_id)
+      .is("granted_by", null)
+      .neq("status", "ended");
+    if (error) console.error("[stripe] coverage areas end", meta.vendor_id, error.message);
+    return error?.message ?? null;
+  }
+  const status = String(o.status ?? "");
+  const firstItem = (o.items as { data?: { id?: string }[] } | undefined)?.data?.[0]?.id;
+  if (!meta.area_id || !firstItem || !["active", "trialing"].includes(status)) return null;
+  const { error } = await db
+    .from("vendor_coverage_areas")
+    .update({ status: "active", stripe_item_id: firstItem, updated_at: now })
+    .eq("id", meta.area_id)
+    .eq("vendor_id", meta.vendor_id)
+    .eq("status", "pending")
+    .is("stripe_item_id", null);
+  if (error) console.error("[stripe] coverage area activate", meta.area_id, error.message);
+  return error?.message ?? null;
 }

@@ -1,4 +1,6 @@
-// src/app/page.tsx — home: what Knotly does for couples and vendors, kept to one simple scroll.
+// src/app/page.tsx — home for couples: what Knotly does for them, kept to one simple scroll.
+// Vendor pitch, CTAs and the promo banner live on /for-vendors. While PUBLIC_RELEASE is off, proxy.ts
+// serves /for-vendors at "/" (vendors are the only ones who can join), so this page shows from launch day.
 // Add-on names and prices come from addon_catalog (refreshed hourly), so they never go stale.
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,15 +9,12 @@ import { Container } from "@/components/ui/Container";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import HeroShowcase from "@/components/home/HeroShowcase";
-import HomePromos from "@/components/home/HomePromos";
-import { loadHomeBlocks } from "@/lib/home-promos";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatUsd, type CatalogItem } from "@/lib/addons";
 import { KNOTLY_ADDRESS, KNOTLY_SOCIAL_URLS, OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, organizationNode, websiteNode } from "@/lib/vendor-seo";
 import { isPublicRelease } from "@/lib/release";
-import { loadVendorPricing, usd } from "@/lib/vendor-pricing";
-import { BigNumber, CheckList, DarkBand, Eyebrow, IconCard, SectionHeading, StepCards, type IconName } from "@/components/marketing/Marketing";
+import { BigNumber, CheckList, Eyebrow, IconCard, SectionHeading, StepCards, type IconName } from "@/components/marketing/Marketing";
 
 export const revalidate = 3600;
 
@@ -56,28 +55,19 @@ async function loadAddons(): Promise<CatalogItem[]> {
 }
 
 export default async function Home() {
-  const [catalog, pricing, promos] = await Promise.all([loadAddons(), loadVendorPricing(), loadHomeBlocks(supabaseAdmin)]);
+  const catalog = await loadAddons();
   const addons = catalog.filter((c) => c.kind === "one_time");
   const bundles = catalog.filter((c) => c.kind === "bundle");
-  // Phase 1 (phased-launch-spec.md): vendors join now; couples get the waitlist. Read per render
-  // (the page revalidates hourly, and a flag change ships with a redeploy anyway).
+  // Phase 1 (phased-launch-spec.md): couples get the waitlist. Read per render (the page revalidates
+  // hourly, and a flag change ships with a redeploy anyway).
   const couplesOpen = isPublicRelease();
   const price = addons[0] && addons.every((a) => a.price_cents === addons[0].price_cents) ? formatUsd(addons[0].price_cents) : null;
-  // The lead fee comes from pricing_config, like /for-vendors, so the two pages always agree.
-  const leadFee = pricing ? usd(pricing.lead_fee_cents) : null;
   const coupleCta = couplesOpen ? { href: "/signup", label: "Post your wedding, free" } : { href: "/coming-soon", label: "Couples: join the waitlist" };
 
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main id="main" className="flex-1">
-        {/* Announcements, promotions and specials from Admin → Homepage promos (home-promos-spec.md).
-            Nothing renders when none is live. Saving a promo revalidates this page. */}
-        {promos.length > 0 && (
-          <Container>
-            <HomePromos blocks={promos} />
-          </Container>
-        )}
         {/* Hero: pitch on the left, feature slider on the right (stacked on phones) */}
         <section className="relative overflow-hidden py-12 sm:py-20">
           <div
@@ -94,24 +84,13 @@ export default async function Home() {
                 <p className="mt-5 max-w-xl text-lg text-gray-600">Only vendors free on your date who fit your budget send estimates.</p>
                 {!couplesOpen && (
                   <p className="mt-5 inline-block rounded-xl bg-white px-4 py-2.5 text-sm text-gray-700 shadow-sm ring-1 ring-cyan-100">
-                    <strong>Opening soon for couples.</strong> Vendors can set up their free page now.
+                    <strong>Opening soon for couples.</strong> Join the waitlist and we&apos;ll email you when it opens.
                   </p>
                 )}
                 <div className="mt-7 flex flex-wrap gap-3">
-                  {couplesOpen ? (
-                    <Button href="/signup" color="cyan" size="lg">
-                      Post your wedding, free
-                    </Button>
-                  ) : (
-                    <>
-                      <Button href="/for-vendors" color="cyan" size="lg">
-                        Join as a vendor, free
-                      </Button>
-                      <Button href="/coming-soon" variant="outline" size="lg">
-                        Couples: join the waitlist
-                      </Button>
-                    </>
-                  )}
+                  <Button href={coupleCta.href} color="cyan" size="lg">
+                    {coupleCta.label}
+                  </Button>
                   <Button href="/wedding-vendors" variant="outline" size="lg">
                     Browse vendors
                   </Button>
@@ -125,7 +104,7 @@ export default async function Home() {
                 </p>
               </div>
               <div className="mx-auto w-full max-w-md lg:max-w-none">
-                <HeroShowcase leadFee={leadFee} />
+                <HeroShowcase />
               </div>
             </div>
           </Container>
@@ -192,26 +171,6 @@ export default async function Home() {
           </Container>
         </section>
 
-        {/* Vendors */}
-        <section id="vendors" className="scroll-mt-8 pb-16">
-          <Container>
-            <DarkBand eyebrow="For wedding vendors" title="Get leads that fit your date, area and prices.">
-              <div className="grid gap-8 lg:grid-cols-2 lg:items-end">
-                <CheckList
-                  tone="dark"
-                  items={["Only couples free on your calendar and in your budget", "An agent that replies like you and asks before going off-script", "Free signup and a free public page on Google"]}
-                />
-                <div className="space-y-5">
-                  {leadFee && <BigNumber value={leadFee} label="only when a couple opens your estimate" size="md" tone="dark" />}
-                  <Button href="/for-vendors" color="white" size="lg">
-                    How Knotly works for vendors →
-                  </Button>
-                </div>
-              </div>
-            </DarkBand>
-          </Container>
-        </section>
-
         {/* Final call to action */}
         <section className="pb-20">
           <Container>
@@ -219,8 +178,8 @@ export default async function Home() {
               <h2 className="font-display text-3xl font-bold tracking-tight">Ready when you are</h2>
               <p className="mt-3 text-cyan-50">It takes a few minutes, and it&apos;s free.</p>
               <div className="mt-8">
-                <Button href="/signup" color="white" size="lg">
-                  Post your wedding
+                <Button href={coupleCta.href} color="white" size="lg">
+                  {coupleCta.label}
                 </Button>
               </div>
             </div>

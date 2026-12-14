@@ -1,5 +1,9 @@
 // src/contracts/db.ts — database shapes shared by the db, ai and ui agents.
-// CONTRACT_VERSION: 9 (2026-12-08) — SEO pass 2: vendors.is_test, vendor_slug_redirects, waitlist.vendor_id,
+// CONTRACT_VERSION: 10 (2026-12-13) — coverage areas: vendor_coverage_areas, metros.coverage_enabled,
+//   vendor_subscriptions.product coverage_areas, thread_distances.zone_id/zone_label, vendor_leads.zone_id,
+//   match_project_vendors/vendor_project_distance + zone_id/zone_label, vendor_point_zone(), coverage_price().
+//   See 20261213150000_vendor_coverage_areas.sql.
+// v9 (2026-12-08) — SEO pass 2: vendors.is_test, vendor_slug_redirects, waitlist.vendor_id,
 //   list_public_vendors(p_include_test) + is_test/bio_length/package_count/photo_count.
 //   See 20261208150000_seo_pass2.sql.
 // v8 (2026-12-06) — social links + Knotly Score: vendor_social_links, vendor_scores,

@@ -10,6 +10,8 @@ import { adminOrError } from "@/lib/admin-session";
 import { siteUrl } from "@/lib/site";
 import { adminRevokeVerification } from "@/lib/actions/verification";
 import { grantFounder } from "@/lib/founders";
+import { applyFounderCoverageDiscount, grantMetroArea } from "@/lib/actions/coverage-areas";
+import { coverageStripe } from "@/lib/stripe";
 import { loadSetting, loadVendors } from "@/lib/admin/data";
 import { NUDGE_BULK_MAX, NUDGE_FROM, firstNameOf, mayNudge, renderNudge, templateFor, unsubscribeToken, NUDGE_STEPS } from "@/lib/admin/nudges";
 import { STEPS, type StepKey } from "@/lib/admin/onboarding";
@@ -280,6 +282,11 @@ export async function grantFounderAction(vendorId: string, reason: string): Prom
   if (!m) return fail("This is for Knotly admins.");
   const r = await grantFounder(db, m.userId, { vendorId, reason });
   if (!r.ok) return fail(r.error);
+  // Founder discount on coverage areas they already pay for, from the next invoice
+  // (vendor-coverage-areas-spec.md §4). Never blocks the grant.
+  await applyFounderCoverageDiscount(db, vendorId, { stripe: coverageStripe }).catch((e) =>
+    console.error("[founder] coverage discount", vendorId, e instanceof Error ? e.message : e)
+  );
   revalidatePath("/admin", "layout");
   revalidatePath("/vendor/dashboard", "layout");
   revalidatePath("/wedding-vendors", "layout");
@@ -446,5 +453,18 @@ export async function releaseVendorCategoryAction(input: ReleaseVendorCategoryIn
   const r = await releaseVendorCategory(db, m.userId, input, { send: notify, siteUrl: siteUrl() });
   if (!r.ok) return fail(r.error);
   revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+// Coverage areas (vendor-coverage-areas-spec.md §3): an owner can include a metro area for free.
+export async function grantCoverageAreaAction(vendorId: string, metroSlug: string, note: string): Promise<Result> {
+  const m = await me();
+  if (!m) return fail("This is for Knotly admins.");
+  if (m.level !== "owner") return fail("Only an owner can grant a free coverage area.");
+  const r = await grantMetroArea(db, m.userId, { vendorId, metroSlug, note });
+  if (!r.ok) return fail(r.error);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/vendor/dashboard/business");
+  revalidatePath("/wedding-vendors", "layout");
   return { ok: true };
 }
