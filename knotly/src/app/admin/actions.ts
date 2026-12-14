@@ -314,6 +314,7 @@ export async function saveReferralRewardAction(input: ReferralRewardInput): Prom
 // Homepage promos (home-promos-spec.md). Any admin can add, edit, switch on/off and delete.
 function revalidatePromos() {
   revalidatePath("/admin/promos");
+  revalidatePath("/for-vendors"); // promos show on /for-vendors (also served at "/" before public release)
   revalidatePath("/");
 }
 

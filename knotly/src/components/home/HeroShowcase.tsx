@@ -2,8 +2,9 @@
 // preview per feature (no screenshots to go stale). Autoplays every 5s, pauses on hover, focus or
 // when the tab is hidden, and never autoplays for people who prefer reduced motion. Swipe, arrow
 // keys, the dots and the prev/next buttons all work. Vendor and couple names are made up.
+// Couple features only: the vendor preview lives on /for-vendors (VendorLeadPreview).
 "use client";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, createContext, useContext } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import clsx from "clsx";
 
 // "Reduce motion" in the OS settings: read without a setState-in-effect (false on the server).
@@ -19,18 +20,7 @@ type Slide = { key: string; tag: string; title: string; body: string; preview: R
 
 const AUTOPLAY_MS = 5000;
 
-// The vendor lead fee from Admin → Pricing ("$1.99"), passed in by the home page; null = not known.
-const LeadFee = createContext<string | null>(null);
-function LeadFeeNote() {
-  const fee = useContext(LeadFee);
-  return (
-    <p className="text-center text-xs text-gray-500">
-      Free to join · {fee ? `pay ${fee} only` : "pay a small fee only"} when a couple opens your estimate
-    </p>
-  );
-}
-
-export default function HeroShowcase({ leadFee = null }: { leadFee?: string | null }) {
+export default function HeroShowcase() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
@@ -48,7 +38,6 @@ export default function HeroShowcase({ leadFee = null }: { leadFee?: string | nu
 
   const s = SLIDES[i];
   return (
-    <LeadFee.Provider value={leadFee}>
     <section
       aria-roledescription="carousel"
       aria-label="What you can do on Knotly"
@@ -132,7 +121,6 @@ export default function HeroShowcase({ leadFee = null }: { leadFee?: string | nu
         </div>
       </div>
     </section>
-    </LeadFee.Provider>
   );
 }
 
@@ -302,27 +290,6 @@ const GuestsPreview = (
   </div>
 );
 
-const VendorPreview = (
-  <div className="space-y-2.5">
-    <div className="flex items-center justify-between rounded-xl bg-amber-50 px-3 py-2.5">
-      <div>
-        <p className="text-sm font-semibold text-gray-900">New lead · Oct 9, 2027</p>
-        <p className="text-xs text-gray-600">140 guests · Charlotte · budget fits</p>
-      </div>
-      <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-900">New</span>
-    </div>
-    <div className="rounded-xl p-3 ring-1 ring-gray-100">
-      <p className="text-xs font-medium text-gray-500">Your agent drafted an estimate</p>
-      <p className="mt-1 text-sm text-gray-900">Full-day package with second shooter: <strong>$3,400</strong></p>
-      <div className="mt-2 flex gap-2">
-        <span className="rounded-lg bg-cyan-700 px-2.5 py-1 text-xs font-semibold text-white">Approve &amp; send</span>
-        <span className="rounded-lg px-2.5 py-1 text-xs ring-1 ring-gray-200">Edit</span>
-      </div>
-    </div>
-    <LeadFeeNote />
-  </div>
-);
-
 const SLIDES: Slide[] = [
   { key: "post", tag: "Post once", title: "Post your wedding once", body: "Date, city, guests, budget and the vendors you need. That's it.", preview: PostPreview },
   { key: "estimates", tag: "Estimates", title: "Vendors who fit come to you", body: "Only vendors free on your date and within budget send estimates.", preview: EstimatesPreview },
@@ -330,5 +297,4 @@ const SLIDES: Slide[] = [
   { key: "budget", tag: "Budget", title: "Keep your budget honest", body: "See what's booked and what's left, category by category.", preview: BudgetPreview },
   { key: "website", tag: "Website & RSVP", title: "Your wedding website and RSVPs", body: "A beautiful site with RSVPs your guests can answer in seconds.", preview: WebsitePreview },
   { key: "guests", tag: "Guests", title: "Guest list and seating", body: "Track replies, plus-ones and tables in one list.", preview: GuestsPreview },
-  { key: "vendors", tag: "For vendors", title: "For vendors: leads that fit", body: "Your AI agent drafts estimates; you approve. Pay only for real interest.", preview: VendorPreview },
 ];
