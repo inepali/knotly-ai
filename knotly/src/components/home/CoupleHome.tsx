@@ -13,6 +13,7 @@ import { formatUsd, type CatalogItem } from "@/lib/addons";
 import { KNOTLY_ADDRESS, KNOTLY_SOCIAL_URLS, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, organizationNode, websiteNode } from "@/lib/vendor-seo";
 import { isPublicRelease } from "@/lib/release";
+import { LEGAL } from "@/lib/legal";
 import { BigNumber, CheckList, Eyebrow, IconCard, SectionHeading, StepCards, type IconName } from "@/components/marketing/Marketing";
 
 const STEPS = [
@@ -157,6 +158,18 @@ export default async function CoupleHome() {
           </Container>
         </section>
 
+        {/* Questions live on /faq (faq-page-spec.md); this page only links there. */}
+        <section aria-label="Questions" className="pb-12">
+          <Container>
+            <p className="text-center text-base text-gray-700">
+              Questions?{" "}
+              <Link href="/faq#couples" className="font-semibold text-cyan-700 underline-offset-4 hover:underline">
+                Read the couple FAQ →
+              </Link>
+            </p>
+          </Container>
+        </section>
+
         {/* Final call to action */}
         <section className="pb-20">
           <Container>
@@ -186,6 +199,8 @@ export default async function CoupleHome() {
                 sameAs: KNOTLY_SOCIAL_URLS,
                 address: KNOTLY_ADDRESS,
                 areaServed: ["North Carolina", "South Carolina"],
+                legalName: LEGAL.legalName,
+                alternateName: LEGAL.company,
               }),
             ],
           }),

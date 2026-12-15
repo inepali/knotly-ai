@@ -65,6 +65,12 @@ export default function ContactPage() {
               Planning a wedding or running a wedding business in the Carolinas? We&apos;re here to help. Send us a message and
               we&apos;ll get back to you.
             </p>
+            <p className="mt-3 text-base text-gray-600">
+              Quick answers first?{" "}
+              <Link href="/faq" className="font-semibold text-cyan-700 underline-offset-4 hover:underline">
+                Check the FAQ →
+              </Link>
+            </p>
           </Container>
         </section>
 
