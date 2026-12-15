@@ -49,7 +49,7 @@ export default async function CoupleHome() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
+      <SiteHeader audience="couples" />
       <main id="main" className="flex-1">
         {/* Hero: pitch on the left, feature slider on the right (stacked on phones) */}
         <section className="relative overflow-hidden py-12 sm:py-20">
@@ -125,7 +125,7 @@ export default async function CoupleHome() {
               ))}
             </div>
 
-            <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70">
+            <div id="pricing" className="mt-4 scroll-mt-8 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70">
               {price ? (
                 <BigNumber value={price} label="per add-on, paid once per wedding. No subscription." size="md" />
               ) : (
@@ -172,7 +172,7 @@ export default async function CoupleHome() {
           </Container>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter audience="couples" />
       {/* Who runs the site, so search engines tie every Knotly page to one site and organization. */}
       <script
         type="application/ld+json"
