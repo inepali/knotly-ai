@@ -9,6 +9,7 @@ import { activeCities, listedVendors } from "@/lib/public-listing";
 import { portfolioUrl } from "@/lib/portfolio";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isPublicRelease } from "@/lib/release";
+import { FAQ_UPDATED_AT } from "@/lib/faq";
 
 /** Photos listed per vendor page (cover first). Google reads up to 1,000 per URL; a few is plenty. */
 const IMAGES_PER_VENDOR = 10;
@@ -51,10 +52,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const home: Entry = { url: base, lastModified: latest(rows.map((r) => r.updated_at)), changeFrequency: "weekly", priority: 1 };
   const forVendors: Entry = { url: `${base}/for-vendors`, changeFrequency: "monthly", priority: 0.9 };
   const contact: Entry = { url: `${base}/contact`, changeFrequency: "yearly", priority: 0.3 };
+  const faq: Entry = { url: `${base}/faq`, lastModified: new Date(`${FAQ_UPDATED_AT}T12:00:00Z`), changeFrequency: "monthly", priority: 0.7 };
   // Before public release the couple page lives at /for-couples ("/" shows /for-vendors); after, it's "/".
   const forCouples: Entry[] = isPublicRelease() ? [] : [{ url: `${base}/for-couples`, changeFrequency: "monthly", priority: 0.8 }];
   const legal: Entry[] = ["/terms", "/privacy"].map((p) => ({ url: `${base}${p}`, changeFrequency: "yearly", priority: 0.2 }));
-  if (!rows.length) return [home, forVendors, ...forCouples, contact, ...legal];
+  if (!rows.length) return [home, forVendors, ...forCouples, faq, contact, ...legal];
 
   // Listing pages: one per (city, category) with enough vendors. Switched-off metros are left out
   // (metro-areas-spec.md); their vendors' own pages stay below.
@@ -104,5 +106,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : [];
   });
 
-  return [home, forVendors, ...forCouples, contact, ...legal, ...index, ...cityPages, ...listingPages, ...vendorPages];
+  return [home, forVendors, ...forCouples, faq, contact, ...legal, ...index, ...cityPages, ...listingPages, ...vendorPages];
 }

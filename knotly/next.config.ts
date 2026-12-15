@@ -11,6 +11,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Common FAQ addresses people and old links use → the one FAQ page (faq-page-spec.md).
+  async redirects() {
+    return ["/faqs", "/help", "/help/faq", "/frequently-asked-questions"].map((source) => ({ source, destination: "/faq", permanent: true }));
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
