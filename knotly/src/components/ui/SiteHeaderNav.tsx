@@ -16,7 +16,15 @@ function MenuIcon(props: React.ComponentPropsWithoutRef<"svg">) {
   );
 }
 
-export function SiteHeaderNav({ links, startHref }: { links: readonly (readonly [string, string])[]; startHref: string }) {
+export function SiteHeaderNav({
+  links,
+  startHref,
+  startLabel = "Get started",
+}: {
+  links: readonly (readonly [string, string])[];
+  startHref: string;
+  startLabel?: string;
+}) {
   return (
     <header>
       <a
@@ -62,7 +70,7 @@ export function SiteHeaderNav({ links, startHref }: { links: readonly (readonly 
                 </div>
                 <div className="mt-8 space-y-3">
                   <Button href={startHref} color="cyan" className="w-full">
-                    Get started
+                    {startLabel}
                   </Button>
                   <Button href="/signin" variant="outline" className="w-full">
                     Sign in
@@ -75,7 +83,7 @@ export function SiteHeaderNav({ links, startHref }: { links: readonly (readonly 
             </Link>
             <div className="max-lg:hidden">
               <Button href={startHref} color="cyan">
-                Get started
+                {startLabel}
               </Button>
             </div>
           </div>

@@ -6,7 +6,7 @@ import { isPublicRelease } from "@/lib/release";
 import { Container } from "./Container";
 import { Logomark } from "./Logo";
 
-export function SiteFooter() {
+export function SiteFooter({ audience }: { audience?: "couples" } = {}) {
   const open = isPublicRelease();
   return (
     <footer className="mt-auto border-t border-gray-200">
@@ -26,7 +26,9 @@ export function SiteFooter() {
                 <Link href="/for-vendors" className="hover:text-gray-900">For vendors</Link>
               </>
             ) : (
-              <Link href="/for-couples" className="hover:text-gray-900">For couples</Link>
+              audience !== "couples" && (
+                <Link href="/for-couples" className="hover:text-gray-900">For couples</Link>
+              )
             )}
             <Link href="/contact" className="hover:text-gray-900">Contact</Link>
             <Link href="/signin" className="hover:text-gray-900">Sign in</Link>
