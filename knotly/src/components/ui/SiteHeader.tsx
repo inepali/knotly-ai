@@ -11,12 +11,14 @@ const VENDOR_PHASE_LINKS = [
   ["How it works", "/#steps"],
   ["Pricing", "/#pricing"],
   ["For couples", "/for-couples"],
+  ["FAQs", "/faq#vendors"],
   ["Contact", "/contact"],
 ] as const;
 
 const COUPLE_PHASE_LINKS = [
   ["How it works", "/for-couples#how"],
   ["Pricing", "/for-couples#pricing"],
+  ["FAQs", "/faq#couples"],
   ["Contact", "/contact"],
 ] as const;
 
@@ -25,6 +27,7 @@ const PUBLIC_LINKS = [
   ["Planning tools", "/#planning"],
   ["For vendors", "/for-vendors"],
   ["Find vendors", "/wedding-vendors"],
+  ["FAQs", "/faq"],
   ["Contact", "/contact"],
 ] as const;
 
