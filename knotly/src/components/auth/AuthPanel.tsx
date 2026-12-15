@@ -42,7 +42,11 @@ export function AuthPanel({
           ? couplesOpen
             ? "Choose what you're here to do, then add your email or phone."
             : "Create your free vendor account with your email or phone."
-          : "Welcome back. Sign in to pick up where you left off."
+          : coupleNext?.startsWith("/wedding-vendors/")
+            ? "Sign in to keep chatting with this vendor."
+            : coupleNext?.startsWith("/join-wedding/")
+              ? "Sign in to join the wedding you were invited to."
+              : "Welcome back. We'll send you a code to sign in."
       }
       onDone={(signedInAs) => {
         router.push(signedInAs === "couple" && coupleNext ? coupleNext : homeFor(signedInAs));
