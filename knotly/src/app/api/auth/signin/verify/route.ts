@@ -1,4 +1,4 @@
-// src/app/api/auth/signin/verify/route.ts
+// src/app/api/auth/signin/verify/route.ts — AU-1.2, AU-1.9 (docs/specs/auth-login-spec.md)
 // Sign in with a code, step 2: check the code (which signs the person in), then finish like a
 // password sign-in: look up the role, fold in this visit's guest wedding, claim public-page chats.
 import { z } from "zod";

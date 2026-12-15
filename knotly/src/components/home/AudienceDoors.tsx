@@ -1,6 +1,6 @@
 // src/components/home/AudienceDoors.tsx — the home page's two equal "doors": one for couples, one
 // for vendors. Same size, same button style, so neither side reads as an afterthought (Knotly needs
-// both). The couple button follows the release flag: waitlist in Phase 1, sign-up after launch.
+// both) (HP-2.1). The couple button follows the release flag (HP-2.2): waitlist in Phase 1, sign-up after launch.
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/marketing/Marketing";

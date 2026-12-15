@@ -1,4 +1,4 @@
-// src/lib/last-signin.ts — how this device signed in last time (localStorage, browser only).
+// src/lib/last-signin.ts — how this device signed in last time (localStorage, browser only). AU-1.5
 // The sign-in card uses it to prefill the email/phone, mark "Last used" on Google, and skip
 // straight to the password for someone who prefers it. Nothing here is a secret.
 export type LastSignIn = {

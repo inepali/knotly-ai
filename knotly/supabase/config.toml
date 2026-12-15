@@ -242,7 +242,7 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Sign-in codes (/api/auth/signin/code): must show {{ .Token }}, not a link.
+# AU-5.1 Sign-in codes (/api/auth/signin/code): must show {{ .Token }}, not a link.
 [auth.email.template.magic_link]
 subject = "Your Knotly sign-in code"
 content_path = "./supabase/templates/magic_link.html"

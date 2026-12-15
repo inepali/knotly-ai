@@ -1,4 +1,4 @@
-// src/components/home/HeroPicture.tsx — the home page hero picture: the whole idea in one look.
+// src/components/home/HeroPicture.tsx — HP-3.2, the home page hero picture: the whole idea in one look.
 // A couple's post on top, an arrow, then estimates from vendors coming in. Drawn in CSS (no
 // screenshots to go stale), static on purpose: nothing to read before it moves. Names are made up.
 import clsx from "clsx";

@@ -1,14 +1,15 @@
 // src/components/auth/AccountForm.tsx — sign up, sign in and reset a password, for everyone.
 // Talks to /api/auth/*; the role is chosen only when creating an account.
+// Story IDs (AU-*) are in docs/specs/auth-login-spec.md.
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { fieldClasses, buttonClasses } from "@/components/ui/fields";
 import GoogleButton from "./GoogleButton";
 import { clearLastSignIn, lastSignInRaw, readLastSignIn, saveLastSignIn } from "@/lib/last-signin";
 
-// signup → code: create an account.
-// identify → signinCode (default) or signinPassword: sign in, email/phone first.
-// forgot → reset: email/phone a code, then set a new password (which also signs in).
+// signup → code: create an account (AU-2).
+// identify → signinCode (default) or signinPassword: sign in, email/phone first (AU-1).
+// forgot → reset: email/phone a code, then set a new password (which also signs in) (AU-3).
 type Mode = "signup" | "code" | "identify" | "signinCode" | "signinPassword" | "forgot" | "reset";
 type Method = "email" | "phone";
 export type Role = "couple" | "vendor" | "admin";
@@ -65,7 +66,7 @@ export default function AccountForm({
   reason: string;
   onDone: (role: Role) => void;
 }) {
-  // How this device signed in last time; null on the server so the first render matches.
+  // AU-1.5: how this device signed in last time; null on the server so the first render matches.
   const rememberedRaw = useSyncExternalStore(noSubscribe, lastSignInRaw, () => null);
   const [forgotDevice, setForgotDevice] = useState(false);
   const remembered = forgotDevice ? null : readLastSignIn(rememberedRaw);
@@ -86,7 +87,7 @@ export default function AccountForm({
   const [busy, setBusy] = useState(false);
   // Signed in: the form stays put (disabled) while the dashboard opens, with no extra screen.
   const [leaving, setLeaving] = useState(false);
-  // "Resend code" waits a little after each send.
+  // AU-1.4: "Resend code" waits a little after each send.
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(0);
 
@@ -169,7 +170,7 @@ export default function AccountForm({
       const r = await post("/api/auth/verify", { code: code.trim(), password, acceptedTerms: terms, role });
       if (r.ok) finish(r.role ?? role, "code");
     } else if (mode === "identify") {
-      // Someone who signed in with a password on this device last time goes straight to it.
+      // AU-1.5: someone who signed in with a password on this device last time goes straight to it.
       const same =
         remembered?.how === "password" &&
         remembered.method === method &&
@@ -191,7 +192,7 @@ export default function AccountForm({
     }
   }
 
-  // A pasted or autofilled code signs in by itself; typed digits wait for the button.
+  // AU-1.2: a pasted or autofilled code signs in by itself; typed digits wait for the button.
   function onCodeChange(value: string) {
     const digits = value.replace(/\D/g, "").slice(0, 10);
     const pasted = digits.length - code.length >= 6;
@@ -239,7 +240,7 @@ export default function AccountForm({
       onSubmit={submit}
       className="my-2 w-full max-w-sm rounded-3xl bg-white p-6 text-left shadow-xl shadow-gray-900/10 ring-1 ring-gray-900/5"
     >
-      {/* Keyed by step so each one eases in and its first field takes focus. */}
+      {/* AU-1.7: keyed by step so each one eases in and its first field takes focus. */}
       <div key={mode} className="animate-step-in space-y-4">
         <p className="text-lg font-medium tracking-tight text-gray-900">{TITLES[mode]}</p>
         {subtitle && <p className="text-sm text-gray-600">{subtitle}</p>}

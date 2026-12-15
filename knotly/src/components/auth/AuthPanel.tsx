@@ -42,7 +42,8 @@ export function AuthPanel({
           ? couplesOpen
             ? "Choose what you're here to do, then add your email or phone."
             : "Create your free vendor account with your email or phone."
-          : coupleNext?.startsWith("/wedding-vendors/")
+          : // AU-1.6: the subtitle follows where they came from.
+            coupleNext?.startsWith("/wedding-vendors/")
             ? "Sign in to keep chatting with this vendor."
             : coupleNext?.startsWith("/join-wedding/")
               ? "Sign in to join the wedding you were invited to."

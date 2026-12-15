@@ -77,7 +77,7 @@
   }
 }
 
-/* Sign-in steps (AccountForm): each new step eases in. Reduced motion turns it off below. */
+/* AU-1.7 Sign-in steps (AccountForm): each new step eases in. Reduced motion turns it off below. */
 @keyframes step-in {
   from {
     opacity: 0;

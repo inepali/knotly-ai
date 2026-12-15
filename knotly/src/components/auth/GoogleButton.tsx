@@ -1,4 +1,4 @@
-// src/components/auth/GoogleButton.tsx — "Continue with Google" (google-sso-spec.md §7).
+// src/components/auth/GoogleButton.tsx — "Continue with Google" (google-sso-spec.md §7). AU-4.1, AU-4.2, AU-4.5
 // Follows Google's branding: white button, the standard "G" mark, the words "Continue with Google".
 // Google refuses sign-in inside Facebook/Instagram/TikTok in-app browsers, so there we explain instead.
 "use client";

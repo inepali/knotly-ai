@@ -1,4 +1,4 @@
-// src/app/api/auth/signin/route.ts
+// src/app/api/auth/signin/route.ts — AU-1.3, AU-1.9 (docs/specs/auth-login-spec.md)
 // Sign-in is the same for couples, vendors and admins.
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";

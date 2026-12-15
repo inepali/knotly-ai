@@ -23,7 +23,7 @@ beforeEach(() => {
   h.auth.verifyOtp.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
 });
 
-describe("POST /api/auth/signin/verify", () => {
+describe("AU-1.2 POST /api/auth/signin/verify", () => {
   it("refuses a wrong code and signs nobody in", async () => {
     h.auth.verifyOtp.mockResolvedValue({ data: { user: null }, error: { message: "bad" } });
     const res = await post({ method: "email", identifier: "a@b.com", code: "123456" });

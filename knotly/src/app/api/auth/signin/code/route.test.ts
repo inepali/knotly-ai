@@ -12,7 +12,7 @@ beforeEach(() => {
   h.auth.signInWithOtp.mockResolvedValue({ error: null });
 });
 
-describe("POST /api/auth/signin/code", () => {
+describe("AU-1.2 POST /api/auth/signin/code", () => {
   it("never creates an account and lowercases the email", async () => {
     const res = await post({ method: "email", identifier: "Shop@B.com" });
     expect(await res.json()).toEqual({ ok: true });

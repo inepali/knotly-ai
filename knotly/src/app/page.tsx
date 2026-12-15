@@ -1,6 +1,7 @@
 // src/app/page.tsx — home: a short front door for both sides of the marketplace. One shared line on
 // what Knotly is, then two equal doors (couples, vendors); each side goes deeper on its own page
 // (/for-couples, /for-vendors). Kept to about 200 words, no price lists.
+// Story IDs (HP-*) are in docs/specs/home-page-spec.md.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -52,7 +53,7 @@ const SIDES = [
 ];
 
 export default function Home() {
-  // Phase 1 (phased-launch-spec.md): vendors join now; couples get the waitlist. Read per render
+  // HP-8.1 Phase 1 (phased-launch-spec.md): vendors join now; couples get the waitlist. Read per render
   // (the page revalidates hourly, and a flag change ships with a redeploy anyway).
   const couplesOpen = isPublicRelease();
   const coupleCta = couplesOpen ? { href: "/signup", label: "Post your wedding, free" } : { href: "/coming-soon", label: "Join the waitlist" };
@@ -61,7 +62,7 @@ export default function Home() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main id="main" className="flex-1">
-        {/* Hero: one shared line, then two equal doors */}
+        {/* HP-1 Hero, HP-2 doors: one shared line, then two equal doors */}
         <section className="relative overflow-hidden py-12 sm:py-20">
           <div
             aria-hidden="true"
@@ -80,7 +81,7 @@ export default function Home() {
           </Container>
         </section>
 
-        {/* How it works: both sides in one loop, with the picture beside it */}
+        {/* HP-3 How it works: both sides in one loop, with the picture beside it */}
         <section id="how" className="scroll-mt-8 border-t border-gray-100 bg-gray-50 py-16">
           <Container>
             <SectionHeading title="How Knotly works" className="mb-8" />
@@ -95,7 +96,7 @@ export default function Home() {
           </Container>
         </section>
 
-        {/* What each side gets, equal weight */}
+        {/* HP-4 What each side gets, equal weight */}
         <section className="py-16">
           <Container>
             <div className="grid gap-4 md:grid-cols-2">
@@ -112,7 +113,7 @@ export default function Home() {
           </Container>
         </section>
 
-        {/* Final call to action, both sides */}
+        {/* HP-5 Final call to action, both sides */}
         <section className="pb-20">
           <Container>
             <div className="mx-auto max-w-3xl rounded-3xl bg-cyan-700 px-6 py-12 text-center text-white">
@@ -131,7 +132,7 @@ export default function Home() {
         </section>
       </main>
       <SiteFooter />
-      {/* Who runs the site, so search engines tie every Knotly page to one site and organization. */}
+      {/* HP-6.2 Who runs the site, so search engines tie every Knotly page to one site and organization. */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
