@@ -219,9 +219,8 @@ export type OrganizationExtras = {
   address?: { locality: string; region: string; country: string };
   /** State names, e.g. ["North Carolina", "South Carolina"]. */
   areaServed?: readonly string[];
-  /** The registered business behind the brand, and the name it trades under (e.g. "X dba Knotly"). */
+  /** The registered company behind the brand (LEGAL.company). */
   legalName?: string;
-  alternateName?: string;
 };
 
 /** Knotly itself, for the home page. */
@@ -233,7 +232,6 @@ export function organizationNode(homeUrl: string, name: string, logoUrl: string,
     url: `${homeUrl}/`,
     logo: { "@type": "ImageObject", url: logoUrl },
     ...(x.legalName && { legalName: x.legalName }),
-    ...(x.alternateName && { alternateName: x.alternateName }),
     ...(x.description && { description: x.description }),
     ...(x.sameAs?.length && { sameAs: [...x.sameAs] }),
     ...(x.address && {

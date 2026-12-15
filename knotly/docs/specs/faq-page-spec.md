@@ -6,7 +6,7 @@ The full spec lives in the Knotly Project (`claude/faq-page-spec.md`). This repo
 1. One `/faq` page with two sections: Couples (`#couples`) and Vendors (`#vendors`).
 2. `/for-vendors` and the couple page (`/for-couples`, later `/`) only link to the FAQ; no questions or answers on them.
 3. FAQ copy lives in code (`src/lib/faq.ts`); no Admin editor for now.
-4. Knotly is run by **Big Day Story dba Knotly** (replaces "Knotly LLC").
+4. "Who runs Knotly?" answers **Knotly LLC**, Tega Cay, SC (Big Day Story dba was tried and dropped the same day).
 5. `FAQPage` JSON-LD on `/faq` only. Google ended FAQ rich results on May 7, 2026, but the type is still valid and still used to understand pages. Listing pages keep none (`seo-listing-pages-spec.md`).
 
 ## As built
@@ -15,7 +15,7 @@ The full spec lives in the Knotly Project (`claude/faq-page-spec.md`). This repo
 - **`src/app/faq/page.tsx`**: breadcrumbs, H1, intro, jump links, H2 per section, H3 per question with its own anchor (the question links to itself, so the address can be copied), answers always in the HTML (no accordions), contact card, couple CTA (`coupleCtaLink`, waitlist in Phase 1) and vendor CTA, "Last updated". `revalidate = 3600`, like `/for-vendors`.
   - Title `Knotly FAQ | Wedding Vendors & Couples in Charlotte` (51 chars); description 144 chars; canonical `/faq`; Open Graph/Twitter.
 - **Moved / removed**: `vendorLandingFaq()` and the `FaqList` component (only `/for-vendors` used them). `/for-vendors` now links to `/faq#vendors`; `CoupleHome` links to `/faq#couples`.
-- **Company name**: `LEGAL.company` = "Big Day Story dba Knotly", `LEGAL.legalName` = "Big Day Story". Used by Terms, Privacy, the footer ©, and the Organization JSON-LD (`legalName`, `alternateName`) on the couple home page.
+- **Company name**: `LEGAL.company` stays "Knotly LLC". The footer © now reads it, and the Organization JSON-LD on the couple home page gets `legalName` from it.
 - **Links**: footer FAQ link on every public page; "Check the FAQ →" on `/contact`.
 - **Sitemap**: `/faq` with `lastModified` = `FAQ_UPDATED_AT`.
 - **Redirects** (`next.config.ts`, 308): `/faqs`, `/help`, `/help/faq`, `/frequently-asked-questions` → `/faq`.
@@ -24,4 +24,3 @@ The full spec lives in the Knotly Project (`claude/faq-page-spec.md`). This repo
 ## After merge
 - Search Console: request indexing for `/faq`; re-request `/for-vendors`.
 - Validate the JSON-LD with the Schema.org validator (the Rich Results Test no longer checks FAQ).
-- Terms changed the company name; `TERMS_VERSION` was not bumped (no outside users yet).

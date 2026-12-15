@@ -117,7 +117,7 @@ export function buildFaq(p: FaqPrices, o: { publicRelease: boolean }): FaqSectio
     {
       id: "who-runs-knotly",
       q: `Who runs ${SITE_NAME}?`,
-      a: `${SITE_NAME} is run by ${LEGAL.legalName}, doing business as ${SITE_NAME}, in Tega Cay, SC. ${LEGAL.legalName} is also a wedding photographer on ${SITE_NAME} and gets no special treatment: directory listings rotate daily and nobody pays for placement.`,
+      a: `${SITE_NAME} is run by ${LEGAL.company}, based in Tega Cay, SC.`,
     },
   ];
 

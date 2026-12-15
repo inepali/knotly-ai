@@ -50,7 +50,7 @@ describe("buildFaq", () => {
   });
 
   it("names who runs Knotly", () => {
-    expect(byId(buildFaq(prices, { publicRelease: false }), "who-runs-knotly").a).toContain(LEGAL.legalName);
+    expect(byId(buildFaq(prices, { publicRelease: false }), "who-runs-knotly").a).toContain(LEGAL.company);
   });
 
   it("gives every question a unique, URL-safe anchor", () => {
