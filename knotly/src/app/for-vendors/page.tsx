@@ -10,7 +10,7 @@ import { Container } from "@/components/ui/Container";
 import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { loadVendorPricing, usd } from "@/lib/vendor-pricing";
-import { BigNumber, CheckList, DarkBand, Eyebrow, FaqList, IconCard, SectionHeading, StepTimeline, Icon, type IconName } from "@/components/marketing/Marketing";
+import { BigNumber, CheckList, DarkBand, Eyebrow, IconCard, SectionHeading, StepTimeline, Icon, type IconName } from "@/components/marketing/Marketing";
 import { LeadCostEstimator } from "@/components/marketing/LeadCostEstimator";
 import { VendorLeadPreview } from "@/components/marketing/VendorLeadPreview";
 import HomePromos from "@/components/home/HomePromos";
@@ -18,8 +18,7 @@ import { loadHomeBlocks } from "@/lib/home-promos";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, websiteNode } from "@/lib/vendor-seo";
-import { REFERRAL_CREDIT_CENTS } from "@/lib/referrals";
-import { vendorLandingFaq, vendorLandingJsonLd } from "@/lib/vendor-landing";
+import { vendorLandingJsonLd } from "@/lib/vendor-landing";
 
 export const revalidate = 3600; // prices change rarely; an hour old is fine
 
@@ -46,7 +45,6 @@ const STEPS = [
 export default async function ForVendorsPage() {
   const [p, promos] = await Promise.all([loadVendorPricing(), loadHomeBlocks(supabaseAdmin)]);
   const fee = p ? usd(p.lead_fee_cents) : null;
-  const faq = vendorLandingFaq(p, p?.referral_credit_cents ?? REFERRAL_CREDIT_CENTS);
   const base = siteUrl();
 
   const features: { icon: IconName; title: string; body: string }[] = [
@@ -187,13 +185,15 @@ export default async function ForVendorsPage() {
           </Container>
         </section>
 
-        {/* FAQ */}
-        <section aria-labelledby="faq" className="py-16">
+        {/* Questions live on /faq (faq-page-spec.md); this page only links there. */}
+        <section aria-label="Questions" className="py-12">
           <Container>
-            <div className="mx-auto max-w-3xl">
-              <SectionHeading id="faq" title="Questions vendors ask" className="mb-6" />
-              <FaqList items={faq} />
-            </div>
+            <p className="text-center text-base text-gray-700">
+              Questions?{" "}
+              <Link href="/faq#vendors" className="font-semibold text-cyan-700 underline-offset-4 hover:underline">
+                Read the vendor FAQ →
+              </Link>
+            </p>
           </Container>
         </section>
 
