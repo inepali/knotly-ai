@@ -146,6 +146,9 @@ export function hasKeyword(text: string, keyword: string) {
   return !!k && norm(text).includes(` ${k} `);
 }
 
+/** Marks a spot where the admin should add a real example (Write with AI leaves these). */
+export const EDIT_MARK = "✏️";
+
 export const SEO_LIMITS = { titleMax: 60, descMin: 120, descMax: 155, firstWords: 100, minWords: 800 } as const;
 
 export type SeoInput = {
@@ -204,6 +207,12 @@ export function seoChecks(p: SeoInput, blocks: Block[] = parseMarkdown(p.body_md
     { id: "cover_alt", label: "Cover image has alt text", ok: !p.cover_path || !!p.cover_alt?.trim() },
     { id: "length", label: `${L.minWords}+ words`, ok: words >= L.minWords, hint: `${words} now.` },
     { id: "slug", label: `Address is short and clean (${SLUG_MAX} characters max)`, ok: SLUG_RE.test(p.slug) && p.slug.length <= SLUG_MAX },
+    {
+      id: "edit_notes",
+      label: `No ${EDIT_MARK} notes left in the post`,
+      ok: !p.body_md.includes(EDIT_MARK),
+      hint: `Replace each "${EDIT_MARK} Add your own example" line with a real story, or delete it.`,
+    },
   ];
   return checks;
 }

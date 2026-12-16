@@ -16,7 +16,8 @@ export type AiFeature =
   | "kb_ingest"
   | "kb_pdf"
   | "kb_search"
-  | "vendor_profile";
+  | "vendor_profile"
+  | "blog_writer";
 
 export type AiUsageContext = {
   feature: AiFeature;
