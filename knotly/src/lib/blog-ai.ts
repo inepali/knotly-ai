@@ -3,7 +3,7 @@
 // The small model (Haiku 5.5) writes a first draft from the post's title and main keyword; an admin
 // always edits and publishes it. Pure: no server imports.
 import { z } from "zod";
-import { BLOG_AUDIENCES, EDIT_MARK, SEO_LIMITS, type BlogAudience } from "./blog";
+import { BLOG_AUDIENCES, EDIT_MARK, SEO_LIMITS, splitKeywords, type BlogAudience } from "./blog";
 import { parseMarkdown, safeHref } from "./markdown";
 
 /** Longest answer we allow (a ~1,400-word post plus the JSON around it is ~2,500 tokens). */
@@ -15,20 +15,51 @@ export { EDIT_MARK };
 export const BlogAiInput = z.object({
   postId: z.string().uuid(),
   title: z.string().trim().min(5, "Add a title first (5+ characters).").max(120),
-  keyword: z.string().trim().min(3, "Add a main keyword first.").max(80),
+  /** The keyword field as typed: the main keyword first, supporting ones after commas. */
+  keyword: z.string().trim().max(200).refine((k) => splitKeywords(k).main.length >= 3, "Add a main keyword first."),
   audience: z.enum(BLOG_AUDIENCES),
   /** Optional angle from the admin: points to cover, tone, a story to include. */
   notes: z.string().trim().max(1500).default(""),
 });
 export type BlogAiInput = z.infer<typeof BlogAiInput>;
 
-/** What the model returns. Limits are loose here; cleanDraft enforces the real ones. */
-export const BlogDraftSchema = z.object({
-  seoTitle: z.string().describe(`Title for Google, ${SEO_LIMITS.titleMax} characters or fewer, containing the main keyword.`),
-  description: z.string().describe(`Meta description, ${SEO_LIMITS.descMin}-${SEO_LIMITS.descMax} characters, containing the main keyword.`),
-  body: z.string().describe("The post body in Markdown, without the title."),
-});
-export type BlogDraft = z.infer<typeof BlogDraftSchema>;
+/** A draft as the editor uses it. */
+export type BlogDraft = { seoTitle: string; description: string; body: string };
+
+/**
+ * The model answers in plain text, not JSON (a 1,200-word post inside a JSON string breaks too
+ * easily): two header lines, a marker line, then the post in Markdown.
+ */
+export const POST_MARKER = "=== POST ===";
+
+/** Read the model's plain-text answer. Null if there is no post in it. */
+export function parseWriterOutput(text: string): BlogDraft | null {
+  const t = text.replace(/\r\n?/g, "\n").trim();
+  const at = t.indexOf(POST_MARKER);
+  // Header lines are read only before the marker, so a "Description:" line in the post isn't taken.
+  const head = at >= 0 ? t.slice(0, at) : t;
+  // "SEO title: x", "**SEO title:** x" or "**SEO title**: x", with or without quotes.
+  const header = (label: string) =>
+    new RegExp(`^\\s*\\**${label}\\**\\s*:\\s*\\**\\s*(.+)$`, "im")
+      .exec(head)?.[1]
+      ?.trim()
+      .replace(/\*+$/, "")
+      .trim()
+      .replace(/^["“]|["”]$/g, "") ?? "";
+  const seoTitle = header("SEO title");
+  const description = header("Description");
+  let body: string;
+  if (at >= 0) body = t.slice(at + POST_MARKER.length);
+  else {
+    // No marker: drop the header lines and keep the rest.
+    body = t
+      .split("\n")
+      .filter((l) => !/^\s*\**(SEO title|Description)\**\s*:/i.test(l))
+      .join("\n");
+  }
+  body = body.trim();
+  return body ? { seoTitle, description, body } : null;
+}
 
 /** Knotly pages a post may link to, by audience. Only these, so the model can't invent URLs. */
 export const LINKABLE: Record<BlogAudience, { href: string; what: string }[]> = {
@@ -69,28 +100,36 @@ Writing rules:
 Markdown rules (anything else is shown as plain text):
 - Do not repeat the title and do not use a single # heading. Use ## for sections and ### for sub-sections.
 - Allowed: paragraphs, **bold**, *italic*, [links](/path), - bullet lists, 1. numbered lists, > quotes, | tables |.
-- No HTML, no images, no code blocks, no emoji except ${EDIT_MARK}.`;
+- No HTML, no images, no code blocks, no emoji except ${EDIT_MARK}.
+
+Answer format (plain text, nothing before or after):
+SEO title: <the title for Google>
+Description: <the meta description>
+${POST_MARKER}
+<the post in Markdown>`;
 
 /** The user prompt for one draft. */
 export function blogAiPrompt(i: Pick<BlogAiInput, "title" | "keyword" | "audience" | "notes">) {
   const links = LINKABLE[i.audience].map((l) => `- ${l.href}: ${l.what}`).join("\n");
+  const { main, supporting } = splitKeywords(i.keyword);
   return `Write a blog post.
 
 <post>
 Title (the page's H1, already shown above the post): ${i.title}
-Main keyword: ${i.keyword}
+Main keyword: ${main}${supporting.length ? `\nSupporting keywords (use each once or twice where natural): ${supporting.join(", ")}` : ""}
 Written for: ${READER[i.audience]}
 </post>
 ${i.notes ? `\n<admin_notes>\n${i.notes}\n</admin_notes>\n` : ""}
 Requirements:
 1. 1,100 to 1,400 words in "body".
-2. Use the exact main keyword "${i.keyword}" naturally in the first sentence and in at least one ## heading. Don't stuff it: two to four times in the whole post is enough.
+2. Use the exact main keyword "${main}" naturally in the first sentence and in at least one ## heading. Don't stuff it: two to four times in the whole post is enough.
 3. 5 to 8 ## sections, then a short "## The bottom line" section.
 4. Link to one or two of these Knotly pages where it helps the reader, and only these:
 ${links}
 5. End with one sentence inviting the reader to the most relevant Knotly page above.
-6. "seoTitle": ${SEO_LIMITS.titleMax} characters or fewer, contains the main keyword, no "| Knotly".
-7. "description": ${SEO_LIMITS.descMin} to ${SEO_LIMITS.descMax} characters, contains the main keyword, says what the reader gets.`;
+6. SEO title: ${SEO_LIMITS.titleMax} characters or fewer, contains the main keyword, no "| Knotly".
+7. Description: ${SEO_LIMITS.descMin} to ${SEO_LIMITS.descMax} characters, contains the main keyword, says what the reader gets.
+8. Use exactly the answer format from your instructions: "SEO title:", "Description:", then a line "${POST_MARKER}", then the post.`;
 }
 
 /** Cut to max characters at a word boundary (no trailing punctuation fragments). */

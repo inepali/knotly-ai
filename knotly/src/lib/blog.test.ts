@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SavePostInput, excerpt, hasKeyword, isLivePost, isoToNyLocal, nyLocalToIso, postStatus, postTitleTag, seoChecks, slugify, wasEverLive } from "./blog";
+import { SavePostInput, excerpt, hasKeyword, splitKeywords, isLivePost, isoToNyLocal, nyLocalToIso, postStatus, postTitleTag, seoChecks, slugify, wasEverLive } from "./blog";
 
 const now = new Date("2027-01-05T00:00:00Z");
 
@@ -75,6 +75,15 @@ describe("SEO checks", () => {
     expect(failing({ ...good, cover_path: "blog/123e4567-e89b-42d3-a456-426614174000/x.webp", cover_alt: "" })).toEqual(["cover_alt"]);
     expect(failing({ ...good, slug: "Bad Slug" })).toEqual(["slug"]);
     expect(failing({ ...good, body_md: "how to get wedding clients\n\n## How to get wedding clients\n\n[a](/faq)" })).toEqual(["length"]);
+  });
+
+  it("checks the first of several comma-separated keywords", () => {
+    expect(splitKeywords("how to get wedding clients, wedding vendor marketing charlotte")).toEqual({
+      main: "how to get wedding clients",
+      supporting: ["wedding vendor marketing charlotte"],
+    });
+    expect(splitKeywords("  ")).toEqual({ main: "", supporting: [] });
+    expect(failing({ ...good, primary_keyword: "How to get wedding clients, wedding vendor marketing charlotte" })).toEqual([]);
   });
 
   it("matches keywords as whole words, ignoring case and punctuation", () => {

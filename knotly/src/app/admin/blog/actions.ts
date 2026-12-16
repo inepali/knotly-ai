@@ -19,7 +19,7 @@ import { postPath, type SavePostInput } from "@/lib/blog";
 import { BlogAiInput, blogAiBudgetMicros, cleanDraft, microsToUsd, usagePeriod } from "@/lib/blog-ai";
 import { parseInput } from "@/lib/actions/result";
 import { recordAiUsage } from "@/lib/ai-usage";
-import { writeBlogDraft } from "@/agent/blog-writer";
+import { BlogWriterEmpty, writeBlogDraft } from "@/agent/blog-writer";
 
 type Fail = { ok: false; error: string };
 
@@ -134,7 +134,10 @@ export async function writePostWithAiAction(input: { postId: string; title: stri
     if (!draft) return { ok: false, error: "The AI didn't return a usable draft. Try again, or add a few notes about what to cover." };
     return { ok: true, ...draft, costMicros, spentMicros: spent + (costMicros ?? 0), budgetMicros: budget };
   } catch (e) {
-    console.error("[blog-ai]", e instanceof Error ? e.message : e);
+    // The real reason goes to the logs (with the cause, e.g. a provider or gateway error).
+    const cause = e instanceof Error && e.cause ? ` (cause: ${e.cause instanceof Error ? e.cause.message : String(e.cause)})` : "";
+    console.error("[blog-ai]", e instanceof Error ? `${e.name}: ${e.message}` : e, cause);
+    if (e instanceof BlogWriterEmpty) return { ok: false, error: "The AI came back without a post. Please try again; adding a few notes about what to cover helps." };
     return { ok: false, error: "The AI writer isn't available right now. Please try again in a minute." };
   }
 }

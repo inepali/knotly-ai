@@ -140,6 +140,18 @@ const norm = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim()} `;
 
+/**
+ * The keyword field may hold several keywords separated by commas: the first is the main keyword
+ * (the one the checks look for), the rest are supporting keywords.
+ */
+export function splitKeywords(field: string | null | undefined) {
+  const all = (field ?? "")
+    .split(/[,;\n]/)
+    .map((k) => k.trim())
+    .filter(Boolean);
+  return { main: all[0] ?? "", supporting: all.slice(1) };
+}
+
 /** Does the text contain the keyword as whole words (case and punctuation ignored)? */
 export function hasKeyword(text: string, keyword: string) {
   const k = norm(keyword).trim();
@@ -167,7 +179,7 @@ export type SeoInput = {
  * Pass parsed blocks if you already have them.
  */
 export function seoChecks(p: SeoInput, blocks: Block[] = parseMarkdown(p.body_md)): SeoCheck[] {
-  const kw = p.primary_keyword?.trim() ?? "";
+  const kw = splitKeywords(p.primary_keyword).main;
   const title = (p.seo_title?.trim() || p.title).trim();
   const desc = p.description.trim();
   const text = plainText(blocks);
@@ -180,7 +192,12 @@ export function seoChecks(p: SeoInput, blocks: Block[] = parseMarkdown(p.body_md
   const L = SEO_LIMITS;
 
   const checks: SeoCheck[] = [
-    { id: "keyword", label: "A main keyword is set", ok: !!kw, hint: "Pick one from the keyword sheet." },
+    {
+      id: "keyword",
+      label: kw ? `Main keyword: “${kw}”` : "A main keyword is set",
+      ok: !!kw,
+      hint: "Pick one from the keyword sheet. Put the main keyword first; others after a comma are supporting.",
+    },
     { id: "title_length", label: `Title is ${L.titleMax} characters or fewer`, ok: title.length > 0 && title.length <= L.titleMax, hint: `${title.length} now. Use the SEO title to shorten it.` },
     { id: "title_keyword", label: "Title contains the keyword", ok: !!kw && hasKeyword(title, kw) },
     {
