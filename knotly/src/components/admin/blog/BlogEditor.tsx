@@ -14,6 +14,7 @@ import {
   requestBlogUploadAction,
   savePostAction,
   unpublishPostAction,
+  writePostWithAiAction,
 } from "@/app/admin/blog/actions";
 import { MarkdownBlocks } from "@/components/blog/Markdown";
 import { StatusPill } from "@/components/admin/blog/BlogList";
@@ -22,6 +23,7 @@ import { buttonClasses, checkClasses, fieldClasses, hintClasses, inlineLabelClas
 import {
   AUDIENCE_LABELS,
   BLOG_AUDIENCES,
+  EDIT_MARK,
   SEO_LIMITS,
   blogDateTime,
   isoToNyLocal,
@@ -39,6 +41,7 @@ import { parseMarkdown, readingMinutes } from "@/lib/markdown";
 import { encodeImage } from "@/lib/image-encode";
 import { mediaUrl } from "@/lib/storage/areas";
 import { uploadWithTicket } from "@/lib/storage/client";
+import { microsToUsd } from "@/lib/blog-ai";
 
 const AUTOSAVE_MS = 30_000;
 /** Blog images: long edge in pixels (spec: 1600 px WebP). */
@@ -275,6 +278,99 @@ function ScheduleDialog({
   );
 }
 
+function AiDialog({
+  open,
+  title,
+  keyword,
+  audience,
+  replacing,
+  onClose,
+  onWrite,
+}: {
+  open: boolean;
+  title: string;
+  keyword: string;
+  audience: BlogAudience;
+  replacing: boolean;
+  onClose: () => void;
+  onWrite: (notes: string) => Promise<string | null>;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.open) {
+      setError("");
+      el.showModal();
+    } else if (!open && el.open) el.close();
+  }, [open]);
+
+  const missing = title.trim().length < 5 ? "Add a title first." : keyword.trim().length < 3 ? "Add a main keyword first (SEO tab)." : "";
+
+  async function go() {
+    setBusy(true);
+    setError("");
+    const err = await onWrite(notes);
+    setBusy(false);
+    if (err) setError(err);
+    else onClose();
+  }
+
+  return (
+    <dialog ref={ref} onClose={() => !busy && onClose()} onCancel={(e) => busy && e.preventDefault()} aria-labelledby="ai-title" className="m-auto w-full max-w-lg rounded-2xl p-0 shadow-xl backdrop:bg-gray-900/40">
+      <div className="space-y-4 px-6 pt-6 pb-2">
+        <h2 id="ai-title" className="text-lg font-semibold text-gray-900">
+          Write with AI
+        </h2>
+        <p className="text-sm text-gray-600">
+          Claude Haiku writes a first draft (about 1,200 words) from the title and main keyword. It adds “{EDIT_MARK} Add your own example” notes where your real stories
+          belong. Nothing is saved until you save.
+        </p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl bg-gray-50 p-3 text-sm ring-1 ring-gray-200">
+          <dt className="text-gray-500">Title</dt>
+          <dd className="text-gray-900">{title || "—"}</dd>
+          <dt className="text-gray-500">Keyword</dt>
+          <dd className="text-gray-900">{keyword || "—"}</dd>
+          <dt className="text-gray-500">For</dt>
+          <dd className="text-gray-900">{AUDIENCE_LABELS[audience]}</dd>
+        </dl>
+        <div>
+          <label htmlFor="ai-notes" className={labelClasses}>
+            Notes for the writer <span className="font-normal text-gray-500">(optional)</span>
+          </label>
+          <textarea
+            id="ai-notes"
+            className={fieldClasses}
+            rows={4}
+            maxLength={1500}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Points to cover, tone, who it's for… e.g. focus on venues in Ballantyne and Lake Norman; mention styled shoots; friendly, not salesy."
+          />
+        </div>
+        {replacing && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">This replaces the current post text, SEO title and description. “Undo AI draft” puts them back.</p>}
+        {(error || missing) && (
+          <p role="alert" className="text-sm text-red-700">
+            {error || missing}
+          </p>
+        )}
+      </div>
+      <div className="flex justify-end gap-3 border-t border-gray-100 px-6 py-4">
+        <button type="button" disabled={busy} className={buttonClasses("ghost", "md")} onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" disabled={busy || !!missing} className={buttonClasses("primary", "md")} onClick={go}>
+          {busy ? "Writing… (about 30 seconds)" : "Write draft"}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 /** Next Monday 8:00 AM New York, as a datetime-local value. */
 function nextMondayMorning(now: Date) {
   const local = isoToNyLocal(now.toISOString());
@@ -300,6 +396,11 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
   const [imgOpen, setImgOpen] = useState(false);
   const [schOpen, setSchOpen] = useState(false);
   const [coverBusy, setCoverBusy] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiNote, setAiNote] = useState("");
+  /** The fields before the last AI draft, for Undo (until the note is dismissed; undo after an
+   *  autosave just puts the old text back, and the next save stores it). */
+  const [beforeAi, setBeforeAi] = useState<Pick<Fields, "body" | "seoTitle" | "description"> | null>(null);
   const [pending, start] = useTransition();
   const body = useRef<HTMLTextAreaElement>(null);
 
@@ -413,6 +514,27 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
     }
   }
 
+  async function writeWithAi(notes: string): Promise<string | null> {
+    const r = await writePostWithAiAction({ postId: post.id, title: f.title, keyword: f.keyword, audience: f.audience, notes });
+    if (!r.ok) return r.error;
+    setBeforeAi({ body: f.body, seoTitle: f.seoTitle, description: f.description });
+    setF((prev) => ({ ...prev, body: r.body, seoTitle: r.seoTitle, description: r.description }));
+    setDirty(true);
+    setTab("preview");
+    setAiNote(
+      `Draft written${r.costMicros != null ? ` for ${microsToUsd(r.costMicros)}` : ""} (${microsToUsd(r.spentMicros)} of ${microsToUsd(r.budgetMicros)} used this month). Read it, replace the ${EDIT_MARK} notes with your own examples, then save.`
+    );
+    return null;
+  }
+
+  function undoAi() {
+    if (!beforeAi) return;
+    setF((prev) => ({ ...prev, ...beforeAi }));
+    setDirty(true);
+    setBeforeAi(null);
+    setAiNote("");
+  }
+
   // ---- status actions ----
   const run = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>, after?: () => void) =>
     start(async () => {
@@ -514,6 +636,27 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
         </p>
       )}
 
+      {aiNote && (
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-violet-50 px-4 py-3 text-sm text-violet-900 ring-1 ring-violet-200">
+          <span className="flex-1">{aiNote}</span>
+          {beforeAi && (
+            <button type="button" className={buttonClasses("outline", "sm")} onClick={undoAi}>
+              Undo AI draft
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-violet-700 hover:underline"
+            onClick={() => {
+              setAiNote("");
+              setBeforeAi(null);
+            }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* ---- writing ---- */}
         <div className={`${panelClasses} space-y-5 p-5`}>
@@ -570,6 +713,9 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
               ))}
               <button type="button" onClick={() => setImgOpen(true)} className={buttonClasses("soft", "sm")}>
                 Insert image
+              </button>
+              <button type="button" onClick={() => setAiOpen(true)} className={buttonClasses("secondary", "sm")}>
+                ✨ Write with AI
               </button>
             </div>
             <textarea
@@ -771,6 +917,15 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
         </span>
       </div>
 
+      <AiDialog
+        open={aiOpen}
+        title={f.title}
+        keyword={f.keyword}
+        audience={f.audience}
+        replacing={f.body.trim().length > 0}
+        onClose={() => setAiOpen(false)}
+        onWrite={writeWithAi}
+      />
       <ImageDialog open={imgOpen} postId={post.id} onClose={() => setImgOpen(false)} onInsert={insertAtCursor} />
       <ScheduleDialog
         open={schOpen}
