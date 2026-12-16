@@ -21,6 +21,9 @@ describe("storage areas", () => {
     expect(isSafePath(`site-templates/${ID}/${ID}.webp`)).toBe(true);
     expect(isSafePath(`site-templates/../${ID}/x.webp`)).toBe(false);
     expect(isSafePath(`other-folder/${ID}/x.webp`)).toBe(false);
+    // Blog images (admin-blog-spec.md) live under blog/{post id}/.
+    expect(isSafePath(`blog/${ID}/${ID}.webp`)).toBe(true);
+    expect(isSafePath(`blog/../${ID}/x.webp`)).toBe(false);
   });
 
   it("builds stable /media links, absolute when asked", () => {
