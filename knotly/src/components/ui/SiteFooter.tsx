@@ -31,6 +31,7 @@ export function SiteFooter({ audience }: { audience?: "couples" } = {}) {
                 <Link href="/for-couples" className="hover:text-gray-900">For couples</Link>
               )
             )}
+            <Link href="/blog" className="hover:text-gray-900">Blog</Link>
             <Link href="/faq" className="hover:text-gray-900">FAQ</Link>
             <Link href="/contact" className="hover:text-gray-900">Contact</Link>
             <Link href="/signin" className="hover:text-gray-900">Sign in</Link>

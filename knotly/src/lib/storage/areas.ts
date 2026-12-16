@@ -18,8 +18,9 @@ export const isArea = (s: string): s is Area => s in AREAS;
 export const isPublicArea = (s: string): s is PublicArea => isArea(s) && AREAS[s].public;
 
 /** Paths are "{uuid}/{file}" (owner or wedding id, then a file name), or for website-template
- *  images "site-templates/{template id}/{file}" (site-template-admin.ts). Nothing else is stored. */
-const PATH_RE = /^(site-templates\/)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9-]{1,100}\.(webp|jpg|png|pdf)$/;
+ *  images "site-templates/{template id}/{file}" (site-template-admin.ts), or for blog images
+ *  "blog/{post id}/{file}" (blog-admin.ts). Nothing else is stored. */
+const PATH_RE = /^(site-templates\/|blog\/)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9-]{1,100}\.(webp|jpg|png|pdf)$/;
 export const isSafePath = (path: string) => PATH_RE.test(path);
 
 /** The object key in R2: one bucket, a folder per area. */

@@ -1,4 +1,4 @@
-// src/app/sitemap.ts — /sitemap.xml: the home page, the listing pages that have enough vendors to
+// src/app/sitemap.ts — /sitemap.xml: the home page, live blog posts, the listing pages that have enough vendors to
 // be indexed (see MIN_INDEXABLE_VENDORS), and every public vendor's page with its portfolio photos
 // (image entries help the photos show in Google Images).
 import type { MetadataRoute } from "next";
@@ -10,6 +10,9 @@ import { portfolioUrl } from "@/lib/portfolio";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isPublicRelease } from "@/lib/release";
 import { FAQ_UPDATED_AT } from "@/lib/faq";
+import { livePostsForSitemap } from "@/lib/blog-public";
+import { postPath } from "@/lib/blog";
+import { mediaUrl } from "@/lib/storage/areas";
 
 /** Photos listed per vendor page (cover first). Google reads up to 1,000 per URL; a few is plenty. */
 const IMAGES_PER_VENDOR = 10;
@@ -56,7 +59,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Before public release the couple page lives at /for-couples ("/" shows /for-vendors); after, it's "/".
   const forCouples: Entry[] = isPublicRelease() ? [] : [{ url: `${base}/for-couples`, changeFrequency: "monthly", priority: 0.8 }];
   const legal: Entry[] = ["/terms", "/privacy"].map((p) => ({ url: `${base}${p}`, changeFrequency: "yearly", priority: 0.2 }));
-  if (!rows.length) return [home, forVendors, ...forCouples, faq, contact, ...legal];
+  // Blog (admin-blog-spec.md): /blog once a post is live, and each live post.
+  const posts = await livePostsForSitemap();
+  const blog: Entry[] = posts.length
+    ? [
+        { url: `${base}/blog`, lastModified: latest(posts.map((p) => p.modified_at ?? p.publish_at)), changeFrequency: "weekly", priority: 0.6 },
+        ...posts.map((p) => ({
+          url: `${base}${postPath(p.slug)}`,
+          lastModified: latest([p.modified_at, p.publish_at]),
+          changeFrequency: "monthly" as const,
+          priority: 0.6,
+          ...(p.cover_path && { images: [mediaUrl("sites", p.cover_path, base)] }),
+        })),
+      ]
+    : [];
+  if (!rows.length) return [home, forVendors, ...forCouples, faq, contact, ...legal, ...blog];
 
   // Listing pages: one per (city, category) with enough vendors. Switched-off metros are left out
   // (metro-areas-spec.md); their vendors' own pages stay below.
@@ -106,5 +123,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : [];
   });
 
-  return [home, forVendors, ...forCouples, faq, contact, ...legal, ...index, ...cityPages, ...listingPages, ...vendorPages];
+  return [home, forVendors, ...forCouples, faq, contact, ...legal, ...blog, ...index, ...cityPages, ...listingPages, ...vendorPages];
 }
