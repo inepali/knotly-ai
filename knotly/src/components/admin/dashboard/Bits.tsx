@@ -3,7 +3,7 @@
 // No chart library: plain SVG and Tailwind, so nothing extra ships to the browser.
 import Link from "next/link";
 import clsx from "clsx";
-import { panelClasses, fieldSmClasses } from "@/components/ui/fields";
+import { panelClasses } from "@/components/ui/fields";
 import type { DateRange } from "@/lib/admin/time";
 
 export type Filters = { range: DateRange; includeTest: boolean; who: "all" | "mine" | "unassigned" };
@@ -25,12 +25,22 @@ export function withParams(path: string, sp: Record<string, string | string[] | 
   return s ? `${path}?${s}` : path;
 }
 
-const chip = (on: boolean) =>
+/** One button inside a segmented group: slim, shares the group's outline. */
+const seg = (on: boolean) =>
   clsx(
-    "rounded-full px-3 py-1 text-xs font-semibold ring-1 transition-colors",
-    on ? "bg-cyan-700 text-white ring-cyan-700" : "bg-white text-gray-700 ring-gray-200 hover:ring-gray-300"
+    "inline-flex h-7 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap transition-colors",
+    on ? "bg-cyan-700 text-white shadow-sm" : "text-gray-600 hover:bg-white hover:text-gray-900"
   );
+const segGroup = "inline-flex shrink-0 rounded-full border border-gray-200 bg-gray-50 p-0.5";
+const dateField = "h-7 rounded-md border border-gray-300 bg-white px-2 text-xs text-gray-900 focus:border-cyan-700 focus:ring-1 focus:ring-cyan-700 focus:outline-hidden";
+const RANGE_LABELS = { today: ["Today", "Today"], "7d": ["7d", "Last 7 days"], "30d": ["30d", "Last 30 days"], "90d": ["90d", "Last 90 days"] } as const;
+const WHO_LABELS = { mine: "Mine", unassigned: "Unassigned", all: "All" } as const;
 
+/**
+ * Filter bar in three fixed lines (admin-dashboard-spec §1b):
+ * 1. context badges (environment, release), 2. date range, 3. scope (test vendors, Mine/Unassigned/All).
+ * A line scrolls sideways on narrow screens instead of wrapping.
+ */
 export function FilterBar({
   path,
   sp,
@@ -49,49 +59,93 @@ export function FilterBar({
   showWho?: boolean;
 }) {
   const r = filters.range;
+  const line = "flex items-center gap-2 overflow-x-auto";
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-2">
-      <span
-        className={clsx(
-          "rounded-md px-2 py-0.5 text-xs font-bold tracking-wide",
-          env === "PROD" ? "bg-red-600 text-white" : env === "PREVIEW" ? "bg-amber-200 text-amber-900" : "bg-gray-200 text-gray-700"
-        )}
-      >
-        {env}
-      </span>
-      <span className="rounded-md bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800 ring-1 ring-violet-200">
-        {publicRelease ? "Public" : "Vendors only"}
-      </span>
+    <div className="mb-6 space-y-2">
+      <div className={line}>
+        <span
+          className={clsx(
+            "rounded-md px-2 py-0.5 text-xs font-bold tracking-wide",
+            env === "PROD" ? "bg-red-600 text-white" : env === "PREVIEW" ? "bg-amber-200 text-amber-900" : "bg-gray-200 text-gray-700"
+          )}
+        >
+          {env}
+        </span>
+        <span className="rounded-md bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800 ring-1 ring-violet-200">
+          {publicRelease ? "Public" : "Vendors only"}
+        </span>
+      </div>
+
       {showRange && (
-        <nav aria-label="Date range" className="ml-1 flex flex-wrap gap-1.5">
-          {(["today", "7d", "30d", "90d"] as const).map((p) => (
-            <Link key={p} href={withParams(path, sp, { range: p, from: null, to: null })} className={chip(r.preset === p)}>
-              {p === "today" ? "Today" : p.replace("d", " days")}
-            </Link>
-          ))}
-          <form action={path} className="flex items-center gap-1 text-xs">
+        <div className={line}>
+          <nav aria-label="Date range" className={segGroup}>
+            {(["today", "7d", "30d", "90d"] as const).map((p) => (
+              <Link
+                key={p}
+                href={withParams(path, sp, { range: p, from: null, to: null })}
+                aria-current={r.preset === p ? "page" : undefined}
+                aria-label={RANGE_LABELS[p][1]}
+                title={RANGE_LABELS[p][1]}
+                className={seg(r.preset === p)}
+              >
+                {RANGE_LABELS[p][0]}
+              </Link>
+            ))}
+          </nav>
+          <form action={path} className="flex shrink-0 items-center gap-1 text-xs">
             {Object.entries(sp).map(([k, v]) =>
               typeof v === "string" && !["from", "to", "range"].includes(k) ? <input key={k} type="hidden" name={k} value={v} /> : null
             )}
-            <input type="date" name="from" defaultValue={r.preset === "custom" ? r.fromKey : ""} aria-label="From" className={fieldSmClasses} />
-            <span aria-hidden>–</span>
-            <input type="date" name="to" defaultValue={r.preset === "custom" ? r.toKey : ""} aria-label="To" className={fieldSmClasses} />
-            <button className={chip(r.preset === "custom")}>Go</button>
+            <input type="date" name="from" defaultValue={r.preset === "custom" ? r.fromKey : ""} aria-label="From" className={dateField} />
+            <span aria-hidden className="text-gray-400">–</span>
+            <input type="date" name="to" defaultValue={r.preset === "custom" ? r.toKey : ""} aria-label="To" className={dateField} />
+            <button
+              className={clsx(
+                "h-7 rounded-md px-2.5 text-xs font-medium ring-1 transition-colors",
+                r.preset === "custom" ? "bg-cyan-700 text-white ring-cyan-700" : "bg-white text-gray-700 ring-gray-200 hover:ring-gray-300"
+              )}
+            >
+              Go
+            </button>
           </form>
-        </nav>
+        </div>
       )}
-      <Link href={withParams(path, sp, { test: filters.includeTest ? null : "1" })} className={chip(filters.includeTest)}>
-        {filters.includeTest ? "✓ Including test vendors" : "Include test vendors"}
-      </Link>
-      {showWho && (
-        <span className="flex gap-1.5">
-          {(["mine", "unassigned", "all"] as const).map((w) => (
-            <Link key={w} href={withParams(path, sp, { who: w })} className={chip(filters.who === w)}>
-              {w === "mine" ? "Mine" : w === "unassigned" ? "Unassigned" : "All"}
-            </Link>
-          ))}
-        </span>
-      )}
+
+      <div className={line}>
+        <Link
+          href={withParams(path, sp, { test: filters.includeTest ? null : "1" })}
+          role="switch"
+          aria-checked={filters.includeTest}
+          className="inline-flex h-7 shrink-0 items-center gap-2 text-xs font-medium text-gray-700"
+        >
+          <span
+            aria-hidden
+            className={clsx("relative h-4 w-7 rounded-full transition-colors", filters.includeTest ? "bg-cyan-700" : "bg-gray-300")}
+          >
+            <span
+              className={clsx(
+                "absolute top-0.5 size-3 rounded-full bg-white shadow-sm transition-all",
+                filters.includeTest ? "left-3.5" : "left-0.5"
+              )}
+            />
+          </span>
+          Include test vendors
+        </Link>
+        {showWho && (
+          <nav aria-label="Assigned to" className={segGroup}>
+            {(["mine", "unassigned", "all"] as const).map((w) => (
+              <Link
+                key={w}
+                href={withParams(path, sp, { who: w })}
+                aria-current={filters.who === w ? "page" : undefined}
+                className={seg(filters.who === w)}
+              >
+                {WHO_LABELS[w]}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
     </div>
   );
 }
