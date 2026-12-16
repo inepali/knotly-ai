@@ -397,6 +397,8 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
   const [schOpen, setSchOpen] = useState(false);
   const [coverBusy, setCoverBusy] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  /** When "Run SEO check" was last pressed (the checks also update as you type). */
+  const [auditAt, setAuditAt] = useState<Date | null>(null);
   const [aiNote, setAiNote] = useState("");
   /** The fields before the last AI draft, for Undo (until the note is dismissed; undo after an
    *  autosave just puts the old text back, and the next save stores it). */
@@ -418,11 +420,14 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
   const blocks = useMemo(() => parseMarkdown(f.body), [f.body]);
   const checks = useMemo(
     () =>
-      seoChecks(
+      // auditAt: "Run SEO check" recomputes from the fields as they are right now.
+      auditAt === undefined
+        ? []
+        : seoChecks(
         { title: f.title, seo_title: f.seoTitle, description: f.description, primary_keyword: f.keyword, body_md: f.body, slug: f.slug, cover_path: f.coverPath, cover_alt: f.coverAlt },
         blocks
       ),
-    [f, blocks]
+    [f, blocks, auditAt]
   );
   const passed = checks.filter((c) => c.ok).length;
 
@@ -518,7 +523,8 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
     const r = await writePostWithAiAction({ postId: post.id, title: f.title, keyword: f.keyword, audience: f.audience, notes });
     if (!r.ok) return r.error;
     setBeforeAi({ body: f.body, seoTitle: f.seoTitle, description: f.description });
-    setF((prev) => ({ ...prev, body: r.body, seoTitle: r.seoTitle, description: r.description }));
+    // Keep the current SEO title / description if the AI didn't give one.
+    setF((prev) => ({ ...prev, body: r.body, seoTitle: r.seoTitle || prev.seoTitle, description: r.description || prev.description }));
     setDirty(true);
     setTab("preview");
     setAiNote(
@@ -773,6 +779,26 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
                 <p className="line-clamp-2 text-sm text-gray-700">{f.description || "Add a description: this is the text under the title in Google."}</p>
               </div>
 
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-sm font-medium text-gray-900">
+                  SEO checks: {passed}/{checks.length} passed
+                </p>
+                <button
+                  type="button"
+                  className={buttonClasses("outline", "sm")}
+                  onClick={() => {
+                    setF((prev) => ({ ...prev, body: body.current?.value ?? prev.body }));
+                    setAuditAt(new Date());
+                  }}
+                >
+                  ↻ Run SEO check
+                </button>
+                {auditAt && (
+                  <span className="text-xs text-gray-500" aria-live="polite">
+                    Checked {auditAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}
+                  </span>
+                )}
+              </div>
               <ul className="space-y-1.5" aria-label="SEO checks">
                 {checks.map((c) => (
                   <li key={c.id} className="flex gap-2 text-sm">
@@ -792,7 +818,18 @@ export default function BlogEditor({ post, isOwner, nowIso, site }: { post: Blog
                 <label htmlFor="pe-kw" className={labelClasses}>
                   Main keyword
                 </label>
-                <input id="pe-kw" className={fieldClasses} value={f.keyword} maxLength={80} onChange={(e) => set("keyword", e.target.value)} />
+                <input
+                  id="pe-kw"
+                  className={fieldClasses}
+                  value={f.keyword}
+                  maxLength={80}
+                  placeholder="how to get wedding clients"
+                  onChange={(e) => set("keyword", e.target.value)}
+                />
+                <p className={hintClasses}>
+                  One phrase people search for. If you list several, separate them with commas: the first is the main keyword the checks look for, the rest are
+                  supporting.
+                </p>
               </div>
               <div>
                 <label htmlFor="pe-seo" className={labelClasses}>

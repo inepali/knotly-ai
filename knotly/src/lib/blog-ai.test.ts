@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOG_AI_SYSTEM, BlogAiInput, EDIT_MARK, blogAiBudgetMicros, blogAiPrompt, cleanDraft, cutAtWord, microsToUsd, usagePeriod } from "./blog-ai";
+import { BLOG_AI_SYSTEM, BlogAiInput, EDIT_MARK, POST_MARKER, blogAiBudgetMicros, blogAiPrompt, cleanDraft, cutAtWord, microsToUsd, parseWriterOutput, usagePeriod } from "./blog-ai";
 import { seoChecks } from "./blog";
 
 const body = (extra = "") =>
@@ -18,6 +18,13 @@ describe("prompt", () => {
     expect(blogAiPrompt({ title: "T title", keyword: "kw kw", audience: "couple", notes: "Mention Lake Norman" })).toContain("<admin_notes>\nMention Lake Norman\n</admin_notes>");
   });
 
+  it("uses the first keyword as main and lists the rest as supporting", () => {
+    const p = blogAiPrompt({ title: "Knot vs WeddingWire", keyword: "the knot alternative for vendors, weddingwire alternative", audience: "vendor", notes: "" });
+    expect(p).toContain("Main keyword: the knot alternative for vendors\n");
+    expect(p).toContain("Supporting keywords (use each once or twice where natural): weddingwire alternative");
+    expect(p).toContain('exact main keyword "the knot alternative for vendors"');
+  });
+
   it("never gives the model a Knotly price", () => {
     expect(BLOG_AI_SYSTEM).not.toMatch(/\$\d/);
   });
@@ -27,6 +34,27 @@ describe("prompt", () => {
     expect(BlogAiInput.safeParse(base).success).toBe(true);
     expect(BlogAiInput.safeParse({ ...base, keyword: "" }).success).toBe(false);
     expect(BlogAiInput.safeParse({ ...base, title: "Hi" }).success).toBe(false);
+  });
+});
+
+describe("parseWriterOutput", () => {
+  it("reads the header lines and the post after the marker", () => {
+    const d = parseWriterOutput(`SEO title: How to Get Wedding Clients\nDescription: A short description.\n${POST_MARKER}\n\nFirst paragraph.\n\n## Section\n\nDescription: not a header here.`)!;
+    expect(d.seoTitle).toBe("How to Get Wedding Clients");
+    expect(d.description).toBe("A short description.");
+    expect(d.body.startsWith("First paragraph.")).toBe(true);
+    expect(d.body).toContain("Description: not a header here.");
+  });
+
+  it("copes with bold labels and a missing marker", () => {
+    const d = parseWriterOutput(`**SEO title:** "Quoted Title"\n**Description:** Desc.\n\nBody text.\n\n## Part`)!;
+    expect(d.seoTitle).toBe("Quoted Title");
+    expect(d.body.startsWith("Body text.")).toBe(true);
+  });
+
+  it("returns null for an empty answer", () => {
+    expect(parseWriterOutput("")).toBeNull();
+    expect(parseWriterOutput(`SEO title: x\nDescription: y\n${POST_MARKER}\n   `)).toBeNull();
   });
 });
 
