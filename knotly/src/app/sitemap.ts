@@ -9,6 +9,7 @@ import { activeCities, listedVendors } from "@/lib/public-listing";
 import { portfolioUrl } from "@/lib/portfolio";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isPublicRelease } from "@/lib/release";
+import { vendorLandingUrl } from "@/lib/vendor-landing";
 import { FAQ_UPDATED_AT } from "@/lib/faq";
 import { livePostsForSitemap } from "@/lib/blog-public";
 import { postPath } from "@/lib/blog";
@@ -53,7 +54,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // are left out too, and don't count toward a listing's threshold (SEO pass 2).
   const rows = (await listedVendors(null)).filter(isIndexableVendor); // [] if the migration hasn't run yet
   const home: Entry = { url: base, lastModified: latest(rows.map((r) => r.updated_at)), changeFrequency: "weekly", priority: 1 };
-  const forVendors: Entry = { url: `${base}/for-vendors`, changeFrequency: "monthly", priority: 0.9 };
+  // Before public release "/" is the vendor page and /for-vendors points to it, so only "/" is listed.
+  const forVendors: Entry[] = vendorLandingUrl(base) === base ? [] : [{ url: `${base}/for-vendors`, changeFrequency: "monthly", priority: 0.9 }];
   const contact: Entry = { url: `${base}/contact`, changeFrequency: "yearly", priority: 0.3 };
   const faq: Entry = { url: `${base}/faq`, lastModified: new Date(`${FAQ_UPDATED_AT}T12:00:00Z`), changeFrequency: "monthly", priority: 0.7 };
   // Before public release the couple page lives at /for-couples ("/" shows /for-vendors); after, it's "/".
@@ -73,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         })),
       ]
     : [];
-  if (!rows.length) return [home, forVendors, ...forCouples, faq, contact, ...legal, ...blog];
+  if (!rows.length) return [home, ...forVendors, ...forCouples, faq, contact, ...legal, ...blog];
 
   // Listing pages: one per (city, category) with enough vendors. Switched-off metros are left out
   // (metro-areas-spec.md); their vendors' own pages stay below.
@@ -123,5 +125,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : [];
   });
 
-  return [home, forVendors, ...forCouples, faq, contact, ...legal, ...blog, ...index, ...cityPages, ...listingPages, ...vendorPages];
+  return [home, ...forVendors, ...forCouples, faq, contact, ...legal, ...blog, ...index, ...cityPages, ...listingPages, ...vendorPages];
 }
