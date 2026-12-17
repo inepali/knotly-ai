@@ -13,6 +13,8 @@ import { formatPhone } from "@/lib/phone";
 import { agentLabel } from "@/lib/public-chat";
 import VendorTimelineCard from "@/components/timeline/VendorTimelineCard";
 import type { SharedTimeline } from "@/lib/timeline";
+import VendorShotListCard from "@/components/shot-list/VendorShotListCard";
+import type { SharedShotList } from "@/lib/shot-list";
 import { signedUrls } from "@/lib/storage";
 
 const AGENT = new Set(["couple_agent", "vendor_agent"]);
@@ -43,6 +45,9 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
   // The couple's wedding-day timeline, once they've added this vendor to it (null otherwise).
   const timeline =
     viewer.side === "vendor" ? ((await sb.rpc("vendor_timeline", { p_thread: threadId })).data as SharedTimeline | null) : null;
+  // The couple's photo shot list, once they've shared it with this photographer/videographer.
+  const shotList =
+    viewer.side === "vendor" ? ((await sb.rpc("vendor_shot_list", { p_thread: threadId })).data as SharedShotList | null) : null;
   // Which partner wrote each couple message (both partners share the couple side). Names via the
   // service role, limited to the authors of this thread's couple messages.
   const { data: authorRows } = await sb
@@ -95,6 +100,7 @@ export default async function ThreadPage(props: PageProps<"/inbox/[threadId]">) 
       {viewer.side === "couple" && unlock.contact && <VendorContactCard contact={unlock.contact} />}
       {viewer.side === "vendor" && unlock.coupleContact && <CoupleContactCard contact={unlock.coupleContact} />}
       {timeline && <VendorTimelineCard t={timeline} threadId={threadId} />}
+      {shotList && <VendorShotListCard list={shotList} threadId={threadId} />}
 
       <ol className="space-y-3">
         {messages.map((m) => {

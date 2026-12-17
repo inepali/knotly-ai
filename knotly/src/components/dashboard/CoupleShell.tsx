@@ -29,6 +29,7 @@ const ADDON_LINKS: { href: string; label: string; icon: NavIconName; key: string
   { href: "/client/dashboard/invitations", label: "Invitations", icon: "mail", key: "invitations" },
   { href: "/client/dashboard/seating", label: "Seating", icon: "seating", key: "seating" },
   { href: "/client/dashboard/timeline", label: "Timeline", icon: "clock", key: "timeline" },
+  { href: "/client/dashboard/shot-list", label: "Shot List", icon: "aperture", key: "shot_list" },
   { href: "/client/dashboard/photos", label: "Photos", icon: "camera", key: "photo_share" },
   { href: "/client/dashboard/thank-you", label: "Thank-Yous", icon: "send", key: "thank_you" },
 ];
