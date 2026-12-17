@@ -2,7 +2,8 @@
 // 1. "/" before public release: serve /for-vendors there (rewrite, so the address stays knotly.net).
 //    Phase 1 is vendor onboarding only (phased-launch-spec.md); the couple home page at src/app/page.tsx
 //    takes over "/" when PUBLIC_RELEASE=true (and /for-couples, its Phase 1 address, then redirects
-//    there). /for-vendors keeps its own canonical URL.
+//    there). Until then "/" is the vendor page's canonical URL and /for-vendors points to it
+//    (vendorLandingUrl in src/lib/vendor-landing.ts); after release /for-vendors is its own page again.
 // 2. The Website Assistant embed page: it may be framed only by the vendor's own domains
 //    (CSP frame-ancestors), so a copied snippet can't run the vendor's assistant on another site.
 import { NextResponse, type NextRequest } from "next/server";

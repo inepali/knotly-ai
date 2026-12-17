@@ -18,7 +18,7 @@ import { loadHomeBlocks } from "@/lib/home-promos";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { OG_BASE, SITE_NAME, siteUrl } from "@/lib/site";
 import { jsonLdString, websiteNode } from "@/lib/vendor-seo";
-import { vendorLandingJsonLd } from "@/lib/vendor-landing";
+import { vendorLandingJsonLd, vendorLandingUrl } from "@/lib/vendor-landing";
 
 export const revalidate = 3600; // prices change rarely; an hour old is fine
 
@@ -26,12 +26,14 @@ const TITLE = `Free Wedding Vendor Listing & Leads in Charlotte | ${SITE_NAME}`;
 const DESCRIPTION =
   "Join Knotly free. Get a public page on Google and wedding leads that match your date, area and prices. Pay only when a couple opens your estimate.";
 const SIGNUP = "/signup?role=vendor";
+// "/" before public release (proxy.ts serves this page there), /for-vendors after.
+const PAGE_URL = vendorLandingUrl(siteUrl());
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: `${siteUrl()}/for-vendors` },
-  openGraph: { ...OG_BASE, url: `${siteUrl()}/for-vendors`, title: TITLE, description: DESCRIPTION },
+  alternates: { canonical: PAGE_URL },
+  openGraph: { ...OG_BASE, url: PAGE_URL, title: TITLE, description: DESCRIPTION },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
@@ -61,7 +63,7 @@ export default async function ForVendorsPage() {
     ...(p ? [`Prepaid: add ${usd(p.reload_step_cents)} at a time when your balance runs low`] : []),
   ];
 
-  const ld = vendorLandingJsonLd({ base, url: `${base}/for-vendors`, title: TITLE, description: DESCRIPTION });
+  const ld = vendorLandingJsonLd({ base, url: PAGE_URL, title: TITLE, description: DESCRIPTION });
 
   return (
     <div className="flex min-h-dvh flex-col">
