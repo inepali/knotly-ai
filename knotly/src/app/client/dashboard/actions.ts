@@ -97,6 +97,24 @@ import {
   type TimelineTemplateInput,
   type TimelineIdInput,
 } from "@/lib/actions/timeline";
+import {
+  deleteShot,
+  moveShot,
+  resetShotListLink,
+  resetShotStarter,
+  saveShot,
+  saveShotSettings,
+  setShotHidden,
+  setShotPack,
+  setShotShare,
+  type HideShotInput,
+  type MoveShotInput,
+  type SaveShotInput,
+  type ShotIdInput,
+  type ShotPackInput,
+  type ShotSettingsInput,
+  type ShotShareInput,
+} from "@/lib/actions/shot-list";
 import { deleteGift, importFromRegistry, markThanked, saveGift, type GiftIdInput, type SaveGiftInput, type ThankedInput } from "@/lib/actions/thank-you";
 import { createCheckoutSession } from "@/lib/stripe";
 import { requestSiteUrl, siteUrl } from "@/lib/site";
@@ -422,6 +440,17 @@ export const applyTimelineTemplateAction = async (i: TimelineTemplateInput) => a
 export const saveTimelineContactAction = async (i: SaveTimelineContactInput) => asCouple(saveTimelineContact, i);
 export const deleteTimelineContactAction = async (i: TimelineIdInput) => asCouple(deleteTimelineContact, i);
 export const resetTimelineLinkAction = async () => asCouple((sb, u) => resetTimelineLink(sb, u), undefined);
+
+// Photo Shot List (add-on).
+export const saveShotAction = async (i: SaveShotInput) => asCoupleData(saveShot, i);
+export const deleteShotAction = async (i: ShotIdInput) => asCoupleData(deleteShot, i);
+export const setShotHiddenAction = async (i: HideShotInput) => asCouple(setShotHidden, i);
+export const moveShotAction = async (i: MoveShotInput) => asCouple(moveShot, i);
+export const resetShotStarterAction = async () => asCouple((sb, u) => resetShotStarter(sb, u), undefined);
+export const saveShotSettingsAction = async (i: ShotSettingsInput) => asCouple(saveShotSettings, i);
+export const setShotPackAction = async (i: ShotPackInput) => asCouple(setShotPack, i);
+export const setShotShareAction = async (i: ShotShareInput) => asCouple(setShotShare, i);
+export const resetShotListLinkAction = async () => asCouple((sb, u) => resetShotListLink(sb, u), undefined);
 
 // Partner access (couple-partner-access-spec.md).
 export async function invitePartnerAction(i: InvitePartnerInput) {

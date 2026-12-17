@@ -44,6 +44,12 @@ export const ADDON_FEATURES: Record<AddonKey, string[]> = {
     "Knotly vendors see it in your conversation, their parts highlighted",
     "A read-only link and printable PDF for everyone else",
   ],
+  shot_list: [
+    "A starter list of the moments that matter, grouped from getting ready to send-off",
+    "Add who's in each shot from your wedding party and guest list, with notes",
+    "Tag each shot Photo, Video or Both, and add cultural traditions (Haldi, Tea ceremony, Hora…)",
+    "Your Knotly photographer and videographer see it in your conversation; a PDF and link for anyone else",
+  ],
   thank_you: [
     "A gift log for each household",
     "Mark thank-you notes as sent and filter who's left",
