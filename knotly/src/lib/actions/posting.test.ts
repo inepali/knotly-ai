@@ -231,7 +231,7 @@ describe("advanceWaves", () => {
 describe("advanceWaves re-matches categories short of their cap", () => {
   const rpcFor = (admin: ReturnType<typeof mockSb>, matches: unknown[]) => {
     admin.sb.rpc = ((name: string) =>
-      Promise.resolve({ data: name === "match_project_vendors" ? matches : true, error: null })) as typeof admin.sb.rpc;
+      Promise.resolve({ data: name === "match_project_vendors" ? matches : true, error: null })) as unknown as typeof admin.sb.rpc;
   };
 
   it("queues and asks a vendor who became eligible after the post", async () => {
