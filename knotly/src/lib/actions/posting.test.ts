@@ -228,6 +228,51 @@ describe("advanceWaves", () => {
   });
 });
 
+describe("advanceWaves re-matches categories short of their cap", () => {
+  const rpcFor = (admin: ReturnType<typeof mockSb>, matches: unknown[]) => {
+    admin.sb.rpc = ((name: string) =>
+      Promise.resolve({ data: name === "match_project_vendors" ? matches : true, error: null })) as unknown as typeof admin.sb.rpc;
+  };
+
+  it("queues and asks a vendor who became eligible after the post", async () => {
+    const admin = mockSb({
+      couple_projects: { data: { ...project, posted_at: "x" } },
+      project_needs: { data: [need("videographer", { estimate_cap: 2 })] },
+      threads: [
+        { data: [{ ...thread("t1", "open", 1, "videographer"), vendor_id: "v1" }] }, // one asked, cap 2
+        { data: { queue_rank: 1 } }, // last rank
+        { data: null }, // upsert the new match
+        { data: [{ id: "t9", vendor_id: "v9" }] }, // thread ids for distances
+        { data: [{ ...thread("t1", "open", 1, "videographer"), vendor_id: "v1" }, { ...thread("t9", "queued", 2, "videographer"), vendor_id: "v9" }] },
+        { data: [{ id: "t9" }] }, // claim t9
+        { data: [{ ...thread("t1", "open", 1, "videographer"), vendor_id: "v1" }, { ...thread("t9", "open", 2, "videographer"), vendor_id: "v9" }] },
+      ],
+      vendors: { data: [{ id: "v9", launch_area_ok: true }] },
+      messages: { data: null },
+    });
+    rpcFor(admin, [{ vendor_id: "v9", distance_miles: 23.3, in_area: true }]);
+    h.admin = admin.sb;
+
+    expect(await advanceWaves("p1")).toEqual({ asked: 1 });
+    expect(h.agent.mock.calls.map((c) => c[0])).toEqual(["t9"]);
+    const rows = admin.called("threads", "upsert")[0].args[0] as { vendor_id: string; status: string; queue_rank: number }[];
+    expect(rows).toEqual([expect.objectContaining({ vendor_id: "v9", status: "queued", category: "videographer", queue_rank: 2 })]);
+  });
+
+  it("doesn't re-match a category that's already full", async () => {
+    const admin = mockSb({
+      couple_projects: { data: { ...project, posted_at: "x" } },
+      project_needs: { data: [need("photographer", { estimate_cap: 1 })] },
+      threads: { data: [thread("a", "quoted", 1, "photographer", 1)] },
+    });
+    rpcFor(admin, [{ vendor_id: "v9", distance_miles: 5, in_area: true }]);
+    h.admin = admin.sb;
+
+    expect(await advanceWaves("p1")).toEqual({ asked: 0 });
+    expect(admin.calls.some((c) => c.table === "rpc:match_project_vendors")).toBe(false);
+  });
+});
+
 describe("advanceWaves and the lead fee", () => {
   it("skips a queued vendor who can't cover the fee and asks the next one", async () => {
     const admin = mockSb(
