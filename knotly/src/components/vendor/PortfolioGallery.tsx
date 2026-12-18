@@ -28,7 +28,7 @@ export function PortfolioGallery({ photos, videos, name }: { photos: GalleryPhot
             width={cover.width ?? undefined}
             height={cover.height ?? undefined}
             fetchPriority="high"
-            className="aspect-[3/2] w-full object-cover"
+            className="aspect-[3/2] w-full object-cover object-top"
           />
         </button>
       )}
@@ -39,7 +39,7 @@ export function PortfolioGallery({ photos, videos, name }: { photos: GalleryPhot
             <li key={p.thumb}>
               <button type="button" onClick={() => setOpen(i + 1)} className="block w-full overflow-hidden rounded-lg bg-gray-100">
                 {/* eslint-disable-next-line @next/next/no-img-element -- public CDN thumbnail */}
-                <img src={p.thumb} alt={p.alt} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+                <img src={p.thumb} alt={p.alt} loading="lazy" decoding="async" className="aspect-square w-full object-cover object-top" />
               </button>
             </li>
           ))}
