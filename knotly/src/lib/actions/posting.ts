@@ -3,7 +3,7 @@
 //
 //   postProject            validate, stamp posted_at, queue matched vendors, start the first wave
 //   requestMoreEstimates   "Get 5 more estimates" for one category
-//   advanceWaves           ask the next queued vendors until each category hits its cap
+//   advanceWaves           re-match short categories, then ask the next queued vendors until each hits its cap
 //   estimateProgress       per-category counts for the Estimates page
 //
 // Reads and ownership checks use the couple's client (RLS). Creating other people's threads
@@ -404,7 +404,20 @@ export async function advanceWaves(projectId: string) {
 
   let asked = 0;
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const state = await loadCategoryState(projectId);
+    let state = await loadCategoryState(projectId);
+    // Vendors can become eligible after the post: a top-up, a cheaper package, a raised budget,
+    // a new vendor. Before the first round, re-match any category still short of its cap. Anyone
+    // who already has a thread on this project is skipped by match_project_vendors.
+    if (round === 0) {
+      let added = 0;
+      for (const s of state) {
+        if (s.estimates + s.inFlight + s.queued.length >= s.need.estimate_cap) continue;
+        const r = await queueMatches(project as ProjectRow, s.need.category);
+        if (r.error) console.error("[posting] re-match", s.need.category, r.error);
+        added += r.queued;
+      }
+      if (added) state = await loadCategoryState(projectId);
+    }
     const claimed: { id: string; need: NeedRow }[] = [];
 
     for (const s of state) {
